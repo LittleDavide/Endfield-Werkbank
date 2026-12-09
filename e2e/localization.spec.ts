@@ -234,3 +234,48 @@ test('reopens the same Wuling simulation report in English with localized rates 
   await expect(page.getByTestId('region-select')).toHaveValue('wuling');
   await expect(page.getByTestId('sim-time')).toHaveText('00:10:00');
 });
+
+test('shows the same Ferrium proposal in English and German and exports identical JSON', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+  await page.getByTestId('language-select').selectOption('en');
+  await page.getByRole('button', { name: 'Depot', exact: true }).click();
+  const depot = page.getByRole('dialog', { name: 'Depot' });
+  await depot.getByLabel('Add item').selectOption('item_iron_ore');
+  await depot.getByRole('button', { name: 'Add', exact: true }).click();
+  await depot.locator('input[name^="inflow"]').fill('30');
+  await depot.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Factory calculator' }).click();
+  const en = page.getByRole('dialog', { name: /Factory calculator/ });
+  const item = en.getByRole('combobox', { name: 'Item', exact: true });
+  await item.selectOption('item_iron_nugget');
+  await en.getByLabel('Minimum amount /min').fill('29.5');
+  await en.getByRole('button', { name: 'Add goal' }).click();
+  await en.getByRole('button', { name: 'Calculate', exact: true }).click();
+  const result = page.getByTestId('goal-result');
+  await expect(result).toBeVisible({ timeout: 15000 });
+  await expect(result.getByRole('rowheader')).toContainText('29.5 /min');
+  await expect(result.getByRole('cell').first()).toContainText('Met30 /min');
+  const download = async (label: string) => {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: label, exact: true }).click();
+    return readFile((await (await pending).path())!, 'utf8');
+  };
+  const exported = await download('Proposal JSON');
+  await en.getByRole('button', { name: 'Close' }).click();
+  await page.setViewportSize({ width: 960, height: 720 });
+  await page.getByTestId('language-select').selectOption('de');
+  await page.getByRole('button', { name: 'Fabrikrechner' }).press('Enter');
+  const de = page.getByRole('dialog', { name: /Fabrikrechner/ });
+  await expect(
+    de.getByTestId('goal-result').getByRole('rowheader'),
+  ).toContainText('29,5 /min');
+  await expect(result.getByRole('cell').first()).toContainText(
+    'Erreicht30 /min',
+  );
+  expect(await download('Vorschlag als JSON')).toBe(exported);
+  await de.getByRole('button', { name: 'Schließen' }).click();
+  await expect(page.getByTestId('region-select')).toHaveValue('wuling');
+});
