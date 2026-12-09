@@ -90,3 +90,36 @@ test('translates the palette and plan dialog without changing selection', async 
   await create.getByRole('button', { name: 'Cancel' }).click();
   await expect(region).toHaveValue('wuling');
 });
+
+test('shows the depot and transfer form in English without changing rates', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('language-select').selectOption('en');
+  const item = 'item_originium_ore';
+  await page.getByRole('button', { name: 'Depot', exact: true }).click();
+  const depot = page.getByRole('dialog', { name: 'Depot' });
+  await expect(depot.getByLabel('Depot capacity per item')).toBeVisible();
+  await depot.getByLabel('Add item').selectOption(item);
+  await depot.getByRole('button', { name: 'Add', exact: true }).click();
+  await depot.locator('input[name^="inflow"]').fill('12.5');
+  await depot.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Transfers', exact: true }).click();
+  const transfers = page.getByRole('dialog', { name: 'Transfers' });
+  await transfers.getByRole('button', { name: 'Add', exact: true }).click();
+  await transfers
+    .getByRole('combobox', { name: 'Item', exact: true })
+    .selectOption(item);
+  await transfers.getByLabel('Amount per minute').fill('12.5');
+  await expect(transfers.getByText('750 per hour')).toBeVisible();
+  await transfers.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(
+    transfers.getByRole('cell', { name: '12.5', exact: true }),
+  ).toBeVisible();
+  await transfers.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByTestId('language-select').selectOption('de');
+  await page.getByRole('button', { name: 'Transfers', exact: true }).click();
+  await expect(
+    transfers.getByRole('cell', { name: '12,5', exact: true }),
+  ).toBeVisible();
+});

@@ -65,6 +65,36 @@ const de = {
   outputs: 'Ausgabe',
   none: 'Keine',
   applyRecipe: 'Rezept übernehmen',
+  depot: 'Depot',
+  depotItemCap: 'Depot-Grenze je Item',
+  addItem: 'Item hinzufügen',
+  selectItem: 'Item auswählen',
+  chooseItem: 'Item wählen',
+  add: 'Hinzufügen',
+  item: 'Item',
+  initialStock: 'Startbestand',
+  inflow: 'Zufluss',
+  save: 'Speichern',
+  currentStock: 'Aktueller Bestand',
+  emptyDepot: 'Depot leer',
+  depotInvalid:
+    'Gib einen gültigen Startbestand, Zufluss und eine gültige Grenze ein.',
+  depotStockAboveCap:
+    'Der Startbestand eines Items darf die Depot-Grenze nicht überschreiten.',
+  transfers: 'Transfers',
+  positiveTransferRate: 'Gib eine positive Menge pro Minute ein.',
+  transferSaveFailed: 'Transfer konnte nicht gespeichert werden.',
+  undo: 'Rückgängig',
+  redo: 'Wiederholen',
+  from: 'Von',
+  to: 'Nach',
+  amountPerMinuteShort: 'Menge /min',
+  amountPerHourShort: 'Menge /h',
+  actions: 'Aktionen',
+  edit: 'Bearbeiten',
+  emptyTransfers: 'Keine Transfers eingerichtet.',
+  amountPerMinute: 'Menge pro Minute',
+  perHour: 'pro Stunde',
 } as const;
 
 type MessageKey = keyof typeof de;
@@ -133,6 +163,35 @@ const en = {
   outputs: 'Outputs',
   none: 'None',
   applyRecipe: 'Apply recipe',
+  depot: 'Depot',
+  depotItemCap: 'Depot capacity per item',
+  addItem: 'Add item',
+  selectItem: 'Select item',
+  chooseItem: 'Choose item',
+  add: 'Add',
+  item: 'Item',
+  initialStock: 'Initial stock',
+  inflow: 'Inflow',
+  save: 'Save',
+  currentStock: 'Current stock',
+  emptyDepot: 'Depot is empty',
+  depotInvalid: 'Enter valid values for initial stock, inflow and capacity.',
+  depotStockAboveCap:
+    'An item’s initial stock cannot exceed the depot capacity.',
+  transfers: 'Transfers',
+  positiveTransferRate: 'Enter a positive amount per minute.',
+  transferSaveFailed: 'Could not save the transfer.',
+  undo: 'Undo',
+  redo: 'Redo',
+  from: 'From',
+  to: 'To',
+  amountPerMinuteShort: 'Amount /min',
+  amountPerHourShort: 'Amount /h',
+  actions: 'Actions',
+  edit: 'Edit',
+  emptyTransfers: 'No transfers configured.',
+  amountPerMinute: 'Amount per minute',
+  perHour: 'per hour',
 } satisfies Messages;
 
 export const messages: Record<Language, Messages> = { de, en };
@@ -154,4 +213,17 @@ export function saveLanguage(
   } catch {
     // The choice still applies to the current session if storage is unavailable.
   }
+}
+
+const numberLanguageTags = { de: 'de-DE', en: 'en-US' } as const;
+
+export function makeNumberFormatter(
+  language: Language,
+  options?: Intl.NumberFormatOptions,
+) {
+  return new Intl.NumberFormat(numberLanguageTags[language], options);
+}
+
+export function formatDecimalInput(value: number, language: Language) {
+  return String(value).replace('.', language === 'de' ? ',' : '.');
 }
