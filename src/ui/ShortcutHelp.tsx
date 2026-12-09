@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { useLocale } from './localization/LocaleProvider';
 
-const shortcuts = [
+const germanShortcuts = [
   [
     'Linksziehen auf freier Fläche / Mausrad gedrückt / Leertaste + Linksziehen',
     'Ansicht verschieben',
@@ -23,7 +24,32 @@ const shortcuts = [
   ['?', 'Tastenübersicht öffnen oder schließen'],
 ];
 
+const englishShortcuts = [
+  [
+    'Left-drag empty space / hold middle mouse / Space + left-drag',
+    'Pan the view',
+  ],
+  ['Mouse wheel / F', 'Zoom / fit the build site'],
+  ['Click / Shift + click', 'Select / extend the selection'],
+  ['Shift + left-drag empty space', 'Box select'],
+  ['Left-drag a building / M', 'Move the selection'],
+  ['Delete', 'Delete the selection'],
+  ['Ctrl + C / Ctrl + V', 'Copy / paste'],
+  [
+    'R / Shift + R',
+    'Rotate the preview, selected buildings and groups clockwise / counterclockwise',
+  ],
+  ['Ctrl + Z / Ctrl + Y', 'Undo / redo'],
+  ['Number keys / B', 'Pick a palette category / draw a belt'],
+  ['U', 'Draw a pipe (when available)'],
+  ['P', 'Show or hide power coverage'],
+  ['Esc', 'Cancel or clear the selection'],
+  ['?', 'Show or hide keyboard shortcuts'],
+];
+
 export function ShortcutHelp() {
+  const { language, t } = useLocale();
+  const shortcuts = language === 'en' ? englishShortcuts : germanShortcuts;
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -56,7 +82,7 @@ export function ShortcutHelp() {
       <button
         type="button"
         className="panel-button"
-        aria-label="Tastenübersicht"
+        aria-label={t.shortcutHelp}
         aria-haspopup="dialog"
         aria-keyshortcuts="?"
         onClick={() => dialog.current?.showModal()}
@@ -69,13 +95,9 @@ export function ShortcutHelp() {
         aria-labelledby="shortcut-title"
       >
         <header className="panel-header">
-          <h2 id="shortcut-title">Tastenübersicht</h2>
+          <h2 id="shortcut-title">{t.shortcutHelp}</h2>
           <form method="dialog">
-            <button
-              type="submit"
-              className="panel-button"
-              aria-label="Schließen"
-            >
+            <button type="submit" className="panel-button" aria-label={t.close}>
               ×
             </button>
           </form>

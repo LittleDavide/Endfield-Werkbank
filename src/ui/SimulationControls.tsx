@@ -6,6 +6,7 @@ import {
 } from '../sim/runner';
 import { TICK_MS } from '../sim/topology';
 import { formatSimulationTime } from './formatSimulationTime';
+import { useLocale } from './localization/LocaleProvider';
 import { ReportDialog, type SelectReportEntities } from './ReportDialog';
 
 export function SimulationControls({
@@ -17,6 +18,7 @@ export function SimulationControls({
   disabled: boolean;
   selectEntities: SelectReportEntities;
 }) {
+  const { t } = useLocale();
   const { running, speed, elapsedMs, fastForward, report } =
     useSyncExternalStore(runner.subscribe, runner.snapshot);
   const chooser = useRef<HTMLDialogElement>(null);
@@ -44,26 +46,24 @@ export function SimulationControls({
         reportDialog.current?.showModal();
     } catch (failure) {
       setError(
-        failure instanceof Error
-          ? failure.message
-          : 'Vorspulen fehlgeschlagen.',
+        failure instanceof Error ? failure.message : t.fastForwardFailed,
       );
     }
   }
 
   return (
-    <div className="simulation-controls" role="group" aria-label="Simulation">
-      <span className="simulation-controls-title">Simulation</span>
+    <div className="simulation-controls" role="group" aria-label={t.simulation}>
+      <span className="simulation-controls-title">{t.simulation}</span>
       <button
         type="button"
         className="panel-button"
         disabled={disabled || !!fastForward}
         onClick={() => (running ? runner.pause() : runner.start())}
       >
-        {running ? 'Pause' : 'Start'}
+        {running ? t.pause : t.start}
       </button>
       <label>
-        Tempo
+        {t.speed}
         <select
           value={speed}
           disabled={disabled || !!fastForward}
@@ -86,12 +86,12 @@ export function SimulationControls({
         disabled={disabled}
         onClick={() => runner.reset()}
       >
-        Zurücksetzen
+        {t.reset}
       </button>
       <span
         className="simulation-time"
         data-testid="sim-time"
-        aria-label="Simulierte Zeit"
+        aria-label={t.simulationTime}
       >
         {formatSimulationTime(elapsedMs)}
       </span>
@@ -101,7 +101,7 @@ export function SimulationControls({
         disabled={disabled || !!fastForward}
         onClick={() => chooser.current?.showModal()}
       >
-        Vorspulen
+        {t.fastForward}
       </button>
       <button
         type="button"
@@ -109,12 +109,12 @@ export function SimulationControls({
         disabled={disabled || !report}
         onClick={() => reportDialog.current?.showModal()}
       >
-        Bericht
+        {t.report}
       </button>
       {fastForward && (
         <div className="simulation-progress">
           <progress
-            aria-label="Vorspulfortschritt"
+            aria-label={t.fastForwardProgress}
             value={fastForward.elapsedMs}
             max={fastForward.totalMs}
           />
@@ -127,7 +127,7 @@ export function SimulationControls({
             className="panel-button"
             onClick={runner.cancelFastForward}
           >
-            Abbrechen
+            {t.cancel}
           </button>
         </div>
       )}
@@ -141,7 +141,7 @@ export function SimulationControls({
         className="plan-dialog"
         aria-labelledby="fast-forward-title"
       >
-        <h2 id="fast-forward-title">Vorspulen</h2>
+        <h2 id="fast-forward-title">{t.fastForward}</h2>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -149,7 +149,7 @@ export function SimulationControls({
           }}
         >
           <label>
-            Zeitraum
+            {t.timePeriod}
             <select
               value={period}
               onChange={(event) => setPeriod(event.currentTarget.value)}
@@ -158,12 +158,12 @@ export function SimulationControls({
               <option value="1">1 h</option>
               <option value="4">4 h</option>
               <option value="8">8 h</option>
-              <option value="custom">Benutzerdefiniert</option>
+              <option value="custom">{t.custom}</option>
             </select>
           </label>
           {period === 'custom' && (
             <label>
-              Stunden
+              {t.hours}
               <input
                 inputMode="decimal"
                 value={hours}
@@ -177,14 +177,14 @@ export function SimulationControls({
               className="panel-button"
               onClick={() => chooser.current?.close()}
             >
-              Schließen
+              {t.close}
             </button>
             <button
               type="submit"
               className="panel-button"
               disabled={!durationValid}
             >
-              Vorspulen
+              {t.fastForward}
             </button>
           </div>
         </form>

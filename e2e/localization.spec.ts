@@ -48,3 +48,20 @@ test('switches the workbench language without leaving the current Wuling site', 
   await language.selectOption('de');
   await expect(page.getByRole('main', { name: 'Zeichenfläche' })).toBeVisible();
 });
+
+test('uses English for shortcut help and simulation controls', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('language-select').selectOption('en');
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(help.getByText('Pan the view')).toBeVisible();
+  await help.getByRole('button', { name: 'Close' }).click();
+  const simulation = page.getByRole('group', { name: 'Simulation' });
+  await expect(simulation.getByRole('button', { name: 'Reset' })).toBeVisible();
+  await simulation.getByRole('button', { name: 'Fast-forward' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Fast-forward' });
+  await dialog.getByLabel('Time period').selectOption('custom');
+  await expect(dialog.getByLabel('Hours')).toBeVisible();
+});
