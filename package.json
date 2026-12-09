@@ -7,13 +7,17 @@
   "engines": {
     "node": "^22.13.0 || >=24"
   },
+  "prettier": {
+    "singleQuote": true,
+    "trailingComma": "all"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "playwright test",
+    "e2e": "playwright test --config config/playwright.config.ts",
     "test:cli": "bun test scripts/factory-proposal.cli.test.ts",
     "data:fetch": "bun scripts/fetch-data.ts",
     "data:import": "bun scripts/import-data.ts",
