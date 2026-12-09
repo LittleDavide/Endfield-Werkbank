@@ -65,3 +65,28 @@ test('uses English for shortcut help and simulation controls', async ({
   await dialog.getByLabel('Time period').selectOption('custom');
   await expect(dialog.getByLabel('Hours')).toBeVisible();
 });
+
+test('translates the palette and plan dialog without changing selection', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('language-select').selectOption('en');
+  const region = page.getByTestId('region-select');
+  await region.selectOption({ label: 'Wuling' });
+  const palette = page.getByRole('region', { name: 'Palette' });
+  await expect(palette.getByRole('heading', { name: 'Tools' })).toBeVisible();
+  await palette.getByRole('tab', { name: 'Basic production' }).click();
+  await expect(
+    palette.getByText('Basic production', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const actions = page.getByRole('group', { name: 'Plan actions' });
+  await expect(
+    actions.getByRole('button', { name: 'Import JSON' }),
+  ).toBeVisible();
+  await actions.getByRole('button', { name: 'New', exact: true }).click();
+  const create = page.getByRole('dialog', { name: 'New plan' });
+  await expect(create.getByLabel('Plan name')).toHaveValue('New plan');
+  await create.getByRole('button', { name: 'Cancel' }).click();
+  await expect(region).toHaveValue('wuling');
+});

@@ -1,3 +1,4 @@
+import { useLocale } from './localization/LocaleProvider';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useStore } from 'zustand';
 import { paletteCategories, type PlannerFixture } from '../data/schema';
@@ -22,24 +23,40 @@ const shortCategoryLabels: Record<string, string> = {
   agriculture: 'Anbau',
 };
 
+const englishCategories: Record<string, readonly [string, string]> = {
+  beltLogistics: ['Belt logistics', 'Belts'],
+  resourcePower: ['Resources and power', 'Power'],
+  warehouse: ['Warehouse', 'Warehouse'],
+  basicProduction: ['Basic production', 'Process'],
+  advancedManufacturing: ['Advanced manufacturing', 'Advanced'],
+  pipeLogistics: ['Pipe logistics', 'Pipes'],
+  agriculture: ['Agriculture', 'Farming'],
+};
+
 interface Props {
   fixture: PlannerFixture;
   editor: PlannerEditor;
 }
 
 export function Palette({ fixture, editor }: Props) {
+  const { language, t } = useLocale();
   const selected = useStore(editor, (state) => state.categoryId);
   const tool = useStore(editor, (state) => state.tool);
   const tabs = useRef<HTMLDivElement>(null);
-  const categories = paletteCategories(fixture);
+  const categories = paletteCategories(fixture).map(({ id, label }) => {
+    const english = language === 'en' ? englishCategories[id] : undefined;
+    return {
+      id,
+      label: english?.[0] ?? label,
+      short: english?.[1] ?? shortCategoryLabels[id] ?? label,
+    };
+  });
   const [collapsedCategory, setCollapsedCategory] = useState<string | null>(
     null,
   );
   const expanded = collapsedCategory !== selected;
   const activeLabel = categories.find(({ id }) => id === selected)?.label;
-  const toggleLabel = expanded
-    ? 'Werkzeuge einklappen'
-    : 'Werkzeuge ausklappen';
+  const toggleLabel = expanded ? t.collapseTools : t.expandTools;
 
   function selectCategory(id: string) {
     setCollapsedCategory(null);
@@ -92,10 +109,10 @@ export function Palette({ fixture, editor }: Props) {
         <div
           className="palette-tabs"
           role="tablist"
-          aria-label="Kategorien"
+          aria-label={t.categories}
           ref={tabs}
         >
-          {categories.map(({ id, label }, index) => (
+          {categories.map(({ id, label, short }, index) => (
             <button
               type="button"
               className="palette-tab"
@@ -123,7 +140,7 @@ export function Palette({ fixture, editor }: Props) {
               >
                 <path d={categoryIcons[id] ?? 'M4 4h16v16H4z'} />
               </svg>
-              <span>{shortCategoryLabels[id] ?? label}</span>
+              <span>{short}</span>
             </button>
           ))}
         </div>
@@ -131,7 +148,7 @@ export function Palette({ fixture, editor }: Props) {
       <div className="palette-panel" id="palette-panel" hidden={!expanded}>
         <header className="palette-heading">
           <p>{activeLabel}</p>
-          <h2>Werkzeuge</h2>
+          <h2>{t.tools}</h2>
         </header>
         <div
           className="palette-tools"
