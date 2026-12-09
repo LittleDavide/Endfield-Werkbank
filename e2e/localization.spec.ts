@@ -279,3 +279,44 @@ test('shows the same Ferrium proposal in English and German and exports identica
   await de.getByRole('button', { name: 'Schließen' }).click();
   await expect(page.getByTestId('region-select')).toHaveValue('wuling');
 });
+
+test('switches workspace notices and plan import errors without replacing the plan', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const language = page.getByTestId('language-select');
+  const active = page.getByTestId('active-plan');
+  await expect(active).toHaveText('Mein Plan');
+  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+  const site = await page.getByTestId('site-select').inputValue();
+  await expect(page.getByTestId('status-core')).toContainText('Kernfelder');
+  await language.selectOption('en');
+  await expect(page.getByTestId('status-core')).toContainText('Core tiles');
+  await expect(page.getByTestId('status-pipes')).toContainText('Pipe devices');
+
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'hidden',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Reflect.deleteProperty(document, 'visibilityState');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(
+    page.getByText('Simulation paused', { exact: true }),
+  ).toBeVisible();
+
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'invalid-plan.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('not JSON'),
+  });
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('The file does not contain valid JSON.');
+  await language.selectOption('de');
+  await expect(alert).toContainText('Die Datei enthält kein gültiges JSON.');
+  await expect(page.getByTestId('site-select')).toHaveValue(site);
+  await expect(active).toHaveText('Mein Plan');
+});

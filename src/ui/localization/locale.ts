@@ -3,6 +3,37 @@ export const LANGUAGE_STORAGE_KEY = 'endfield-workbench-language';
 export type Language = 'de' | 'en';
 
 const de = {
+  appLoadingPlan: 'Plan wird geladen …',
+  appNoPlan: 'Kein Plan geöffnet.',
+  appCoreTiles: 'Kernfelder',
+  appLogistics: 'Logistik',
+  appPipeTiles: 'Rohrfelder',
+  appPipeDevices: 'Rohrgeräte',
+  appPanHint: 'Verschieben: Linksziehen auf freier Fläche · Mausrad gedrückt',
+  appStressFill: 'Stresstest füllen',
+  simulationPaused: 'Simulation pausiert',
+  simulationLayoutReset: 'Layout geändert – Simulation zurückgesetzt',
+  simulationDepotReset: 'Depot geändert – Simulation zurückgesetzt',
+  simulationTransferReset: 'Transfer geändert – Simulation zurückgesetzt',
+  simulationWorkerFailed:
+    'Vorspulen fehlgeschlagen. Der Simulationsstand bleibt erhalten.',
+  simulationTransferFailed: 'Die Simulation konnte nicht übertragen werden.',
+  planDataUpdated:
+    'Die Spieldaten wurden aktualisiert. Prüfe markierte Gebäude im Inspektor.',
+  planOtherTabActive:
+    'Dieser Plan wurde in einem anderen Tab geändert oder gelöscht. Exportiere deinen Stand als JSON, bevor du neu lädst.',
+  planOtherTabSelected:
+    'Der ausgewählte Plan wurde in einem anderen Tab geändert oder gelöscht. Öffne ihn erneut.',
+  planProcessingFailed: 'Der Plan konnte nicht verarbeitet werden.',
+  planNotFound: 'Dieser Plan wurde nicht gefunden.',
+  planNoReplacement:
+    'Der Plan wurde gelöscht, aber es konnte kein anderer Plan geöffnet werden. Wähle im Planmenü einen Plan aus oder erstelle einen neuen.',
+  planMissingName: 'Gib einen Namen für den Plan ein.',
+  planInvalidJson: 'Die Datei enthält kein gültiges JSON.',
+  planInvalidSchema:
+    'Ungültige Plandatei. Die Schema-Version fehlt oder ist ungültig.',
+  planSchemaOne: 'Alte Pläne im Schema 1 werden nicht mehr unterstützt.',
+  planInvalidFile: 'Ungültige Plandatei.',
   calculator: 'Fabrikrechner',
   calculatorSections: 'Rechnerbereiche',
   calcGoals: 'Ziele',
@@ -274,6 +305,36 @@ type MessageKey = keyof typeof de;
 type Messages = Record<MessageKey, string>;
 
 const en = {
+  appLoadingPlan: 'Loading plan …',
+  appNoPlan: 'No plan is open.',
+  appCoreTiles: 'Core tiles',
+  appLogistics: 'Logistics',
+  appPipeTiles: 'Pipe tiles',
+  appPipeDevices: 'Pipe devices',
+  appPanHint: 'Pan: left-drag an empty tile or hold the middle mouse button',
+  appStressFill: 'Fill for stress test',
+  simulationPaused: 'Simulation paused',
+  simulationLayoutReset: 'Layout changed. Simulation reset.',
+  simulationDepotReset: 'Depot changed. Simulation reset.',
+  simulationTransferReset: 'Transfer changed. Simulation reset.',
+  simulationWorkerFailed: 'Fast-forward failed. The simulation state was kept.',
+  simulationTransferFailed: 'Could not transfer the simulation data.',
+  planDataUpdated:
+    'Game data was updated. Check flagged buildings in the inspector.',
+  planOtherTabActive:
+    'This plan was changed or deleted in another tab. Export your current version as JSON before reloading.',
+  planOtherTabSelected:
+    'The selected plan was changed or deleted in another tab. Reopen it.',
+  planProcessingFailed: 'Could not process the plan.',
+  planNotFound: 'This plan was not found.',
+  planNoReplacement:
+    'The plan was deleted but no other plan could be opened. Open or create a plan from the Plan menu.',
+  planMissingName: 'Enter a name for the plan.',
+  planInvalidJson: 'The file does not contain valid JSON.',
+  planInvalidSchema:
+    'Invalid plan file. The schema version is missing or invalid.',
+  planSchemaOne: 'Legacy plans with schema version 1 are no longer supported.',
+  planInvalidFile: 'Invalid plan file.',
   calculator: 'Factory calculator',
   calculatorSections: 'Calculator sections',
   calcGoals: 'Goals',

@@ -1,3 +1,4 @@
+import { localizedPlanMessage } from './localization/appDiagnostic';
 import { useLocale } from './localization/LocaleProvider';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useStore } from 'zustand';
@@ -20,7 +21,7 @@ function planLabel(plan: PlanSummary, plans: readonly PlanSummary[]) {
 }
 
 export function PlanMenu({ session }: { session: PlanSession }) {
-  const { t } = useLocale();
+  const { language, t } = useLocale();
   const actions = {
     create: { title: t.newPlan, submit: t.create },
     rename: { title: t.renamePlan, submit: t.rename },
@@ -230,7 +231,7 @@ export function PlanMenu({ session }: { session: PlanSession }) {
       </dialog>
       {notice && !error && (
         <div className="plan-notice" role="status" data-testid="plan-notice">
-          <span>{notice}</span>
+          <span>{localizedPlanMessage(notice, language)}</span>
           <button
             className="panel-button"
             type="button"
@@ -243,7 +244,7 @@ export function PlanMenu({ session }: { session: PlanSession }) {
       )}
       {error && (
         <div className="plan-error" role="alert">
-          <span>{error}</span>
+          <span>{localizedPlanMessage(error, language)}</span>
           <button
             className="panel-button"
             type="button"

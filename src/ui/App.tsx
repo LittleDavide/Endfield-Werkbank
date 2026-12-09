@@ -11,6 +11,7 @@ import { DepotDialog } from './DepotDialog';
 import { FactoryCalculator } from './FactoryCalculator';
 import { Inspector } from './Inspector';
 import { useLocale } from './localization/LocaleProvider';
+import { localizedSimulationMessage } from './localization/appDiagnostic';
 import { WorkbenchNavigation } from './WorkbenchNavigation';
 import { Palette } from './Palette';
 import { PlannerCanvas } from './PlannerCanvas';
@@ -58,7 +59,7 @@ function createSimulationWorker(): WorkerTransport {
 }
 
 export function App({ planStore }: { planStore: PlanStore }) {
-  const { t } = useLocale();
+  const { language, t } = useLocale();
   const [plans] = useState(() =>
     createPlanSession(planStore, mainSite, createEditor(mainSite), otherSites),
   );
@@ -271,7 +272,7 @@ export function App({ planStore }: { planStore: PlanStore }) {
             />
           ) : (
             <p className="stage-empty">
-              {busy ? 'Plan wird geladen …' : 'Kein Plan geöffnet.'}
+              {busy ? t.appLoadingPlan : t.appNoPlan}
             </p>
           )}
           <Inspector
@@ -282,7 +283,7 @@ export function App({ planStore }: { planStore: PlanStore }) {
           />
           {simulationNotice && (
             <p className="simulation-notice" role="status">
-              {simulationNotice}
+              {localizedSimulationMessage(simulationNotice, language)}
             </p>
           )}
         </main>
@@ -293,23 +294,27 @@ export function App({ planStore }: { planStore: PlanStore }) {
           X {cursor?.x ?? '–'} · Y {cursor?.y ?? '–'}
         </span>
         <span data-testid="status-core">
-          Kernfelder {usedCoreCells} / {totalCoreCells}
+          {t.appCoreTiles} {usedCoreCells} / {totalCoreCells}
         </span>
         <span>
-          <span data-testid="status-buildings">Gebäude {buildingCount}</span>
+          <span data-testid="status-buildings">
+            {t.buildings} {buildingCount}
+          </span>
           {' · '}
-          <span data-testid="status-logistics">Logistik {logisticsCount}</span>
+          <span data-testid="status-logistics">
+            {t.appLogistics} {logisticsCount}
+          </span>
         </span>
-        <span data-testid="status-power">Unversorgt {unpowered}</span>
+        <span data-testid="status-power">
+          {t.unpoweredBuildings} {unpowered}
+        </span>
         {fixture.logistics?.pipeSecondsPerCell !== undefined && (
           <span data-testid="status-pipes">
-            Rohrfelder {pipeCells} · Rohrgeräte {pipeDevices} /{' '}
+            {t.appPipeTiles} {pipeCells} · {t.appPipeDevices} {pipeDevices} /{' '}
             {fixture.site.pipeLimit ?? '∞'}
           </span>
         )}
-        <span>
-          Verschieben: Linksziehen auf freier Fläche · Mausrad gedrückt
-        </span>
+        <span>{t.appPanHint}</span>
       </footer>
     </div>
   );

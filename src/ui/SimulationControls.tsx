@@ -7,6 +7,7 @@ import {
 import { TICK_MS } from '../sim/topology';
 import { formatSimulationTime } from './formatSimulationTime';
 import { useLocale } from './localization/LocaleProvider';
+import { localizedSimulationMessage } from './localization/appDiagnostic';
 import { ReportDialog, type SelectReportEntities } from './ReportDialog';
 
 export function SimulationControls({
@@ -18,7 +19,7 @@ export function SimulationControls({
   disabled: boolean;
   selectEntities: SelectReportEntities;
 }) {
-  const { t } = useLocale();
+  const { language, t } = useLocale();
   const { running, speed, elapsedMs, fastForward, report } =
     useSyncExternalStore(runner.subscribe, runner.snapshot);
   const chooser = useRef<HTMLDialogElement>(null);
@@ -46,7 +47,9 @@ export function SimulationControls({
         reportDialog.current?.showModal();
     } catch (failure) {
       setError(
-        failure instanceof Error ? failure.message : t.fastForwardFailed,
+        failure instanceof Error
+          ? failure.message
+          : 'Vorspulen fehlgeschlagen.',
       );
     }
   }
@@ -133,7 +136,7 @@ export function SimulationControls({
       )}
       {error && (
         <span className="simulation-error" role="alert">
-          {error}
+          {localizedSimulationMessage(error, language, t.fastForwardFailed)}
         </span>
       )}
       <dialog

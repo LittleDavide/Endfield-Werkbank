@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PlannerEditor } from '../editor/editor';
+import { useLocale } from './localization/LocaleProvider';
 
 export function StressControls({
   editor,
@@ -8,6 +9,7 @@ export function StressControls({
   editor: PlannerEditor;
   disabled: boolean;
 }) {
+  const { t } = useLocale();
   const [fps, setFps] = useState<number | null>(null);
 
   useEffect(() => {
@@ -36,7 +38,7 @@ export function StressControls({
         disabled={disabled}
         onClick={() => editor.getState().execute({ kind: 'fill-stress' })}
       >
-        Stresstest füllen
+        {t.appStressFill}
       </button>
       <span data-testid="planner-fps">{fps ?? '–'} fps</span>
     </span>
