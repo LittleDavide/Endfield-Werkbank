@@ -1,6 +1,6 @@
 # Entwicklung und Releases
 
-`bun run check` prüft Formatierung, Typen, Lint, Tests und Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
+`bun run check` prüft Formatierung, Typen, Lint, Tests und Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Die Browser-Konfiguration liegt in `config/playwright.config.ts`. Die Prettier-Regeln stehen in `package.json`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
 
 ## GitHub-Checks
 
