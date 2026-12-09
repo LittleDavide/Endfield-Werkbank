@@ -26,9 +26,9 @@
     "check": "bun run format:check && bun run typecheck && bun run lint && bun run test && bun test scripts/wuling-calculator-acceptance.test.ts && bun run test:cli && bun run build"
   },
   "dependencies": {
-    "@fontsource/barlow-semi-condensed": "5.3.0",
-    "@fontsource/inter": "5.3.0",
-    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/barlow-semi-condensed": "5.3.1",
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
     "idb-keyval": "6.3.0",
     "immer": "11.2.14",
     "pixi.js": "8.23.0",
