@@ -1,0 +1,49 @@
+{
+  "sites": {
+    "valley4_protocol_core": { "name": "Haupt-AIC" },
+    "valley4_infra_outpost": { "name": "Infra-Außenposten" },
+    "valley4_rebuilt_command": { "name": "Wiederaufgebaute Kommandozentrale" },
+    "valley4_refugee_shelter": { "name": "Flüchtlingsunterkunft" }
+  },
+  "categories": {
+    "advancedManufacturing": { "label": "Fertigung" },
+    "basicProduction": { "label": "Verarbeitung" },
+    "beltLogistics": { "label": "Logistik" },
+    "hidden": { "label": "Infrastruktur" },
+    "resourcePower": { "label": "Ressourcen und Strom" },
+    "warehouse": { "label": "Lager" }
+  },
+  "buildings": {
+    "belt_straight_1x1": { "name": "Band" },
+    "belt_turn_ccw_1x1": { "name": "Bandkurve gegen den Uhrzeigersinn" },
+    "belt_turn_cw_1x1": { "name": "Bandkurve im Uhrzeigersinn" },
+    "cmpt_mc_1": { "name": "Montage" },
+    "dumper_1": { "name": "Flüssigkeitsversorgung", "unavailable": "Wuling" },
+    "filling_pd_mc_1": { "name": "Abfüllung" },
+    "filling_pd_mc_1_liquid": { "name": "Abfüllung (Flüssigkeit)", "unavailable": "Wuling" },
+    "furnance_1": { "name": "Raffinerie" },
+    "grinder_1": { "name": "Zerkleinerer" },
+    "loader_1": { "name": "Depot-Lader" },
+    "log_admission": { "name": "Bandzulauf" },
+    "log_connector": { "name": "Brücke" },
+    "log_converger": { "name": "Converger" },
+    "log_hongs_bus": { "name": "Depot-Bussegment" },
+    "log_hongs_bus_source": { "name": "Depot-Busanschluss" },
+    "log_splitter": { "name": "Splitter" },
+    "miner_4": { "unavailable": "Wuling" },
+    "planter_1": { "name": "Pflanzanlage" },
+    "power_diffuser_1": { "name": "Strommast" },
+    "power_sta_1": { "name": "Thermalbank" },
+    "seedcol_1": { "name": "Samenextraktor" },
+    "shaper_1": { "name": "Formung" },
+    "shaper_1_gas": { "name": "Formung (Gas)", "unavailable": "Wuling" },
+    "sp_hub_1": { "name": "Haupt-PAC" },
+    "sp_sub_hub_1": { "name": "Sub-PAC" },
+    "storager_1": { "name": "Protokolllager" },
+    "thickener_1": { "name": "Mahlwerk" },
+    "tools_asm_mc_1": { "name": "Verpackung" },
+    "unloader_1": { "name": "Depot-Entlader" },
+    "vaporizer_1": { "name": "Gasverteiler", "unavailable": "Wuling" },
+    "winder_1": { "name": "Zahnradanlage" }
+  }
+}

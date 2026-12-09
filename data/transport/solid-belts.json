@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "tickMs": 100,
+  "portIntervalMs": 2000,
+  "cellTravelMs": 2000,
+  "provenance": "30 items/minute per solid belt/port is supported by the researched Flow Rate data. 2000 ms per cell is the existing configurable travel-speed assumption, not a confirmed game measurement. Visuals and physical travel use this same parameter. Fluid transport is a separate future module."
+}

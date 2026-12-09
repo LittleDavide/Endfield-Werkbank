@@ -1,0 +1,246 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import talIv from '../../data/packs/tal-iv.json';
+import wuling from '../../data/packs/wuling.json';
+import { fromPackSites } from './fromPack';
+import { packSchema } from './pack';
+import { serializePack } from './pack-import';
+import {
+  createPlan,
+  planSite,
+  readPlan,
+  updatePlanSite,
+  updatePlanDepot,
+} from './plan';
+import { createEditor } from '../editor/editor';
+import { calculateFactory } from '../sim/calculator';
+
+it.each([
+  ['tal-iv', talIv],
+  ['wuling', wuling],
+] as const)(
+  'reproduces the checked-in %s package deterministically',
+  (id, raw) => {
+    const bytes = readFileSync(
+      new URL(`../../data/packs/${id}.json`, import.meta.url),
+    );
+    const reordered = {
+      ...raw,
+      sites: raw.sites.toReversed(),
+      items: raw.items.toReversed(),
+      recipes: raw.recipes.toReversed(),
+    };
+    expect(serializePack(raw)).toBe(bytes.toString('utf8'));
+    expect(serializePack(reordered)).toBe(bytes.toString('utf8'));
+    expect(raw.dataVersion).toBe(
+      createHash('sha256')
+        .update(serializePack({ ...raw, dataVersion: undefined }))
+        .digest('hex'),
+    );
+  },
+);
+
+it('imports the HC Wuling Battery fuel recipe for both regions', () => {
+  for (const raw of [talIv, wuling]) {
+    const { recipes } = packSchema.parse(raw);
+    expect(
+      recipes.find(({ id }) => id === 'r_power_gen_battery_6'),
+    ).toMatchObject({
+      buildingId: 'power_sta_1',
+      duration: 40,
+      inputs: [{ itemId: 'item_proc_battery_6', quantity: 1 }],
+      powerFuel: true,
+    });
+  }
+});
+
+it('imports the Wuling gas disposal recipe and its compatible pipe input', () => {
+  const { buildings, recipes } = packSchema.parse(wuling);
+  const cleaner = buildings.find(({ id }) => id === 'liquid_cleaner_1')!;
+  expect(cleaner.ports).toEqual([
+    { side: 'W', index: 1, kind: 'in', medium: 'pipe' },
+  ]);
+  expect(
+    recipes.find(
+      ({ id }) =>
+        id === 'r_chrono_wastewater_treatment_void_turbid_lucidolite_gas_basic',
+    ),
+  ).toMatchObject({
+    buildingId: cleaner.id,
+    duration: 2,
+    inputs: [{ itemId: 'item_gas_copper_bright_turbid', quantity: 1 }],
+    outputs: [],
+  });
+});
+
+it('imports the source dimensions, borders, PACs and separately positioned farm infrastructure', () => {
+  const { sites } = packSchema.parse(wuling);
+  expect(sites).toHaveLength(7);
+  for (const [id, core, ring] of [
+    ['wuling_protocol_core', 80, 10],
+    ['wuling_heart_repair_station', 50, 10],
+    ['wuling_tianwangping_aid', 50, 10],
+    ['stm_hongs_3', 50, 10],
+    ['wuling_old_dam_construction_site', 65, 10],
+    ['wuling_agricultural_land', 44, 20],
+    ['wuling_yuanyuan_zhuang', 38, 20],
+  ] as const) {
+    const site = sites.find((entry) => entry.id === id)!;
+    expect(site).toMatchObject({
+      width: core + ring * 2,
+      height: core + ring * 2,
+      border: { top: ring, right: ring, bottom: ring, left: ring },
+    });
+    if (ring === 20) {
+      expect(site.pac).toBeUndefined();
+      expect(
+        site.infrastructure.some(
+          ({ buildingId }) => buildingId === 'int_system_farm_terminal',
+        ),
+      ).toBe(true);
+    } else {
+      expect(site.pac).toMatchObject({ x: ring, y: ring, rotation: 0 });
+    }
+  }
+});
+
+it('keeps source dimensions, pipe directions and regional placement eligibility', () => {
+  const [tal] = fromPackSites(talIv);
+  const [main, ...sites] = fromPackSites(wuling);
+  const buildings = new Map(
+    main.buildings.map((building) => [building.id, building]),
+  );
+  expect(buildings.get('vaporizer_1')).toMatchObject({
+    width: 3,
+    height: 3,
+    placeable: true,
+    ports: [{ side: 'W', index: 1, kind: 'in', medium: 'pipe' }],
+  });
+  expect(buildings.get('filling_pd_mc_1_liquid')).toMatchObject({
+    width: 6,
+    height: 4,
+    placeable: true,
+  });
+  expect(
+    buildings
+      .get('filling_pd_mc_1_liquid')!
+      .ports.filter(({ medium }) => medium === 'pipe'),
+  ).toEqual([{ side: 'W', index: 2, kind: 'in', medium: 'pipe' }]);
+  expect(buildings.get('shaper_1_gas')?.placeable).toBe(true);
+  for (const id of ['dumper_1', 'miner_4'])
+    expect(buildings.get(id)?.placeable).toBe(false);
+  expect(tal.buildings.find(({ id }) => id === 'vaporizer_1')?.placeable).toBe(
+    false,
+  );
+  const farm = sites.find(
+    ({ site }) => site.id === 'wuling_agricultural_land',
+  )!;
+  const village = sites.find(
+    ({ site }) => site.id === 'wuling_yuanyuan_zhuang',
+  )!;
+  expect(farm.fixedEntities).toEqual([]);
+  expect(village.fixedEntities).toEqual([]);
+  expect(
+    village.buildings.filter(
+      ({ placeable, categoryId }) => placeable && categoryId === 'agriculture',
+    ).length,
+  ).toBeGreaterThan(
+    farm.buildings.filter(
+      ({ placeable, categoryId }) => placeable && categoryId === 'agriculture',
+    ).length,
+  );
+});
+
+it('adds Wuling with current start layouts while preserving Tal IV and independent depot settings', () => {
+  const [main, ...talSites] = fromPackSites(talIv);
+  const wulingSites = fromPackSites(wuling);
+  const old = updatePlanDepot(createPlan(main, talSites), main.region.id, {
+    initialStock: { ore: 40 },
+    inflowPerMinute: {},
+    cap: 200,
+  });
+  const migrated = readPlan(old, main, [...talSites, ...wulingSites]);
+  expect(migrated.schemaVersion).toBe(2);
+  expect(migrated.regions[0]).toEqual(old.regions[0]);
+  expect(migrated.regions[1]).toMatchObject({
+    id: 'wuling',
+    sites: expect.any(Array),
+  });
+  for (const site of wulingSites)
+    expect(planSite(migrated, site).entities).toEqual(site.fixedEntities);
+  const saved = updatePlanDepot(migrated, 'wuling', {
+    initialStock: { ore: 17 },
+    inflowPerMinute: { ore: 2.5 },
+    cap: 300,
+  });
+  expect(saved.regions.map(({ depot }) => depot?.initialStock.ore)).toEqual([
+    40, 17,
+  ]);
+});
+
+it('requires an in-core Wuling bus segment to connect to a placed source', () => {
+  const [main] = fromPackSites(wuling);
+  const editor = createEditor(main).getState;
+  const place = (typeId: string, x: number, y: number) =>
+    editor().execute({ kind: 'place', typeId, cell: { x, y }, rotation: 0 });
+  expect(place('log_hongs_bus', 34, 30)).toBe(false);
+  expect(place('log_hongs_bus_source', 3, 30)).toBe(false);
+  expect(place('log_hongs_bus_source', 30, 30)).toBe(true);
+  expect(place('log_hongs_bus', 34, 30)).toBe(true);
+  expect(place('unloader_1', 34, 38)).toBe(true);
+  editor().selectAt({ x: 31, y: 31 });
+  expect(editor().execute({ kind: 'delete-selection' })).toBe(true);
+  expect(editor().getIssues().size).toBe(2);
+});
+
+it('keeps belts disconnected from pipe-only inputs', () => {
+  const [main] = fromPackSites(wuling);
+  const editor = createEditor(main).getState;
+  expect(
+    editor().execute({
+      kind: 'place',
+      typeId: 'vaporizer_1',
+      cell: { x: 30, y: 30 },
+      rotation: 0,
+    }),
+  ).toBe(true);
+  const route = [
+    { x: 27, y: 31 },
+    { x: 30, y: 31 },
+  ];
+  expect(editor().previewBelt(route).at(-1)?.result.kind).toBe('missing-port');
+  expect(editor().execute({ kind: 'draw-belt', waypoints: route })).toBe(false);
+});
+
+it('proposes only the six factory sites and preserves a saved agricultural layout', () => {
+  const [main, ...others] = fromPackSites(wuling);
+  const farm = others.find(
+    ({ site }) => site.id === 'wuling_agricultural_land',
+  )!;
+  const saved = updatePlanSite(createPlan(main, others), farm, [
+    { id: 'saved-machine', typeId: 'furnance_1', x: 25, y: 25, rotation: 0 },
+  ]);
+  const proposal = calculateFactory(saved, [main, ...others], {
+    regionId: 'wuling',
+    lockedSiteIds: [],
+    goals: [
+      {
+        id: 'stock',
+        kind: 'stock',
+        itemId: main.items![0]!.id,
+        amount: 1,
+        priority: 1,
+      },
+    ],
+  });
+  expect(proposal.sites.map(({ id }) => id).sort()).toEqual([
+    'stm_hongs_3',
+    'wuling_heart_repair_station',
+    'wuling_old_dam_construction_site',
+    'wuling_protocol_core',
+    'wuling_tianwangping_aid',
+    'wuling_yuanyuan_zhuang',
+  ]);
+  expect(planSite(proposal.plan, farm)).toEqual(planSite(saved, farm));
+});

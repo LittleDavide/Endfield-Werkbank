@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="116" viewBox="0 0 176 116">
+  <!-- Long filling bed, with a raised dosing rail over a row of bottles. -->
+  <g stroke="#243941" stroke-width="2.4" stroke-linejoin="round">
+    <path fill="#536774" d="m5 63 40-25 124 31v15l-40 26L5 78Z"/>
+    <path fill="#c3d1cf" d="m5 63 40-25 124 31-40 26Z"/>
+    <path fill="#81979b" d="m5 63 124 32v15L5 78Z"/>
+    <path fill="#344e57" d="m13 62 26-16 120 30-27 16Z"/>
+    <!-- Reservoir and its sight glass. -->
+    <path fill="#679f9e" d="M17 29v26c0 12 39 16 43 2V31Z"/>
+    <path fill="#9ce4d8" d="m26 39 10 3v17l-10-3Z"/>
+    <ellipse cx="39" cy="29" rx="22" ry="10" fill="#c5ede7"/>
+    <ellipse cx="39" cy="27" rx="11" ry="4.5" fill="#497f80"/>
+    <!-- Bottles lined up on the front conveyor. -->
+    <g fill="#54c4be">
+      <path id="bottle" d="m67 57 6 1v5l3 3v9q-4 4-13-2v-9l4-3Z"/>
+      <use href="#bottle" transform="translate(23 6)"/>
+      <use href="#bottle" transform="translate(46 12)"/>
+    </g>
+    <path fill="#425c64" d="m49 30 8 2v32l-8-2Zm86 21 7 2v32l-7-2Z"/>
+    <path fill="#d9e2de" d="m42 26 13-8 94 23-13 9Z"/>
+    <path fill="#759493" d="m42 26 94 24v9L42 35Z"/>
+    <path fill="#48686e" d="m136 50 13-9v9l-13 9Z"/>
+    <path fill="none" stroke="#e7efdb" stroke-width="4" d="m70 40 0 11m23-5v11m23-5v11"/>
+    <path fill="none" stroke="#ddecde" d="m14 70 42 11m56 15 12 3"/>
+  </g>
+</svg>

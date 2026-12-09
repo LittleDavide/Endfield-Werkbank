@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "tal-iv-depot-buses",
+  "version": "tal-iv-max-2026.10-1",
+  "provenance": "Maximum Tal IV outside layouts from the reviewed IndustrialPlanner base definitions (141c65906e8053597244534d08545a7960964a64). Appearance reconstructed from the user's local depot-bus tutorial video, not the Wuling hongs images. Heights and decorative details are artistic interpretations.",
+  "sites": [
+    { "region": "tal-iv", "site": "hub", "style": "valley-iv-armored", "northSections": 9, "westSections": 9, "sectionLength": 8, "depth": 4, "corner": true },
+    { "region": "tal-iv", "site": "valley-pass", "style": "valley-iv-armored", "northSections": 5, "westSections": 0, "sectionLength": 8, "depth": 4, "corner": false },
+    { "region": "tal-iv", "site": "science-park", "style": "valley-iv-armored", "northSections": 5, "westSections": 0, "sectionLength": 8, "depth": 4, "corner": false },
+    { "region": "tal-iv", "site": "power-plateau", "style": "valley-iv-armored", "northSections": 5, "westSections": 0, "sectionLength": 8, "depth": 4, "corner": false }
+  ]
+}

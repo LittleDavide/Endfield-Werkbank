@@ -1,0 +1,108 @@
+{
+  "region": {
+    "id": "wuling",
+    "name": "Wuling",
+    "sourceTag": "武陵"
+  },
+  "defaultBufferCapacity": 50,
+  "busSourceTypes": [
+    "log_hongs_bus_source"
+  ],
+  "categories": [
+    {
+      "id": "beltLogistics",
+      "label": "Belt Logistics",
+      "color": "category-logistics",
+      "countAs": "logistics"
+    },
+    {
+      "id": "resourcePower",
+      "label": "Resources and Power",
+      "color": "category-power",
+      "countAs": "building"
+    },
+    {
+      "id": "warehouse",
+      "label": "Warehouse",
+      "color": "category-core",
+      "countAs": "building"
+    },
+    {
+      "id": "basicProduction",
+      "label": "Production",
+      "color": "category-processing",
+      "countAs": "building"
+    },
+    {
+      "id": "advancedManufacturing",
+      "label": "Synthesis Manufacturing",
+      "color": "category-fabrication",
+      "countAs": "building"
+    },
+    {
+      "id": "hidden",
+      "label": "Infrastructure",
+      "color": "category-core",
+      "countAs": "infrastructure"
+    },
+    {
+      "id": "pipeLogistics",
+      "label": "Pipe Logistics",
+      "color": "category-logistics",
+      "countAs": "logistics"
+    },
+    {
+      "id": "agriculture",
+      "label": "Agriculture",
+      "color": "category-processing",
+      "countAs": "building"
+    }
+  ],
+  "sites": {
+    "wuling_protocol_core": {
+      "name": "Protocol Core Area"
+    },
+    "wuling_tianwangping_aid": {
+      "name": "Tianwangping Aid Site"
+    },
+    "wuling_heart_repair_station": {
+      "name": "Heart Repair Station"
+    },
+    "stm_hongs_3": {
+      "name": "Yingtian Platform Construction Station"
+    },
+    "wuling_old_dam_construction_site": {
+      "name": "Old Dam Construction Site"
+    },
+    "wuling_agricultural_land": {
+      "name": "Wuling Agricultural Land"
+    },
+    "wuling_yuanyuan_zhuang": {
+      "name": "Yuanyuan Village"
+    }
+  },
+  "icons": {
+    "cmpt_mc_1": "fitter",
+    "filling_pd_mc_1": "filler",
+    "filling_pd_mc_1_liquid": "filler",
+    "furnance_1": "refiner",
+    "grinder_1": "shredder",
+    "loader_1": "sink",
+    "log_hongs_bus": "bus",
+    "log_hongs_bus_source": "bus-port",
+    "log_splitter": "splitter",
+    "planter_1": "planter",
+    "power_diffuser_1": "pylon",
+    "power_sta_1": "thermal",
+    "seedcol_1": "seed",
+    "shaper_1": "moulder",
+    "shaper_1_gas": "moulder",
+    "sp_hub_1": "pac",
+    "sp_sub_hub_1": "sub-pac",
+    "thickener_1": "grinder",
+    "tools_asm_mc_1": "packager",
+    "unloader_1": "source",
+    "winder_1": "gearing"
+  },
+  "includePipePorts": true
+}

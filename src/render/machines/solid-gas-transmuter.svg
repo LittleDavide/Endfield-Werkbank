@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Faceted pressure vessel on a short plinth, with an external return pipe. -->
+  <g stroke="#393d43" stroke-width="2.8" stroke-linejoin="round">
+    <path fill="#58616c" d="m8 92 44-25 67 17v15l-43 25L8 107Z"/>
+    <path fill="#acb3ae" d="m8 92 44-25 67 17-43 25Z"/>
+    <path fill="#323f49" d="m32 79 25-13 33 7 0 24-19 11-37-9Z"/>
+    <path fill="#d49b54" d="m28 40 15-14 34-1 16 13-3 43-19 17-35-8Z"/>
+    <path fill="#f2c679" d="m28 40 21 8 7 38-20-6Z"/>
+    <path fill="#96643e" d="m71 48 22-10-3 43-19 17Z"/>
+    <path fill="#4e5054" d="m30 54 19 7 24 0 19-10-1 7-18 11-23-1-19-8Z"/>
+    <path fill="#fae0a0" d="m28 40 15-14 34-1 16 13-22 11-22-1Z"/>
+    <path fill="#627078" d="M39 34V21l15-9 24 5 3 14-18 10Z"/>
+    <path fill="#cad0c1" d="m39 21 15-9 24 5-17 10Z"/>
+    <path fill="#39434b" d="m47 20 9-4 11 2-9 5Z"/>
+    <path fill="none" stroke-width="12" d="m84 47 13-7 13 6v30l-11 7v9"/>
+    <path fill="none" stroke="#b9c5c2" stroke-width="6" d="m84 46 13-7 13 6v30l-11 7v9"/>
+    <path fill="#ffce75" d="m48 75 17 4 1 11-16-4Z"/>
+    <path fill="none" d="m54 78 1 7m5-6 1 7"/>
+  </g>
+</svg>

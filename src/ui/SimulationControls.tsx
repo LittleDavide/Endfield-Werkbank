@@ -1,0 +1,202 @@
+import { useRef, useState, useSyncExternalStore } from 'react';
+import {
+  speeds,
+  type SimulationRunner,
+  type SimulationSpeed,
+} from '../sim/runner';
+import { TICK_MS } from '../sim/topology';
+import { formatSimulationTime } from './formatSimulationTime';
+import { ReportDialog, type SelectReportEntities } from './ReportDialog';
+
+export function SimulationControls({
+  runner,
+  disabled,
+  selectEntities,
+}: {
+  runner: SimulationRunner;
+  disabled: boolean;
+  selectEntities: SelectReportEntities;
+}) {
+  const { running, speed, elapsedMs, fastForward, report } =
+    useSyncExternalStore(runner.subscribe, runner.snapshot);
+  const chooser = useRef<HTMLDialogElement>(null);
+  const reportDialog = useRef<HTMLDialogElement>(null);
+  const [period, setPeriod] = useState('1');
+  const [hours, setHours] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const duration = Math.round(
+    (period === 'custom'
+      ? Number(hours.trim().replace(',', '.'))
+      : period === '10min'
+        ? 1 / 6
+        : Number(period)) * 3_600_000,
+  );
+  const durationValid =
+    Number.isSafeInteger(duration) && duration >= 2 * TICK_MS;
+
+  async function run() {
+    if (!durationValid) return;
+    chooser.current?.close();
+    setError(null);
+    try {
+      const result = await runner.fastForward(duration);
+      if (result && result === runner.snapshot().report)
+        reportDialog.current?.showModal();
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : 'Vorspulen fehlgeschlagen.',
+      );
+    }
+  }
+
+  return (
+    <div className="simulation-controls" role="group" aria-label="Simulation">
+      <span className="simulation-controls-title">Simulation</span>
+      <button
+        type="button"
+        className="panel-button"
+        disabled={disabled || !!fastForward}
+        onClick={() => (running ? runner.pause() : runner.start())}
+      >
+        {running ? 'Pause' : 'Start'}
+      </button>
+      <label>
+        Tempo
+        <select
+          value={speed}
+          disabled={disabled || !!fastForward}
+          onChange={(event) =>
+            runner.setSpeed(
+              Number(event.currentTarget.value) as SimulationSpeed,
+            )
+          }
+        >
+          {speeds.map((value) => (
+            <option key={value} value={value}>
+              {value}×
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        className="panel-button"
+        disabled={disabled}
+        onClick={() => runner.reset()}
+      >
+        Zurücksetzen
+      </button>
+      <span
+        className="simulation-time"
+        data-testid="sim-time"
+        aria-label="Simulierte Zeit"
+      >
+        {formatSimulationTime(elapsedMs)}
+      </span>
+      <button
+        type="button"
+        className="panel-button"
+        disabled={disabled || !!fastForward}
+        onClick={() => chooser.current?.showModal()}
+      >
+        Vorspulen
+      </button>
+      <button
+        type="button"
+        className="panel-button"
+        disabled={disabled || !report}
+        onClick={() => reportDialog.current?.showModal()}
+      >
+        Bericht
+      </button>
+      {fastForward && (
+        <div className="simulation-progress">
+          <progress
+            aria-label="Vorspulfortschritt"
+            value={fastForward.elapsedMs}
+            max={fastForward.totalMs}
+          />
+          <span>
+            {formatSimulationTime(fastForward.elapsedMs)} /{' '}
+            {formatSimulationTime(fastForward.totalMs)}
+          </span>
+          <button
+            type="button"
+            className="panel-button"
+            onClick={runner.cancelFastForward}
+          >
+            Abbrechen
+          </button>
+        </div>
+      )}
+      {error && (
+        <span className="simulation-error" role="alert">
+          {error}
+        </span>
+      )}
+      <dialog
+        ref={chooser}
+        className="plan-dialog"
+        aria-labelledby="fast-forward-title"
+      >
+        <h2 id="fast-forward-title">Vorspulen</h2>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run();
+          }}
+        >
+          <label>
+            Zeitraum
+            <select
+              value={period}
+              onChange={(event) => setPeriod(event.currentTarget.value)}
+            >
+              <option value="10min">10 min</option>
+              <option value="1">1 h</option>
+              <option value="4">4 h</option>
+              <option value="8">8 h</option>
+              <option value="custom">Benutzerdefiniert</option>
+            </select>
+          </label>
+          {period === 'custom' && (
+            <label>
+              Stunden
+              <input
+                inputMode="decimal"
+                value={hours}
+                onChange={(event) => setHours(event.currentTarget.value)}
+              />
+            </label>
+          )}
+          <div className="plan-dialog-actions">
+            <button
+              type="button"
+              className="panel-button"
+              onClick={() => chooser.current?.close()}
+            >
+              Schließen
+            </button>
+            <button
+              type="submit"
+              className="panel-button"
+              disabled={!durationValid}
+            >
+              Vorspulen
+            </button>
+          </div>
+        </form>
+      </dialog>
+      <ReportDialog
+        dialog={reportDialog}
+        report={report}
+        selectEntities={(regionId, siteId, ids, focus) => {
+          reportDialog.current?.close();
+          selectEntities(regionId, siteId, ids, focus);
+        }}
+      />
+    </div>
+  );
+}

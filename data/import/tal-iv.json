@@ -1,0 +1,42 @@
+{
+  "region": { "id": "tal-iv", "name": "Tal IV", "sourceTag": "四号谷地" },
+  "defaultBufferCapacity": 50,
+  "busSourceTypes": ["log_hongs_bus_source"],
+  "categories": [
+    { "id": "beltLogistics", "label": "Belt Logistics", "color": "category-logistics", "countAs": "logistics" },
+    { "id": "resourcePower", "label": "Resources and Power", "color": "category-power", "countAs": "building" },
+    { "id": "warehouse", "label": "Warehouse", "color": "category-core", "countAs": "building" },
+    { "id": "basicProduction", "label": "Production", "color": "category-processing", "countAs": "building" },
+    { "id": "advancedManufacturing", "label": "Synthesis Manufacturing", "color": "category-fabrication", "countAs": "building" },
+    { "id": "hidden", "label": "Infrastructure", "color": "category-core", "countAs": "infrastructure" }
+  ],
+  "sites": {
+    "valley4_protocol_core": { "name": "Main AIC" },
+    "valley4_refugee_shelter": { "name": "Refugee Shelter" },
+    "valley4_infra_outpost": { "name": "Originium Science Park (Infra Outpost)" },
+    "valley4_rebuilt_command": { "name": "Refitted Command" }
+  },
+  "icons": {
+    "cmpt_mc_1": "fitter",
+    "filling_pd_mc_1": "filler",
+    "filling_pd_mc_1_liquid": "filler",
+    "furnance_1": "refiner",
+    "grinder_1": "shredder",
+    "loader_1": "sink",
+    "log_hongs_bus": "bus",
+    "log_hongs_bus_source": "bus-port",
+    "log_splitter": "splitter",
+    "planter_1": "planter",
+    "power_diffuser_1": "pylon",
+    "power_sta_1": "thermal",
+    "seedcol_1": "seed",
+    "shaper_1": "moulder",
+    "shaper_1_gas": "moulder",
+    "sp_hub_1": "pac",
+    "sp_sub_hub_1": "sub-pac",
+    "thickener_1": "grinder",
+    "tools_asm_mc_1": "packager",
+    "unloader_1": "source",
+    "winder_1": "gearing"
+  }
+}

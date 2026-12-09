@@ -1,0 +1,69 @@
+# Entwicklung und Releases
+
+`bun run check` prüft Formatierung, Typen, Lint, Tests und Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
+
+## GitHub-Checks
+
+Code-PRs und Release-Läufe führen die volle Chromium-Suite aus. Nach dem Merge auf `main` laufen Code-, CLI- und Build-Checks und ein Browser-Kurztest. Reine Markdown-PRs verwenden den Formatcheck. Zusätzliche Bilddateien können den vollständigen Lauf auslösen. Neue Commits brechen ältere Läufe desselben PRs ab.
+`Checks (Chromium)` ist der gemeinsame Abschlusscheck und wird nur grün,
+wenn beide Jobs bestanden sind. Bei Browsertest-Fehlern liegen die verfügbaren
+Testdetails für sieben Tage als Artefakt beim Lauf.
+
+Mit einer angemeldeten [GitHub CLI](https://cli.github.com/) aus dem Repo:
+
+```sh
+gh workflow run ci.yml --ref main
+gh run list --workflow ci.yml --branch main --limit 5
+gh run watch RUN_ID --exit-status
+gh run view RUN_ID --log-failed
+```
+
+`RUN_ID` ist die Nummer des gewünschten Laufs aus der Liste.
+`bun run test:cli` testet den echten JSON-Aufruf über Datei und stdin sowie
+Fehler auf stderr, ohne Browser oder Server. GitHub führt ihn in `bun run check`
+automatisch aus.
+
+## Release-Entwurf vorbereiten
+
+Der Release-Workflow verwendet dieselben Checks und packt den geprüften
+Web-Build als ZIP mit SHA-256-Prüfsumme. Ein Testlauf erstellt nur ein Artefakt:
+
+```sh
+gh workflow run release.yml --ref main -f version=v0.1.0-beta.1 -f dry_run=true
+```
+
+Mit `dry_run=false` und einer **noch unbenutzten Version** erstellt er nach
+grünen Tests einen **Entwurf** unter GitHub Releases. Dort lassen sich Notizen
+und Dateien prüfen. Beta-Versionen werden als Vorabversion markiert. Der Workflow veröffentlicht nichts und ändert keine Repo-Sichtbarkeit.
+
+Das Web-ZIP enthält den statischen Build, die Lizenz und die Hinweise zu Drittmaterial. Die CLI bleibt als Quellcode im Repo.
+
+## Fabrikrechner für lokale Tools und LLMs
+
+Die Web-App und der lokale JSON-Aufruf verwenden denselben Fabrikrechner. Der Aufruf benötigt Bun und die vorhandenen Projektabhängigkeiten, aber keinen laufenden Webserver und keinen API-Schlüssel.
+
+1. Im Planmenü den bestehenden Plan als JSON exportieren.
+2. In `request.json` unter `plan` das gesamte exportierte JSON-Objekt einfügen. `request` enthält die Regions-ID, die IDs der gesperrten Standorte und die gewünschten Ziele. IDs kommen aus dem Plan und den Datenpaketen, nicht aus den sichtbaren Anzeigenamen.
+3. Aus dem Projektordner ausführen: `bun scripts/factory-proposal.ts request.json > result.json`. Programme können dasselbe JSON über stdin senden.
+4. Die Antwort enthält `version: 1` und `proposal`: `goals` enthält Zielstatus und gemessene Werte, `sites` die Standort- und Routendetails, und `plan` einen nativen Plan. Nur das Objekt `proposal.plan` als eigene JSON-Datei im Planmenü importieren. Der Aufruf übernimmt keine Variante und schreibt nicht in die Eingabedatei.
+
+Beispiel für das Feld `request` innerhalb von `{ "version": 1, "plan": …, "request": … }` (setzt Ferrium-Erz-Zufluss im Ausgangsplan voraus):
+
+```json
+{
+  "regionId": "wuling",
+  "lockedSiteIds": ["stm_hongs_3"],
+  "goals": [
+    {
+      "id": "ferrium",
+      "kind": "production",
+      "itemId": "item_iron_nugget",
+      "siteId": "wuling_protocol_core",
+      "amount": 30,
+      "priority": 1
+    }
+  ]
+}
+```
+
+Zieltypen: `production`, `repair`, `event`, `battery`, `equipment`, `stock`, `sale`. Optional pro Ziel: `siteId`, `recipeId`, `reservePerMinute`, `price`; optional pro Anfrage: `eventTags`. `amount` ist eine Rate pro Minute, ausser bei `stock` (ganze Stückzahl). Ein gültiger Vorschlag mit nicht erreichten Zielen liefert weiterhin JSON (`status: "limited"`). Ungültige Eingaben liefern eine Fehlermeldung auf stderr und Exitcode 1.

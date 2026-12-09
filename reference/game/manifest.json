@@ -1,0 +1,1027 @@
+{
+  "revision": "cf39343723f8c2bacefc505bb98949b170acda64",
+  "updated": "2026-10-29",
+  "items": {
+    "aketine": {
+      "gameId": "item_plant_bbflower_1",
+      "icon": "reference/game/items/aketine.webp"
+    },
+    "aketine-powder": {
+      "gameId": "item_plant_bbflower_powder_1",
+      "icon": "reference/game/items/aketine-powder.webp"
+    },
+    "aketine-seed": {
+      "gameId": "item_plant_bbflower_seed_1",
+      "icon": "reference/game/items/aketine-seed.webp"
+    },
+    "amethyst-bottle": {
+      "gameId": "item_glass_bottle",
+      "icon": "reference/game/items/amethyst-bottle.webp"
+    },
+    "amethyst-component": {
+      "gameId": "item_equip_script_1",
+      "icon": "reference/game/items/amethyst-component.webp"
+    },
+    "amethyst-fiber": {
+      "gameId": "item_quartz_glass",
+      "icon": "reference/game/items/amethyst-fiber.webp"
+    },
+    "amethyst-ore": {
+      "gameId": "item_quartz_sand",
+      "icon": "reference/game/items/amethyst-ore.webp"
+    },
+    "amethyst-part": {
+      "gameId": "item_glass_cmpt",
+      "icon": "reference/game/items/amethyst-part.webp"
+    },
+    "amethyst-powder": {
+      "gameId": "item_quartz_powder",
+      "icon": "reference/game/items/amethyst-powder.webp"
+    },
+    "buck-a": {
+      "gameId": "item_bottled_rec_hp_3",
+      "icon": "reference/game/items/buck-a.webp"
+    },
+    "buck-b": {
+      "gameId": "item_bottled_rec_hp_2",
+      "icon": "reference/game/items/buck-b.webp"
+    },
+    "buck-c": {
+      "gameId": "item_bottled_rec_hp_1",
+      "icon": "reference/game/items/buck-c.webp"
+    },
+    "buckflower": {
+      "gameId": "item_plant_moss_1",
+      "icon": "reference/game/items/buckflower.webp"
+    },
+    "buckflower-powder": {
+      "gameId": "item_plant_moss_powder_1",
+      "icon": "reference/game/items/buckflower-powder.webp"
+    },
+    "buckflower-seed": {
+      "gameId": "item_plant_moss_seed_1",
+      "icon": "reference/game/items/buckflower-seed.webp"
+    },
+    "carbon": {
+      "gameId": "item_carbon_mtl",
+      "icon": "reference/game/items/carbon.webp"
+    },
+    "carbon-powder": {
+      "gameId": "item_carbon_powder",
+      "icon": "reference/game/items/carbon-powder.webp"
+    },
+    "citrome": {
+      "gameId": "item_plant_moss_2",
+      "icon": "reference/game/items/citrome.webp"
+    },
+    "citrome-a": {
+      "gameId": "item_bottled_food_3",
+      "icon": "reference/game/items/citrome-a.webp"
+    },
+    "citrome-b": {
+      "gameId": "item_bottled_food_2",
+      "icon": "reference/game/items/citrome-b.webp"
+    },
+    "citrome-c": {
+      "gameId": "item_bottled_food_1",
+      "icon": "reference/game/items/citrome-c.webp"
+    },
+    "citrome-powder": {
+      "gameId": "item_plant_moss_powder_2",
+      "icon": "reference/game/items/citrome-powder.webp"
+    },
+    "citrome-seed": {
+      "gameId": "item_plant_moss_seed_2",
+      "icon": "reference/game/items/citrome-seed.webp"
+    },
+    "cryston-bottle": {
+      "gameId": "item_glass_enr_bottle",
+      "icon": "reference/game/items/cryston-bottle.webp"
+    },
+    "cryston-component": {
+      "gameId": "item_equip_script_3",
+      "icon": "reference/game/items/cryston-component.webp"
+    },
+    "cryston-fiber": {
+      "gameId": "item_quartz_enr",
+      "icon": "reference/game/items/cryston-fiber.webp"
+    },
+    "cryston-part": {
+      "gameId": "item_glass_enr_cmpt",
+      "icon": "reference/game/items/cryston-part.webp"
+    },
+    "cryston-powder": {
+      "gameId": "item_quartz_enr_powder",
+      "icon": "reference/game/items/cryston-powder.webp"
+    },
+    "cuprium-bottle": {
+      "gameId": "item_copper_bottle",
+      "icon": "reference/game/items/cuprium-bottle.webp",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_copper_bottle.webp"
+    },
+    "dense-carbon-powder": {
+      "gameId": "item_carbon_enr_powder",
+      "icon": "reference/game/items/dense-carbon-powder.webp"
+    },
+    "dense-ferrium-powder": {
+      "gameId": "item_iron_enr_powder",
+      "icon": "reference/game/items/dense-ferrium-powder.webp"
+    },
+    "dense-originium-powder": {
+      "gameId": "item_originium_enr_powder",
+      "icon": "reference/game/items/dense-originium-powder.webp"
+    },
+    "dense-origocrust-powder": {
+      "gameId": "item_crystal_enr_powder",
+      "icon": "reference/game/items/dense-origocrust-powder.webp"
+    },
+    "experimental-heavy-xiranite-bottle": {
+      "gameId": "item_activity_xiranite_enr_bottle",
+      "icon": "reference/game/items/experimental-heavy-xiranite-bottle.webp",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_activity_xiranite_enr_bottle.webp"
+    },
+    "experimental-xiranite-bottle": {
+      "gameId": "item_activity_xiranite_bottle",
+      "icon": "reference/game/items/experimental-xiranite-bottle.webp",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_activity_xiranite_bottle.webp"
+    },
+    "explosive": {
+      "gameId": "item_proc_bomb_1",
+      "icon": "reference/game/items/explosive.webp"
+    },
+    "ferrium": {
+      "gameId": "item_iron_nugget",
+      "icon": "reference/game/items/ferrium.webp"
+    },
+    "ferrium-bottle": {
+      "gameId": "item_iron_bottle",
+      "icon": "reference/game/items/ferrium-bottle.webp"
+    },
+    "ferrium-component": {
+      "gameId": "item_equip_script_2",
+      "icon": "reference/game/items/ferrium-component.webp"
+    },
+    "ferrium-ore": {
+      "gameId": "item_iron_ore",
+      "icon": "reference/game/items/ferrium-ore.webp"
+    },
+    "ferrium-part": {
+      "gameId": "item_iron_cmpt",
+      "icon": "reference/game/items/ferrium-part.webp"
+    },
+    "ferrium-powder": {
+      "gameId": "item_iron_powder",
+      "icon": "reference/game/items/ferrium-powder.webp"
+    },
+    "ground-buckflower-powder": {
+      "gameId": "item_plant_moss_enr_powder_1",
+      "icon": "reference/game/items/ground-buckflower-powder.webp"
+    },
+    "ground-citrome-powder": {
+      "gameId": "item_plant_moss_enr_powder_2",
+      "icon": "reference/game/items/ground-citrome-powder.webp"
+    },
+    "hc-battery": {
+      "gameId": "item_proc_battery_3",
+      "icon": "reference/game/items/hc-battery.webp"
+    },
+    "hetonite-bottle": {
+      "gameId": "item_copper_enr_bottle",
+      "icon": "reference/game/items/hetonite-bottle.webp",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_copper_enr_bottle.webp"
+    },
+    "lc-battery": {
+      "gameId": "item_proc_battery_1",
+      "icon": "reference/game/items/lc-battery.webp"
+    },
+    "originium-ore": {
+      "gameId": "item_originium_ore",
+      "icon": "reference/game/items/originium-ore.webp"
+    },
+    "originium-powder": {
+      "gameId": "item_originium_powder",
+      "icon": "reference/game/items/originium-powder.webp"
+    },
+    "origocrust": {
+      "gameId": "item_crystal_shell",
+      "icon": "reference/game/items/origocrust.webp"
+    },
+    "origocrust-powder": {
+      "gameId": "item_crystal_powder",
+      "icon": "reference/game/items/origocrust-powder.webp"
+    },
+    "packed-origocrust": {
+      "gameId": "item_crystal_enr",
+      "icon": "reference/game/items/packed-origocrust.webp"
+    },
+    "sandleaf": {
+      "gameId": "item_plant_moss_3",
+      "icon": "reference/game/items/sandleaf.webp"
+    },
+    "sandleaf-powder": {
+      "gameId": "item_plant_moss_powder_3",
+      "icon": "reference/game/items/sandleaf-powder.webp"
+    },
+    "sandleaf-seed": {
+      "gameId": "item_plant_moss_seed_3",
+      "icon": "reference/game/items/sandleaf-seed.webp"
+    },
+    "sc-battery": {
+      "gameId": "item_proc_battery_2",
+      "icon": "reference/game/items/sc-battery.webp"
+    },
+    "stabilized-carbon": {
+      "gameId": "item_carbon_enr",
+      "icon": "reference/game/items/stabilized-carbon.webp"
+    },
+    "steel": {
+      "gameId": "item_iron_enr",
+      "icon": "reference/game/items/steel.webp"
+    },
+    "steel-bottle": {
+      "gameId": "item_iron_enr_bottle",
+      "icon": "reference/game/items/steel-bottle.webp"
+    },
+    "steel-part": {
+      "gameId": "item_iron_enr_cmpt",
+      "icon": "reference/game/items/steel-part.webp"
+    },
+    "wood": {
+      "gameId": "item_plant_tundra_wood",
+      "icon": "reference/game/items/wood.webp"
+    }
+  },
+  "machines": {
+    "filler": {
+      "gameId": "item_port_filling_pd_mc_1",
+      "icon": "reference/game/machines/filler.webp",
+      "top": "reference/game/top/filler.webp"
+    },
+    "fitter": {
+      "gameId": "item_port_cmpt_mc_1",
+      "icon": "reference/game/machines/fitter.webp",
+      "top": "reference/game/top/fitter.webp"
+    },
+    "gearing": {
+      "gameId": "item_port_winder_1",
+      "icon": "reference/game/machines/gearing.webp",
+      "top": "reference/game/top/gearing.webp"
+    },
+    "grinder": {
+      "gameId": "item_port_thickener_1",
+      "icon": "reference/game/machines/grinder.webp",
+      "top": "reference/game/top/grinder.webp"
+    },
+    "moulder": {
+      "gameId": "item_port_shaper_1",
+      "icon": "reference/game/machines/moulder.webp",
+      "top": "reference/game/top/moulder.webp"
+    },
+    "packager": {
+      "gameId": "item_port_tools_asm_mc_1",
+      "icon": "reference/game/machines/packager.webp",
+      "top": "reference/game/top/packager.webp"
+    },
+    "planter": {
+      "gameId": "item_port_planter_1",
+      "icon": "reference/game/machines/planter.webp",
+      "top": "reference/game/top/planter.webp"
+    },
+    "pylon": {
+      "gameId": "item_port_power_diffuser_1",
+      "icon": "reference/game/machines/pylon.webp",
+      "top": "reference/game/top/pylon.webp"
+    },
+    "refiner": {
+      "gameId": "item_port_furnance_1",
+      "icon": "reference/game/machines/refiner.webp",
+      "top": "reference/game/top/refiner.webp"
+    },
+    "seed": {
+      "gameId": "item_port_seedcol_1",
+      "icon": "reference/game/machines/seed.webp",
+      "top": "reference/game/top/seed.webp"
+    },
+    "shredder": {
+      "gameId": "item_port_grinder_1",
+      "icon": "reference/game/machines/shredder.webp",
+      "top": "reference/game/top/shredder.webp"
+    },
+    "sink": {
+      "gameId": "item_port_loader_1",
+      "icon": "reference/game/machines/sink.webp",
+      "top": "reference/game/top/sink.webp"
+    },
+    "source": {
+      "gameId": "item_port_unloader_1",
+      "icon": "reference/game/machines/source.webp",
+      "top": "reference/game/top/source.webp"
+    },
+    "splitter": {
+      "gameId": "item_log_splitter",
+      "icon": "reference/game/machines/splitter.webp",
+      "top": "reference/game/top/splitter.webp"
+    },
+    "thermal": {
+      "gameId": "item_port_power_sta_1",
+      "icon": "reference/game/machines/thermal.webp",
+      "top": "reference/game/top/thermal.webp"
+    },
+    "pac": {
+      "gameId": "item_port_sp_hub_1",
+      "icon": "reference/game/machines/pac.webp",
+      "top": "reference/game/top/pac.webp"
+    },
+    "sub-pac": {
+      "gameId": "item_port_sp_sub_hub_1",
+      "icon": "reference/game/machines/sub-pac.webp",
+      "top": "reference/game/top/sub-pac.webp"
+    }
+  },
+  "files": [
+    {
+      "path": "reference/game/brand/endfield.svg",
+      "kind": "official-website-logo",
+      "source": "https://endfield.gryphline.com/en-us",
+      "bytes": 3880,
+      "sha256": "72f98f0b7c1162857b8b097f033cda2dae43891c21c88150756a45a0b1d740f8"
+    },
+    {
+      "path": "reference/game/infrastructure/bus-port.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_log_hongs_bus_source.webp",
+      "bytes": 47326,
+      "sha256": "c6df7775b9031c9b2f33a8e29ab891ef3a7c9b60bab3c567309342a170340dee"
+    },
+    {
+      "path": "reference/game/infrastructure/bus.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_log_hongs_bus.webp",
+      "bytes": 42408,
+      "sha256": "ac5ca0b29d00515c73207ff50e57c208be5876b33d7fe6c5ec2b939462c1813b"
+    },
+    {
+      "path": "reference/game/items/aketine-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_bbflower_powder_1.webp",
+      "bytes": 28858,
+      "sha256": "bcbef052ab6816cdd88bbd667c09d525cc9effefda2e7f17270729e95fc35ee3"
+    },
+    {
+      "path": "reference/game/items/aketine-seed.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_bbflower_seed_1.webp",
+      "bytes": 31748,
+      "sha256": "4ccb822d5ea8bad6e596dc7fb3032a0ca041d2a546f8ebab28c502ef456f086c"
+    },
+    {
+      "path": "reference/game/items/aketine.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_bbflower_1.webp",
+      "bytes": 38360,
+      "sha256": "9ae2104359ce366a8b615d0ba027547a8c767ed1ccc9b9fcf8b66d2b7b94dfe9"
+    },
+    {
+      "path": "reference/game/items/amethyst-bottle.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_glass_bottle.webp",
+      "bytes": 24526,
+      "sha256": "f5a1aa67a67baf512f0810712eaff8a2e91c72fc72070f4ddfce760359ab402d"
+    },
+    {
+      "path": "reference/game/items/amethyst-component.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_equip_script_1.webp",
+      "bytes": 30206,
+      "sha256": "019b43bfae6a0190412d1c722ae49175e5eaad56f2da65f5896037d021d39610"
+    },
+    {
+      "path": "reference/game/items/amethyst-fiber.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_quartz_glass.webp",
+      "bytes": 27662,
+      "sha256": "f79b1ce434126f3f51e27e78f4c091d2e1380ed0cda0e76b692431c911dde23a"
+    },
+    {
+      "path": "reference/game/items/amethyst-ore.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_quartz_sand.webp",
+      "bytes": 47290,
+      "sha256": "e9120d67871d59608c5ac53ebbe5a0e6a483699b8442d3dd973757295f8e994e"
+    },
+    {
+      "path": "reference/game/items/amethyst-part.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_glass_cmpt.webp",
+      "bytes": 40836,
+      "sha256": "f60950f68857d04bbabfba8cf9dae467355a2d6157fb98b2ac7fef141b0b7e0d"
+    },
+    {
+      "path": "reference/game/items/amethyst-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_quartz_powder.webp",
+      "bytes": 36018,
+      "sha256": "4ce598730cafaa05f8e202de55e1bc3393ce2451a8f3077998c70ca0fd6efd4a"
+    },
+    {
+      "path": "reference/game/items/buck-a.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_rec_hp_3.webp",
+      "bytes": 54182,
+      "sha256": "97a996ae46942a8478783c79c409d29956368be9d04f4cb661e77e0ae4e6084f"
+    },
+    {
+      "path": "reference/game/items/buck-b.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_rec_hp_2.webp",
+      "bytes": 36078,
+      "sha256": "380de96e5731da5b0f0eef015472752efc62c5a036eca7f3f2029f76bc17b445"
+    },
+    {
+      "path": "reference/game/items/buck-c.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_rec_hp_1.webp",
+      "bytes": 35164,
+      "sha256": "81ae968192df782b091cfc7ef858eba02d480b2d9f50c423d93eeb3042128ab8"
+    },
+    {
+      "path": "reference/game/items/buckflower-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_powder_1.webp",
+      "bytes": 35490,
+      "sha256": "5935d906edcc6ed0b78b72be2cad07aca8882f6253ae6427c7a5c26fadd9fe3b"
+    },
+    {
+      "path": "reference/game/items/buckflower-seed.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_seed_1.webp",
+      "bytes": 27412,
+      "sha256": "ace3fd26fd330747a7866ae3e97fd1c6c186c44e6eeca00cfb941c84e57c3c59"
+    },
+    {
+      "path": "reference/game/items/buckflower.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_1.webp",
+      "bytes": 60982,
+      "sha256": "fe45fe42d1906de490e5711c036ed9c1278010323e6cd63ebd295cc622cff1e8"
+    },
+    {
+      "path": "reference/game/items/carbon-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_carbon_powder.webp",
+      "bytes": 18780,
+      "sha256": "4dc421670ff9c834c712af8bb9c4df08df5fea8ece27210c0e2089eb541e73a6"
+    },
+    {
+      "path": "reference/game/items/carbon.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_carbon_mtl.webp",
+      "bytes": 42518,
+      "sha256": "961fef874383664e1ebb9ea1f2b85ce7a2945c8f73ce24ea198b539a0d226441"
+    },
+    {
+      "path": "reference/game/items/citrome-a.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_food_3.webp",
+      "bytes": 47198,
+      "sha256": "872834f1811093d0429751ae3ac63bbeab9966898368e619edcc7bc30eb51442"
+    },
+    {
+      "path": "reference/game/items/citrome-b.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_food_2.webp",
+      "bytes": 32762,
+      "sha256": "52f3f7479644febf95df4b738864cecbb288bd2d98beca82bbb95c8a9425286e"
+    },
+    {
+      "path": "reference/game/items/citrome-c.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_food_1.webp",
+      "bytes": 28654,
+      "sha256": "6fb15c54e8acf9f14f8984fc8dd57079786223a133a84b6c5d845eb30319e78f"
+    },
+    {
+      "path": "reference/game/items/citrome-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_powder_2.webp",
+      "bytes": 41840,
+      "sha256": "86e554bce59e42bc6797dd91e83df76ca4836c88bf84d078bd16237493a113ba"
+    },
+    {
+      "path": "reference/game/items/citrome-seed.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_seed_2.webp",
+      "bytes": 34976,
+      "sha256": "1ab71164c08ba554e2f685fc0f2eb9301111c00d82863ecdadc75857eb80c730"
+    },
+    {
+      "path": "reference/game/items/citrome.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_2.webp",
+      "bytes": 52078,
+      "sha256": "4f208a2f712715bb3a6055c8f155187ef6faf55e4f64672f97b7468fc1d47cb4"
+    },
+    {
+      "path": "reference/game/items/cryston-bottle.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_glass_enr_bottle.webp",
+      "bytes": 24676,
+      "sha256": "9af8e00931a119788904163a1fc58d09f3be5618c88ff74dc288c5463d09addf"
+    },
+    {
+      "path": "reference/game/items/cryston-component.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_equip_script_3.webp",
+      "bytes": 31690,
+      "sha256": "da67f8f304693eac3e56cf5784f0cd5d3095f7f11764234e52865a926591eea4"
+    },
+    {
+      "path": "reference/game/items/cryston-fiber.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_quartz_enr.webp",
+      "bytes": 62020,
+      "sha256": "18eaf2aef05c89b560770f5fc6c025b7a79b3f8bc3d944e8ee34e8b5f65da4a2"
+    },
+    {
+      "path": "reference/game/items/cryston-part.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_glass_enr_cmpt.webp",
+      "bytes": 41202,
+      "sha256": "8baa6d96779289586736f8dfab9779c1befff5af7cbdbb49829ad142b25f3d3b"
+    },
+    {
+      "path": "reference/game/items/cryston-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_quartz_enr_powder.webp",
+      "bytes": 47012,
+      "sha256": "0ceb7eb7e13f557ba9accfcc41e30fd9d62cf8a8ee39e561f8a954ad0c5b24f9"
+    },
+    {
+      "path": "reference/game/items/dense-carbon-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_carbon_enr_powder.webp",
+      "bytes": 25474,
+      "sha256": "6e709aaa1c17faf4a638f0195ebb953e324d9ce5d8b84f58721f784a102db4cc"
+    },
+    {
+      "path": "reference/game/items/dense-ferrium-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_enr_powder.webp",
+      "bytes": 48928,
+      "sha256": "94eb4e76fc28d31c09bf86d5707f3ea4262449e21f10978210a8026a73f4c17b"
+    },
+    {
+      "path": "reference/game/items/dense-originium-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_originium_enr_powder.webp",
+      "bytes": 47752,
+      "sha256": "30183f9d59d136bc015816ef8c7cda4e3e2d33c2c238dc5cfd272bbe05db0e96"
+    },
+    {
+      "path": "reference/game/items/dense-origocrust-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_crystal_enr_powder.webp",
+      "bytes": 51960,
+      "sha256": "bf6cd8be3676d7f8bc5aeb6de0826d6c4db859ae56e98798cb050a06249d6b63"
+    },
+    {
+      "path": "reference/game/items/explosive.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_proc_bomb_1.webp",
+      "bytes": 30774,
+      "sha256": "4a532f4084c3df626900fa1c2358001c0a0f61df9bb0ea2e416e57f4d91bdc16"
+    },
+    {
+      "path": "reference/game/items/ferrium-bottle.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_bottle.webp",
+      "bytes": 25050,
+      "sha256": "ffa1a4dd5130cdd9856dbed02b07a4e7a715794e07496938871d427fde34d548"
+    },
+    {
+      "path": "reference/game/items/ferrium-component.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_equip_script_2.webp",
+      "bytes": 34712,
+      "sha256": "d1b946bd89f8e3fe3fd4a7caf7b9b31646ba92ef1f106b08f83e515cf49a938a"
+    },
+    {
+      "path": "reference/game/items/ferrium-ore.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_ore.webp",
+      "bytes": 44890,
+      "sha256": "fcea678528f1ac6b937ecf875d857fb04af3aae40cf0247aabd2c8edb4be8cae"
+    },
+    {
+      "path": "reference/game/items/ferrium-part.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_cmpt.webp",
+      "bytes": 43350,
+      "sha256": "f1cfc58faafa231204967fe00525cb2dea8b39be1accd69e30286151336eeaaf"
+    },
+    {
+      "path": "reference/game/items/ferrium-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_powder.webp",
+      "bytes": 35018,
+      "sha256": "a4b2083bc32324574c6cbc800aeac967a6461894e2a7a9939e0c08b442bfb633"
+    },
+    {
+      "path": "reference/game/items/ferrium.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_nugget.webp",
+      "bytes": 55370,
+      "sha256": "0b52c6d1015b85605b08110eb96d977ecb159a9f5a0375261017c1a952661791"
+    },
+    {
+      "path": "reference/game/items/ground-buckflower-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_enr_powder_1.webp",
+      "bytes": 38706,
+      "sha256": "aa4b8367b2821fdbb6175e8fab65358073e8be4292d5dfb644954017d2b1b719"
+    },
+    {
+      "path": "reference/game/items/ground-citrome-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_enr_powder_2.webp",
+      "bytes": 39128,
+      "sha256": "63da8605bc8e364a9fdd68fda3c23ddaaa55556e6e3104311eb799c2cb8725df"
+    },
+    {
+      "path": "reference/game/items/hc-battery.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_proc_battery_3.webp",
+      "bytes": 32566,
+      "sha256": "d2181549b376d09df3251e4fa0d59ed382ad4f469676110a29cbd8f4df4aee5e"
+    },
+    {
+      "path": "reference/game/items/lc-battery.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_proc_battery_1.webp",
+      "bytes": 32878,
+      "sha256": "ce6b2c24597473b9b86e2b82de0834dac263546de62032f1d047beb494182fbd"
+    },
+    {
+      "path": "reference/game/items/originium-ore.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_originium_ore.webp",
+      "bytes": 54638,
+      "sha256": "c44ac2f7b3b64df8328e250211edad28fa35387af68c8b452dd4502cca690eaa"
+    },
+    {
+      "path": "reference/game/items/originium-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_originium_powder.webp",
+      "bytes": 34132,
+      "sha256": "f51c434a5d402ea2127e599c2d52bcaf19c587fa5b4e26915afc12392b5f2c96"
+    },
+    {
+      "path": "reference/game/items/origocrust-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_crystal_powder.webp",
+      "bytes": 35534,
+      "sha256": "e67bdda47a87639cd54022fec3993e194c278c17681147c07855f210fdd77ff8"
+    },
+    {
+      "path": "reference/game/items/origocrust.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_crystal_shell.webp",
+      "bytes": 33592,
+      "sha256": "08e02d4e46cc39c804a28480181daf423b22d192776aee7d90af38fc841f3b07"
+    },
+    {
+      "path": "reference/game/items/packed-origocrust.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_crystal_enr.webp",
+      "bytes": 72750,
+      "sha256": "4ade590058871d4524e978a56cc5f40a89d91b25ff87aabd01ef7a7547b6d46b"
+    },
+    {
+      "path": "reference/game/items/sandleaf-powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_powder_3.webp",
+      "bytes": 26130,
+      "sha256": "88c6f2127cea0eaba97bd03d77825f1354c40093ebb4cf1fca674bee2df0e456"
+    },
+    {
+      "path": "reference/game/items/sandleaf-seed.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_seed_3.webp",
+      "bytes": 30962,
+      "sha256": "64c078e823c42e85324895b0227982195761b437912e116445f71cc3033d4b02"
+    },
+    {
+      "path": "reference/game/items/sandleaf.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_moss_3.webp",
+      "bytes": 42474,
+      "sha256": "ca851bee99efbd5965d4b624ddd98f57a9bd7e0ea813e5e2572540873d1fed72"
+    },
+    {
+      "path": "reference/game/items/sc-battery.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_proc_battery_2.webp",
+      "bytes": 32780,
+      "sha256": "2837617efbdc9798f2cdcefa1d51d1c5ec61ad38fee83d0384f703abd667fac0"
+    },
+    {
+      "path": "reference/game/items/stabilized-carbon.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_carbon_enr.webp",
+      "bytes": 41554,
+      "sha256": "7a3bbe1875f336f9cf6792dfcbcf864ab86ff371748bf7e62874d8c2be0ef490"
+    },
+    {
+      "path": "reference/game/items/steel-bottle.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_enr_bottle.webp",
+      "bytes": 24738,
+      "sha256": "e6776d4eb3885aaaf0b6338bf8ad41335baaa0ad5843822674f9a6656d72a517"
+    },
+    {
+      "path": "reference/game/items/steel-part.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_enr_cmpt.webp",
+      "bytes": 44924,
+      "sha256": "22b4f1ad2761a9f8ea8f7482b46156109dcf1726f7713fdb28032e66bcbda02b"
+    },
+    {
+      "path": "reference/game/items/steel.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_iron_enr.webp",
+      "bytes": 58814,
+      "sha256": "a2abc286cc60e7fa41c64bc9d199ad2a001783d79c7c2a47a2fc42a31c5dd592"
+    },
+    {
+      "path": "reference/game/items/wood.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_tundra_wood.webp",
+      "bytes": 35550,
+      "sha256": "c8bbf4fb62ace5ffd7a610f9e500f03c8fa81449fd24d4bdaadb40aa9a0a7877"
+    },
+    {
+      "path": "reference/game/machines/filler.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_filling_pd_mc_1.webp",
+      "bytes": 40316,
+      "sha256": "57b5f55129cc3e1143b55a7e65fe60840cd086b7236775d8e41c2d6981a5d548"
+    },
+    {
+      "path": "reference/game/machines/fitter.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_cmpt_mc_1.webp",
+      "bytes": 56140,
+      "sha256": "cbfb57f9d63c659c700541f3126a1979f98cd11b6b88285a195bc22dfc7dfee5"
+    },
+    {
+      "path": "reference/game/machines/gearing.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_winder_1.webp",
+      "bytes": 47972,
+      "sha256": "f7dd9d517b7e6e1a42c220b75bb041b90cd6f0a720c218598017f983a24ec78b"
+    },
+    {
+      "path": "reference/game/machines/grinder.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_thickener_1.webp",
+      "bytes": 64778,
+      "sha256": "a178a94a3a863ff20b823d3b957e53427742c24c446ab05a8ebdcddd978e088f"
+    },
+    {
+      "path": "reference/game/machines/moulder.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_shaper_1.webp",
+      "bytes": 70388,
+      "sha256": "5ac5b5b1f7d1d1c6f1ee15e6b52aca6c6e5cb5752e91498dca927fe827469f7a"
+    },
+    {
+      "path": "reference/game/machines/pac.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_sp_hub_1.webp",
+      "bytes": 22402,
+      "sha256": "7c5fbe1b4c6623a492206ada520c1825820e075b4dd42a1c0b9343105e0ddfcb"
+    },
+    {
+      "path": "reference/game/machines/packager.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_tools_asm_mc_1.webp",
+      "bytes": 51802,
+      "sha256": "687d260c15a61fa2f194f32dfcd82c25af918bc3d976cfb5ecba365c8a46df10"
+    },
+    {
+      "path": "reference/game/machines/planter.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_planter_1.webp",
+      "bytes": 72866,
+      "sha256": "9f31351b67576fce69fa393248f4355e50620bbdebaea17876279d680d5b708c"
+    },
+    {
+      "path": "reference/game/machines/pylon.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_power_diffuser_1.webp",
+      "bytes": 39294,
+      "sha256": "bc2d9694c3fb95618f08de6764cc06b9c4e68f6572207da93586697b0afdd94b"
+    },
+    {
+      "path": "reference/game/machines/refiner.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_furnance_1.webp",
+      "bytes": 52204,
+      "sha256": "3d387bee8b5587cfbd57c195ec3376ad60d91b899f528120f4e616fc315ce74d"
+    },
+    {
+      "path": "reference/game/machines/seed.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_seedcol_1.webp",
+      "bytes": 49890,
+      "sha256": "6f03a3ed7a4d47a884bc316405de921e37ac162b344d852674e7c6d8b0e36a86"
+    },
+    {
+      "path": "reference/game/machines/shredder.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_grinder_1.webp",
+      "bytes": 48304,
+      "sha256": "ae93cc7197d34e65d410ff46875a569fdc4a268a37141d59ab68e7c0c0f7389d"
+    },
+    {
+      "path": "reference/game/machines/sink.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_loader_1.webp",
+      "bytes": 56702,
+      "sha256": "41ac8dd2aecb4659f837d61b79cf1e7dc1d314a62a07e26751bd5b719a04660c"
+    },
+    {
+      "path": "reference/game/machines/source.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_unloader_1.webp",
+      "bytes": 58356,
+      "sha256": "556edc75452e6721fe92a394c92f75f6eb14f9f171ef0537b2b021e97c915139"
+    },
+    {
+      "path": "reference/game/machines/splitter.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_log_splitter.webp",
+      "bytes": 43940,
+      "sha256": "3f36fe0c94ed6a02e74495fc6a9a97933b5fb5e1fe8514d0aebc95730e26d553"
+    },
+    {
+      "path": "reference/game/machines/sub-pac.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_sp_sub_hub_1.webp",
+      "bytes": 19242,
+      "sha256": "33e587892417c8684a3f4e2d20cb9244fcb9cb847c0c89291a73d911a8b99a04"
+    },
+    {
+      "path": "reference/game/machines/thermal.webp",
+      "kind": "game-machine-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/device-icons/item_port_power_sta_1.webp",
+      "bytes": 64030,
+      "sha256": "989f0820fde066d8bf703e7bb4cb4389ff6e61c5a68cabcf8465d80202efc1fc"
+    },
+    {
+      "path": "reference/game/top/bus-port.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_log_hongs_bus_source.webp",
+      "bytes": 44106,
+      "sha256": "326fb5eea4c044cffec4bc3553fbb9044dbdda894c64f033fc1886cd670f8cba"
+    },
+    {
+      "path": "reference/game/top/bus.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_log_hongs_bus.webp",
+      "bytes": 73894,
+      "sha256": "6d5e8128f4415571ef7f35252b151ac22ca09bf373253c37053904614ac983fc"
+    },
+    {
+      "path": "reference/game/top/filler.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_filling_pd_mc_1.webp",
+      "bytes": 73828,
+      "sha256": "18a38f122b072df3e62adbea1a1084358505c58169c2b803113a45c471d665af"
+    },
+    {
+      "path": "reference/game/top/fitter.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_cmpt_mc_1.webp",
+      "bytes": 32968,
+      "sha256": "c9a9095736fee58c3e1532201479f62ab453887cb4334b329709ebf92450c67e"
+    },
+    {
+      "path": "reference/game/top/gearing.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_winder_1.webp",
+      "bytes": 74776,
+      "sha256": "6d2c2ab964f0461cc6bcb9325d03a3dc6495a9dfdf5dad8bd9de45a9b9752a31"
+    },
+    {
+      "path": "reference/game/top/grinder.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_thickener_1.webp",
+      "bytes": 78174,
+      "sha256": "f3a1bbf2a5b529fe44e3a70bcfc9dfa8e2b254f8643af62cf973035242ba9c48"
+    },
+    {
+      "path": "reference/game/top/moulder.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_shaper_1.webp",
+      "bytes": 34810,
+      "sha256": "997220bd111a2993a0db3dd806e877d4b7071c79ae7611a11e3f73f7dc756e5f"
+    },
+    {
+      "path": "reference/game/top/pac.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_sp_hub_1.webp",
+      "bytes": 255122,
+      "sha256": "07207aa50abaa57710426d8d924762e3da523184b54e2e83c05925975e7a91b5"
+    },
+    {
+      "path": "reference/game/top/packager.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_tools_asm_mc_1.webp",
+      "bytes": 82508,
+      "sha256": "f332585131856debbb59ba782f5a895ae7a3c2dab85a14eb16866c556f246bb2"
+    },
+    {
+      "path": "reference/game/top/planter.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_planter_1.webp",
+      "bytes": 72570,
+      "sha256": "91592f7f817f53ef17499116dca89bd70259a38d6fb6609be43c6b0fc8ce4a78"
+    },
+    {
+      "path": "reference/game/top/pylon.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_power_diffuser_1.webp",
+      "bytes": 16566,
+      "sha256": "3397024d8059a54cd7a2fc080e4d05ddbf2ff53db87075ecc64cdeb7b01ed9ae"
+    },
+    {
+      "path": "reference/game/top/refiner.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_furnance_1.webp",
+      "bytes": 37776,
+      "sha256": "2c2c97b14b4fa1adacb4ede499799d4e883e585c573b34099de9f2ae35fe80da"
+    },
+    {
+      "path": "reference/game/top/seed.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_seedcol_1.webp",
+      "bytes": 95194,
+      "sha256": "5b207275a5ca4932be2a61bba31f5708a867726d774d12f3146721449f1a20db"
+    },
+    {
+      "path": "reference/game/top/shredder.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_grinder_1.webp",
+      "bytes": 28390,
+      "sha256": "072a298afc694defc1f225d28fb9b317d167295a6db8b49e4c489bebb55a2211"
+    },
+    {
+      "path": "reference/game/top/sink.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_loader_1.webp",
+      "bytes": 10638,
+      "sha256": "9886fbd5270c45f22eee45b0044a8071d74347d4d1f53b890a34651bee00dc7c"
+    },
+    {
+      "path": "reference/game/top/source.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_unloader_1.webp",
+      "bytes": 11304,
+      "sha256": "f31cc3a199e3e61c9e785d459d2091db161a04edf6aba943d636da53eb28bc00"
+    },
+    {
+      "path": "reference/game/top/splitter.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_log_splitter.webp",
+      "bytes": 5440,
+      "sha256": "c059614a2fc3fd1c140fdb59a4292edb7668b72bda13b3a1e76b7979d337a9e2"
+    },
+    {
+      "path": "reference/game/top/sub-pac.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_sp_sub_hub_1.webp",
+      "bytes": 195742,
+      "sha256": "502cdd9db656abf8dd7e7454a369cee6a94816024a6f2cc8b5e1578ec7b7b424"
+    },
+    {
+      "path": "reference/game/top/thermal.webp",
+      "kind": "baked-game-top-view",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/3d-top-view/sprites/item_port_power_sta_1.webp",
+      "bytes": 17500,
+      "sha256": "95fff9975a4a9f1871cca196db1bc0afe60348652a155475beee597b2b4ac665"
+    }
+  ],
+  "infrastructure": {
+    "bus": {
+      "gameId": "item_port_log_hongs_bus",
+      "icon": "reference/game/infrastructure/bus.webp",
+      "top": "reference/game/top/bus.webp"
+    },
+    "bus-port": {
+      "gameId": "item_port_log_hongs_bus_source",
+      "icon": "reference/game/infrastructure/bus-port.webp",
+      "top": "reference/game/top/bus-port.webp"
+    }
+  }
+}

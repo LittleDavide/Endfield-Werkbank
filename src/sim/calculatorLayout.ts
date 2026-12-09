@@ -1,0 +1,660 @@
+import type { BuildingDefinition, PlannerFixture } from '../data/schema';
+import { unknownBuilding } from '../data/unknownBuilding';
+import { portContact } from '../domain/belts';
+import { groupFormationRows } from '../domain/formations';
+import { rotateFootprint, type Cell, type Rotation } from '../domain/geometry';
+import {
+  classifyPlacement,
+  createSiteInfrastructure,
+  inspectLayout,
+  type PlacedEntity,
+} from '../domain/placement';
+import {
+  portKey,
+  rotatePort,
+  type Port,
+  type TransportMedium,
+} from '../domain/ports';
+import { resolvePowerCoverage } from '../domain/power';
+import { connectFactoryRoute, type Track } from './factoryRoutes';
+
+export interface RouteNeed {
+  itemId: string;
+  medium: TransportMedium;
+  fluidDomain?: Port['fluidDomain'];
+  kind: Port['kind'];
+  perMinute: number;
+  reserve?: number;
+  activation?: true;
+  limitInput?: true;
+}
+
+export interface ProposedRoute extends Omit<RouteNeed, 'limitInput'> {
+  from: Cell;
+  to: Cell;
+  tracks: Track[];
+  crossings: Track[];
+  machineId: string;
+  capacityPerMinute: number;
+}
+
+type Draft = { entities: PlacedEntity[]; routes: ProposedRoute[] };
+type Endpoint = {
+  entity: PlacedEntity;
+  building: BuildingDefinition;
+  port: Port;
+};
+const rotations = [0, 90, 180, 270] as const;
+const compactBeltExtraAttempts = 2;
+const compactBeltExtraRouteBudget = 12_000;
+const alternateInletAttempts = 2;
+const alternateInletRouteBudget = 3_000;
+const multiInputCandidateRouteBudget = 12_000;
+const distance = (a: Cell, b: Cell) =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+function accepts(port: Port, need: RouteNeed) {
+  return (
+    (port.medium ?? 'belt') === need.medium &&
+    (!port.fluidDomain || port.fluidDomain === need.fluidDomain) &&
+    (!port.activation ||
+      (need.activation && port.activation.itemId === need.itemId))
+  );
+}
+
+export function routeCapacity(model: PlannerFixture, medium: TransportMedium) {
+  return medium === 'pipe'
+    ? (model.logistics?.pipeItemsPerMinute ?? 0)
+    : (model.logistics?.beltItemsPerMinute ?? 0);
+}
+
+export function buildProductionModule(
+  model: PlannerFixture,
+  initial: Draft,
+  type: BuildingDefinition,
+  recipeId: string,
+  needs: readonly RouteNeed[],
+) {
+  const definitions = new Map(
+    model.buildings.map((building) => [building.id, building]),
+  );
+  const unknown = new Set<string>();
+  for (const { typeId } of initial.entities) {
+    if (definitions.has(typeId)) continue;
+    definitions.set(typeId, unknownBuilding(typeId));
+    unknown.add(typeId);
+  }
+  const infrastructure = createSiteInfrastructure(
+    model.infrastructure ?? [],
+    definitions,
+  );
+  const devices = model.buildings.filter(({ placeable }) => placeable);
+  const inspect = ({ entities }: Draft) =>
+    inspectLayout(model.site, entities, definitions, unknown, infrastructure);
+  const baseline = inspect(initial);
+  const projections = groupFormationRows(initial.entities, definitions);
+  const usedIds = new Set(initial.entities.map(({ id }) => id));
+  let sequence = 0;
+  const totalBudget = { remaining: 100_000 };
+  const multipleSolidInputs =
+    new Set(
+      needs
+        .filter(({ kind, medium }) => kind === 'in' && medium === 'belt')
+        .map(({ itemId }) => itemId),
+    ).size > 1;
+  let budget = totalBudget;
+  const inletBudget = { remaining: alternateInletRouteBudget };
+  const endpoints = new WeakMap<
+    ProposedRoute,
+    { source: Endpoint; sink: Endpoint }
+  >();
+  const originalIds = new Set(usedIds);
+  function make(
+    building: BuildingDefinition,
+    cell: Cell,
+    rotation: Rotation,
+  ): PlacedEntity {
+    let id: string;
+    do id = `calc-${String(++sequence).padStart(7, '0')}`;
+    while (usedIds.has(id));
+    usedIds.add(id);
+    return { id, typeId: building.id, ...cell, rotation };
+  }
+  function placeable(
+    building: BuildingDefinition,
+    cell: Cell,
+    rotation: Rotation,
+    layout: ReturnType<typeof inspect>,
+  ) {
+    const size = rotateFootprint(building.width, building.height, rotation);
+    if (
+      projections.some(
+        ({ area }) =>
+          cell.x < area.x + area.width &&
+          cell.x + size.width > area.x &&
+          cell.y < area.y + area.height &&
+          cell.y + size.height > area.y,
+      )
+    )
+      return false;
+    return (
+      classifyPlacement(
+        model.site,
+        layout.occupied,
+        building,
+        cell,
+        rotation,
+        undefined,
+        layout.bus,
+      ).kind === 'valid'
+    );
+  }
+  function add(draft: Draft, ...entities: PlacedEntity[]): Draft {
+    return { ...draft, entities: [...draft.entities, ...entities] };
+  }
+  const depotAnchors = initial.entities.filter(
+    ({ id, typeId }) =>
+      definitions.get(typeId)?.depot && !baseline.issues.has(id),
+  );
+  const origin = depotAnchors[0] ?? {
+    x: model.site.width / 2,
+    y: model.site.height / 2,
+  };
+  const cells = Array.from(
+    { length: model.site.width * model.site.height },
+    (_, index) => ({
+      x: index % model.site.width,
+      y: Math.floor(index / model.site.width),
+    }),
+  );
+  function positions(near: Cell, maxDistance: number) {
+    return cells
+      .filter((cell) => distance(cell, near) <= maxDistance)
+      .sort(
+        (a, b) =>
+          distance(a, near) - distance(b, near) || a.y - b.y || a.x - b.x,
+      );
+  }
+
+  function blocks(
+    building: BuildingDefinition,
+    cell: Cell,
+    rotation: Rotation,
+    keepFree: readonly Cell[],
+  ) {
+    const { width, height } = rotateFootprint(
+      building.width,
+      building.height,
+      rotation,
+    );
+    return keepFree.some(
+      ({ x, y }) =>
+        x >= cell.x && y >= cell.y && x < cell.x + width && y < cell.y + height,
+    );
+  }
+
+  function withPower(
+    draft: Draft,
+    entity: PlacedEntity,
+    keepFree: readonly Cell[] = [],
+  ) {
+    if (
+      !definitions.get(entity.typeId)?.power ||
+      !resolvePowerCoverage(
+        draft.entities,
+        definitions,
+        inspect(draft).issues,
+      ).unpowered.has(entity.id)
+    )
+      return draft;
+    const layout = inspect(draft);
+    for (const mast of devices.filter(({ powerRange }) => powerRange)) {
+      for (const cell of positions(entity, 14)) {
+        if (
+          blocks(mast, cell, 0, keepFree) ||
+          !placeable(mast, cell, 0, layout)
+        )
+          continue;
+        const supplied = add(draft, make(mast, cell, 0));
+        if (
+          !resolvePowerCoverage(
+            supplied.entities,
+            definitions,
+            layout.issues,
+          ).unpowered.has(entity.id)
+        )
+          return supplied;
+      }
+    }
+    return undefined;
+  }
+
+  function trace(
+    source: Endpoint,
+    sink: Endpoint,
+    need: RouteNeed,
+    draft: Draft,
+    machineId: string,
+    keepFree: readonly Cell[],
+  ) {
+    const route = connectFactoryRoute(
+      model,
+      draft.entities,
+      source,
+      sink,
+      need.medium,
+      keepFree,
+      budget,
+    );
+    if (!route) return undefined;
+    const { limitInput, ...planned } = need;
+    let entities = route.entities;
+    if (limitInput) {
+      const controller = devices.find(
+        (building) =>
+          building.transport === 'admission' &&
+          !building.transportMedium &&
+          building.width === 1 &&
+          building.height === 1,
+      );
+      const input = controller?.ports.find(({ kind }) => kind === 'in');
+      const output = controller?.ports.find(({ kind }) => kind === 'out');
+      if (!controller || !input || !output) return undefined;
+      const beforeIds = new Set(draft.entities.map(({ id }) => id));
+      // Only replace a new, straight, single-lane tile, not a shared crossing.
+      const track = route.tracks.find(({ id, lane }) => {
+        const tile = entities.find((entry) => entry.id === id);
+        return (
+          !beforeIds.has(id) &&
+          tile?.lanes?.length === 1 &&
+          definitions.get(tile.typeId)?.transport === 'belt' &&
+          rotations.some(
+            (rotation) =>
+              rotatePort(input, rotation).side === lane.from &&
+              rotatePort(output, rotation).side === lane.to,
+          )
+        );
+      });
+      if (!track) return undefined;
+      const tile = entities.find(({ id }) => id === track.id)!;
+      const rotation = rotations.find(
+        (turn) =>
+          rotatePort(input, turn).side === track.lane.from &&
+          rotatePort(output, turn).side === track.lane.to,
+      )!;
+      if (
+        !placeable(
+          controller,
+          tile,
+          rotation,
+          inspect({
+            ...draft,
+            entities: entities.filter(({ id }) => id !== tile.id),
+          }),
+        )
+      )
+        return undefined;
+      const key = portKey(output);
+      entities = entities.map((entry) =>
+        entry.id === tile.id
+          ? {
+              id: tile.id,
+              x: tile.x,
+              y: tile.y,
+              typeId: controller.id,
+              rotation,
+              config: {
+                portItems: { [key]: need.itemId },
+                portLimits: { [key]: need.perMinute },
+              },
+            }
+          : entry,
+      );
+    }
+    const proposed = {
+      ...planned,
+      machineId,
+      from: route.from,
+      to: route.to,
+      capacityPerMinute: routeCapacity(model, need.medium),
+      tracks: route.tracks,
+      crossings: route.crossings,
+    };
+    if (need.kind === 'in' && need.medium === 'belt' && !limitInput)
+      endpoints.set(proposed, { source, sink });
+    return { entities, routes: [...draft.routes, proposed] };
+  }
+
+  function shortenBeltInlet(draft: Draft, keepFree: readonly Cell[]) {
+    const input = draft.routes
+      .slice(initial.routes.length)
+      .find(({ kind }) => kind === 'in');
+    if (!input || input.crossings.length || input.tracks.length < 2)
+      return draft;
+    const pair = endpoints.get(input);
+    if (!pair) return draft;
+
+    const tiles = new Set(input.tracks.map(({ id }) => id));
+    if (
+      input.tracks.some(({ id }) => originalIds.has(id)) ||
+      draft.routes.some(
+        (route) =>
+          route !== input && route.tracks.some(({ id }) => tiles.has(id)),
+      )
+    )
+      return draft;
+
+    // Keep the depot, the output route and the first valid layout as a fallback.
+    const withoutInput = draft.entities.filter(({ id }) => !tiles.has(id));
+    const { source, sink } = pair;
+    const begin = portContact(
+      source.entity,
+      source.building,
+      source.port,
+    ).adjacent;
+    const alternatives = sink.building.ports
+      .filter(
+        (port) =>
+          port.kind === 'in' &&
+          !port.activation &&
+          portKey(port) !== portKey(sink.port) &&
+          accepts(port, input),
+      )
+      .map((port) => ({
+        port,
+        minimum:
+          distance(
+            begin,
+            portContact(sink.entity, sink.building, port).adjacent,
+          ) + 1,
+      }))
+      .toSorted((a, b) => a.minimum - b.minimum)
+      .slice(0, alternateInletAttempts);
+
+    let best = draft;
+    let bestLength = input.tracks.length;
+    for (const { port, minimum } of alternatives) {
+      if (minimum >= bestLength || inletBudget.remaining <= 0) break;
+      const route = connectFactoryRoute(
+        model,
+        withoutInput,
+        source,
+        { entity: sink.entity, port },
+        'belt',
+        keepFree,
+        inletBudget,
+      );
+      if (!route || route.crossings.length || route.cells >= bestLength)
+        continue;
+      const candidate = {
+        entities: route.entities,
+        routes: draft.routes.map((entry) =>
+          entry === input
+            ? { ...input, from: route.from, to: route.to, tracks: route.tracks }
+            : entry,
+        ),
+      };
+      if (
+        [...inspect(candidate).issues.keys()].some(
+          (id) => !baseline.issues.has(id),
+        )
+      )
+        continue;
+      best = candidate;
+      bestLength = route.cells;
+    }
+    return best;
+  }
+
+  function configure(
+    draft: Draft,
+    { entity, port }: Endpoint,
+    itemId: string,
+  ): Draft {
+    return {
+      ...draft,
+      entities: draft.entities.map((entry) =>
+        entry.id === entity.id
+          ? {
+              ...entry,
+              config: {
+                ...entry.config,
+                portItems: {
+                  ...entry.config?.portItems,
+                  [portKey(port)]: itemId,
+                },
+              },
+            }
+          : entry,
+      ),
+    };
+  }
+
+  function connect(
+    draft: Draft,
+    endpoint: Endpoint,
+    need: RouteNeed,
+    keepFree: readonly Cell[],
+  ): Draft | undefined {
+    const otherKind = need.kind === 'in' ? 'out' : 'in';
+    const nearby = portContact(
+      endpoint.entity,
+      endpoint.building,
+      endpoint.port,
+    ).adjacent;
+    function tryConnection(current: Draft, other: Endpoint) {
+      const out = need.kind === 'in' ? other : endpoint;
+      const target = need.kind === 'in' ? endpoint : other;
+      if (
+        out.entity.config?.portItems?.[portKey(out.port)] &&
+        out.entity.config.portItems[portKey(out.port)] !== need.itemId
+      )
+        return undefined;
+      const connected = trace(
+        out,
+        target,
+        need,
+        current,
+        endpoint.entity.id,
+        keepFree,
+      );
+      return connected && configure(connected, out, need.itemId);
+    }
+    if (!need.reserve) {
+      const layout = inspect(draft);
+      const existing = draft.entities
+        .flatMap((entity) => {
+          const building = definitions.get(entity.typeId)!;
+          if (!building.depot || layout.issues.has(entity.id)) return [];
+          return building.ports
+            .filter((port) => port.kind === otherKind && accepts(port, need))
+            .map((port) => ({ entity, building, port }));
+        })
+        .sort(
+          (a, b) =>
+            distance(
+              portContact(a.entity, a.building, a.port).adjacent,
+              nearby,
+            ) -
+            distance(
+              portContact(b.entity, b.building, b.port).adjacent,
+              nearby,
+            ),
+        );
+      for (const other of existing) {
+        const connected = tryConnection(draft, other);
+        if (connected) return connected;
+      }
+    }
+    const depots = devices.filter(
+      (building) =>
+        (need.reserve
+          ? (building.solidStorage ?? building.fluidStorage ?? 0) >=
+            need.reserve
+          : building.depot && (building.busDock || building.fluidDepot)) &&
+        building.ports.some(
+          (port) => port.kind === otherKind && accepts(port, need),
+        ),
+    );
+    function placeOther(current: Draft) {
+      const layout = inspect(current);
+      const nearbyCells = positions(nearby, 17);
+      let candidates = 0;
+      const choices = depots.flatMap((building) =>
+        rotations.flatMap((rotation) =>
+          building.ports
+            .filter((port) => port.kind === otherKind && accepts(port, need))
+            .map((port) => ({
+              building,
+              rotation,
+              port,
+              contact: portContact({ x: 0, y: 0, rotation }, building, port)
+                .adjacent,
+            })),
+        ),
+      );
+      for (const next of nearbyCells) {
+        for (const { building, rotation, port, contact } of choices) {
+          const cell = { x: next.x - contact.x, y: next.y - contact.y };
+          if (
+            blocks(building, cell, rotation, keepFree) ||
+            !placeable(building, cell, rotation, layout)
+          )
+            continue;
+          if (candidates++ > 45 || budget.remaining <= 0) return undefined;
+          const entity = make(building, cell, rotation);
+          if (need.reserve)
+            entity.config = {
+              reserve: { itemId: need.itemId, capacity: need.reserve },
+            };
+          const powered = withPower(add(current, entity), entity, [
+            ...keepFree,
+            next,
+          ]);
+          if (!powered) continue;
+          const connected = tryConnection(powered, { entity, building, port });
+          if (connected) return connected;
+        }
+      }
+      return undefined;
+    }
+    const connected = placeOther(draft);
+    if (connected || !depots.some(({ busDock }) => busDock)) return connected;
+    const first = inspect(draft);
+    const busSites = positions(nearby, 14).filter(
+      (cell) => distance(cell, nearby) >= 5,
+    );
+    for (const seed of devices.filter(({ busRole }) => busRole === 'seed')) {
+      let tries = 0;
+      for (const cell of busSites) {
+        if (blocks(seed, cell, 0, keepFree) || !placeable(seed, cell, 0, first))
+          continue;
+        if (tries++ >= 3 || budget.remaining <= 0) break;
+        const connected = placeOther(add(draft, make(seed, cell, 0)));
+        if (connected) return connected;
+      }
+    }
+    return undefined;
+  }
+
+  const compareBeltLayouts =
+    needs.length === 2 &&
+    needs[0]?.kind !== needs[1]?.kind &&
+    needs.every(
+      ({ medium, reserve, activation }) =>
+        medium === 'belt' && !reserve && !activation,
+    );
+  let best: { draft: Draft; beltCells: number } | undefined;
+  let stopAtAttempt = 36;
+  let attempts = 0;
+  const ordered = needs.toSorted(
+    (a, b) => Number(b.medium === 'pipe') - Number(a.medium === 'pipe'),
+  );
+  for (const cell of positions(origin, Infinity)) {
+    for (const rotation of rotations) {
+      if (attempts >= stopAtAttempt || totalBudget.remaining <= 0)
+        return best?.draft;
+      if (!placeable(type, cell, rotation, baseline)) continue;
+      if (
+        type.unique &&
+        initial.entities.some(({ typeId }) => typeId === type.id)
+      )
+        return undefined;
+      attempts++;
+      // A blocked inlet on one layout must leave time to try other rotations.
+      const allotment = Math.min(
+        totalBudget.remaining,
+        multiInputCandidateRouteBudget,
+      );
+      if (multipleSolidInputs) budget = { remaining: allotment };
+      const machine = { ...make(type, cell, rotation), config: { recipeId } };
+      const keepFree = type.ports
+        .filter((port) =>
+          needs.some(
+            (need) =>
+              need.kind === port.kind &&
+              Boolean(port.activation) === Boolean(need.activation) &&
+              accepts(port, need),
+          ),
+        )
+        .map((port) => portContact(machine, type, port).adjacent);
+      let draft = withPower(add(initial, machine), machine, keepFree);
+      const used = new Set<string>();
+      for (const need of ordered) {
+        if (!draft) break;
+        let connected: Draft | undefined;
+        for (const port of type.ports) {
+          const key = portKey(port);
+          if (
+            port.kind !== need.kind ||
+            used.has(key) ||
+            Boolean(port.activation) !== Boolean(need.activation) ||
+            !accepts(port, need)
+          )
+            continue;
+          connected = connect(
+            draft,
+            { entity: machine, building: type, port },
+            need,
+            keepFree,
+          );
+          if (connected) {
+            used.add(key);
+            break;
+          }
+        }
+        draft = connected;
+      }
+      if (multipleSolidInputs)
+        totalBudget.remaining -= allotment - Math.max(0, budget.remaining);
+      if (
+        draft &&
+        ![...inspect(draft).issues.keys()].some(
+          (id) => !baseline.issues.has(id),
+        )
+      ) {
+        if (!compareBeltLayouts) return draft;
+        if (!needs.some(({ limitInput }) => limitInput))
+          draft = shortenBeltInlet(draft, keepFree);
+        const beltCells = new Set(
+          draft.routes
+            .slice(initial.routes.length)
+            .flatMap(({ tracks }) => tracks.map(({ id }) => id)),
+        ).size;
+        if (!best) {
+          // Keep the first valid module as a fallback and bound extra search work.
+          stopAtAttempt = Math.min(
+            stopAtAttempt,
+            attempts + compactBeltExtraAttempts,
+          );
+          budget.remaining = Math.min(
+            budget.remaining,
+            compactBeltExtraRouteBudget,
+          );
+        }
+        if (!best || beltCells < best.beltCells) best = { draft, beltCells };
+      }
+    }
+  }
+  return best?.draft;
+}

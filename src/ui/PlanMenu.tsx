@@ -1,0 +1,288 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useStore } from 'zustand';
+import type { PlanSummary } from '../data/planStore';
+import type { PlanSession } from './planSession';
+
+type Action = 'create' | 'rename' | 'duplicate' | 'delete';
+
+const actions = {
+  create: { title: 'Neuer Plan', submit: 'Erstellen' },
+  rename: { title: 'Plan umbenennen', submit: 'Umbenennen' },
+  duplicate: { title: 'Plan als Variante duplizieren', submit: 'Duplizieren' },
+  delete: { title: 'Plan löschen', submit: 'Löschen' },
+} satisfies Record<Action, { title: string; submit: string }>;
+
+function planLabel(plan: PlanSummary, plans: readonly PlanSummary[]) {
+  const matches = plans.filter(
+    ({ id, name }) => id !== plan.id && name === plan.name,
+  );
+  if (!matches.length) return plan.name;
+  let chars = 6;
+  while (
+    matches.some(({ id }) => id.slice(0, chars) === plan.id.slice(0, chars))
+  )
+    chars++;
+  return `${plan.id.slice(0, chars)} · ${plan.name}`;
+}
+
+export function PlanMenu({ session }: { session: PlanSession }) {
+  const { active, plans, busy, error, notice } = useStore(session);
+  const [open, setOpen] = useState(false);
+  const [action, setAction] = useState<Action | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (action && !dialog.current?.open) dialog.current?.showModal();
+  }, [action]);
+
+  function choose(next: Action) {
+    setOpen(false);
+    setAction(next);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!action) return;
+    const name = String(new FormData(event.currentTarget).get('name') ?? '');
+    dialog.current?.close();
+    if (action === 'delete') void session.deleteCurrent();
+    else void session[action](name);
+  }
+
+  async function readFile(file: File) {
+    try {
+      await session.importFile(file.name, await file.text());
+    } catch {
+      session.report(new Error('Die Datei konnte nicht gelesen werden.'));
+    }
+  }
+
+  function download() {
+    setOpen(false);
+    const file = session.exportCurrent();
+    if (!file) return;
+    const url = URL.createObjectURL(
+      new Blob([file.contents], { type: 'application/json' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    const label = active ? planLabel(active, plans) : file.name;
+    link.download = label.replace(/[^\p{L}\p{N} _.-]/gu, '-') + '.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    button.current?.focus();
+  }
+
+  const suggestedName =
+    action === 'rename'
+      ? active?.name
+      : action === 'duplicate'
+        ? `${active?.name} (Variante)`
+        : 'Neuer Plan';
+
+  return (
+    <div
+      className="plan-control"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (!open || event.key !== 'Escape') return;
+        event.stopPropagation();
+        setOpen(false);
+        button.current?.focus();
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="panel-button"
+        aria-expanded={open}
+        aria-controls="plan-menu"
+        disabled={busy}
+        onClick={() => {
+          if (!open) session.clearError();
+          setOpen(!open);
+        }}
+      >
+        Plan
+      </button>
+      {open && (
+        <div id="plan-menu" className="plan-dropdown">
+          <div role="group" aria-label="Planaktionen">
+            <button type="button" onClick={() => choose('create')}>
+              Neu
+            </button>
+            <button
+              type="button"
+              disabled={!active}
+              onClick={() => choose('rename')}
+            >
+              Umbenennen
+            </button>
+            <button
+              type="button"
+              disabled={!active}
+              onClick={() => choose('duplicate')}
+            >
+              Als Variante duplizieren
+            </button>
+            <button
+              type="button"
+              disabled={!active}
+              onClick={() => choose('delete')}
+            >
+              Löschen
+            </button>
+            <button type="button" disabled={!active} onClick={download}>
+              JSON exportieren
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                fileInput.current?.click();
+                button.current?.focus();
+              }}
+            >
+              JSON importieren
+            </button>
+          </div>
+          {plans.length > 0 && (
+            <div
+              className="plan-list"
+              role="group"
+              aria-label="Gespeicherte Pläne"
+            >
+              {plans.map((plan) => (
+                <button
+                  type="button"
+                  key={plan.id}
+                  aria-current={active?.id === plan.id ? 'true' : undefined}
+                  onClick={() => {
+                    setOpen(false);
+                    void session.open(plan.id);
+                  }}
+                >
+                  {planLabel(plan, plans)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file) void readFile(file);
+        }}
+      />
+      <dialog
+        ref={dialog}
+        className="plan-dialog"
+        aria-labelledby="plan-dialog-title"
+        onClose={() => {
+          setAction(null);
+          button.current?.focus();
+        }}
+      >
+        {action && (
+          <form onSubmit={submit}>
+            <header className="panel-header">
+              <h2 id="plan-dialog-title">{actions[action].title}</h2>
+            </header>
+            {action === 'delete' ? (
+              <p>
+                „{active ? planLabel(active, plans) : ''}“ endgültig löschen?
+              </p>
+            ) : (
+              <label>
+                Planname{' '}
+                <input
+                  name="name"
+                  type="text"
+                  required
+                  maxLength={120}
+                  defaultValue={suggestedName}
+                />
+              </label>
+            )}
+            <div className="plan-dialog-actions">
+              <button
+                type="button"
+                className="panel-button"
+                onClick={() => dialog.current?.close()}
+              >
+                Abbrechen
+              </button>
+              <button type="submit" className="panel-button">
+                {actions[action].submit}
+              </button>
+            </div>
+          </form>
+        )}
+      </dialog>
+      {notice && !error && (
+        <div className="plan-notice" role="status" data-testid="plan-notice">
+          <span>{notice}</span>
+          <button
+            className="panel-button"
+            type="button"
+            aria-label="Hinweis schließen"
+            onClick={session.clearNotice}
+          >
+            ×
+          </button>
+        </div>
+      )}
+      {error && (
+        <div className="plan-error" role="alert">
+          <span>{error}</span>
+          <button
+            className="panel-button"
+            type="button"
+            aria-label="Meldung schließen"
+            onClick={session.clearError}
+          >
+            ×
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function PlanStatus({ session }: { session: PlanSession }) {
+  const active = useStore(session, (state) => state.active);
+  const plans = useStore(session, (state) => state.plans);
+  const dirty = useStore(session, (state) => state.dirty);
+  const saveConflict = useStore(session, (state) => state.saveConflict);
+  if (!active) return null;
+  const label = planLabel(active, plans);
+
+  return (
+    <div className="toolbar-plan-status">
+      <span
+        className="active-plan-name"
+        title={label}
+        data-testid="active-plan"
+      >
+        {label}
+      </span>
+      <span className="plan-save-status" data-testid="plan-save-status">
+        {saveConflict
+          ? 'Speicherkonflikt'
+          : dirty
+            ? 'Speichert …'
+            : 'Gespeichert'}
+      </span>
+    </div>
+  );
+}

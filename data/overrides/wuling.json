@@ -1,0 +1,300 @@
+{
+  "sites": {
+    "wuling_protocol_core": {
+      "name": "Haupt-AIC"
+    },
+    "wuling_old_dam_construction_site": {
+      "name": "Alter Damm"
+    },
+    "wuling_agricultural_land": {
+      "name": "Wuling-Anbaufläche",
+      "factoryPlanning": false
+    }
+  },
+  "categories": {
+    "advancedManufacturing": {
+      "label": "Fertigung"
+    },
+    "basicProduction": {
+      "label": "Verarbeitung"
+    },
+    "beltLogistics": {
+      "label": "Logistik"
+    },
+    "hidden": {
+      "label": "Infrastruktur"
+    },
+    "resourcePower": {
+      "label": "Ressourcen und Strom"
+    },
+    "warehouse": {
+      "label": "Lager"
+    },
+    "pipeLogistics": {
+      "label": "Rohrlogistik"
+    },
+    "agriculture": {
+      "label": "Landwirtschaft"
+    }
+  },
+  "buildings": {
+    "belt_straight_1x1": {
+      "name": "Band"
+    },
+    "belt_turn_ccw_1x1": {
+      "name": "Bandkurve gegen den Uhrzeigersinn"
+    },
+    "belt_turn_cw_1x1": {
+      "name": "Bandkurve im Uhrzeigersinn"
+    },
+    "cmpt_mc_1": {
+      "name": "Montage"
+    },
+    "dumper_1": {
+      "name": "Flüssigkeitsversorgung"
+    },
+    "filling_pd_mc_1": {
+      "name": "Abfüllung (Bandzufuhr)",
+      "icon": "wuling-filling_pd_mc_1"
+    },
+    "filling_pd_mc_1_liquid": {
+      "name": "Abfüllung (Flüssigkeit & Gas)",
+      "icon": "wuling-filling_pd_mc_1"
+    },
+    "furnance_1": {
+      "name": "Raffinerie",
+      "icon": "wuling-furnance_1"
+    },
+    "grinder_1": {
+      "name": "Zerkleinerer"
+    },
+    "loader_1": {
+      "name": "Depot-Lader"
+    },
+    "log_admission": {
+      "name": "Bandzulauf"
+    },
+    "log_connector": {
+      "name": "Brücke"
+    },
+    "log_converger": {
+      "name": "Converger"
+    },
+    "log_hongs_bus": {
+      "name": "Depot-Bussegment"
+    },
+    "log_hongs_bus_source": {
+      "name": "Depot-Busanschluss"
+    },
+    "log_splitter": {
+      "name": "Splitter"
+    },
+    "planter_1": {
+      "name": "Pflanzanlage",
+      "icon": "wuling-planter_1"
+    },
+    "power_diffuser_1": {
+      "name": "Strommast"
+    },
+    "power_sta_1": {
+      "name": "Thermalbank"
+    },
+    "seedcol_1": {
+      "name": "Samenextraktor"
+    },
+    "shaper_1": {
+      "name": "Formung",
+      "icon": "wuling-shaper_1"
+    },
+    "shaper_1_gas": {
+      "name": "Formung (Gas)",
+      "icon": "wuling-shaper_1"
+    },
+    "sp_hub_1": {
+      "name": "Haupt-PAC"
+    },
+    "sp_sub_hub_1": {
+      "name": "Sub-PAC"
+    },
+    "storager_1": {
+      "name": "Protokolllager",
+      "icon": "wuling-storager_1"
+    },
+    "thickener_1": {
+      "name": "Mahlwerk"
+    },
+    "tools_asm_mc_1": {
+      "name": "Verpackung"
+    },
+    "unloader_1": {
+      "name": "Depot-Entlader"
+    },
+    "vaporizer_1": {
+      "name": "Gasverteiler",
+      "environmentPadding": 5,
+      "icon": "wuling-vaporizer_1"
+    },
+    "winder_1": {
+      "name": "Zahnradanlage"
+    },
+    "int_system_farm_terminal": {
+      "name": "Anbau-Terminal"
+    },
+    "wuling_fence_post": {
+      "name": "Zaunpfosten"
+    },
+    "wuling_fence_rail_2": {
+      "name": "Zaunsegment (2 Felder)"
+    },
+    "wuling_fence_rail_3": {
+      "name": "Zaunsegment (3 Felder)"
+    },
+    "wuling_fence_rail_5": {
+      "name": "Zaunsegment (5 Felder)"
+    },
+    "squirter_1": {
+      "name": "Sprinkler"
+    },
+    "pipe_straight_1x1": {
+      "name": "Rohr"
+    },
+    "pipe_turn_cw_1x1": {
+      "name": "Rohrkurve im Uhrzeigersinn"
+    },
+    "pipe_turn_ccw_1x1": {
+      "name": "Rohrkurve gegen den Uhrzeigersinn"
+    },
+    "pipe_connector": {
+      "name": "Rohrverbindung"
+    },
+    "pipe_splitter": {
+      "name": "Rohrverteiler"
+    },
+    "pipe_converger": {
+      "name": "Rohrsammler"
+    },
+    "pipe_admission": {
+      "name": "Rohrzulauf"
+    },
+    "water_pump_1": {
+      "name": "Flüssigkeitspumpe",
+      "icon": "wuling-pump_1"
+    },
+    "gas_pump_1": {
+      "name": "Gasabsauger",
+      "icon": "wuling-gas_pump_1"
+    },
+    "liquid_storager_1": {
+      "name": "Flüssigkeitstank",
+      "icon": "wuling-liquid_storager_1"
+    },
+    "gas_storager_1": {
+      "name": "Gastank",
+      "icon": "wuling-gas_storager_1"
+    },
+    "liquid_cleaner_1": {
+      "name": "Wasseraufbereitung",
+      "icon": "wuling-liquid_cleaner_1"
+    },
+    "water_purifier_node_1": {
+      "name": "Reinigungsknoten"
+    },
+    "udpipe_loader_1": {
+      "name": "Leitungseinlass",
+      "icon": "wuling-udpipe_loader_1",
+      "conduitEnd": "inlet"
+    },
+    "udpipe_unloader_1": {
+      "name": "Leitungsauslass",
+      "icon": "wuling-udpipe_unloader_1",
+      "conduitEnd": "outlet"
+    },
+    "udpipe_loader_2": {
+      "name": "Leitungseinlassverteiler",
+      "icon": "wuling-udpipe_loader_2"
+    },
+    "udpipe_unloader_2": {
+      "name": "Leitungsauslassverteiler",
+      "icon": "wuling-udpipe_unloader_2"
+    },
+    "furnance_1_liquid": {
+      "name": "Raffinerie (Flüssigkeit)",
+      "icon": "wuling-furnance_1"
+    },
+    "planter_1_liquid": {
+      "name": "Pflanzanlage (Flüssigkeit)",
+      "icon": "wuling-planter_1"
+    },
+    "liquid_purifier_1": {
+      "name": "Reinigungsanlage (Flüssigkeit)",
+      "icon": "wuling-purifier-liquid"
+    },
+    "liquid_purifier_1_gas": {
+      "name": "Reinigungsanlage (Gas)",
+      "icon": "wuling-purifier-gas"
+    },
+    "dismantler_1": {
+      "name": "Trennanlage (Flüssigkeit & Gas)",
+      "icon": "wuling-dismantler_1"
+    },
+    "gas_reactor_1": {
+      "name": "Gasreaktor",
+      "icon": "wuling-gas_reactor_1"
+    },
+    "soil_corp_cabbage_1": {
+      "name": "Kohlbeet"
+    },
+    "soil_corp_cabbage_2": {
+      "name": "Kohlbeet [A]"
+    },
+    "transmuter_2_gastrans": {
+      "name": "Feststoff-Gas-Transmuter (Gasausgabe)",
+      "icon": "wuling-transmuter_2",
+      "activationPort": "N:2"
+    },
+    "transmuter_2_solidtrans": {
+      "name": "Feststoff-Gas-Transmuter (Feststoffausgabe)",
+      "icon": "wuling-transmuter_2_solidtrans",
+      "activationPort": "N:2"
+    },
+    "transmuter_1_gastrans": {
+      "activationPort": "N:2",
+      "icon": "wuling-transmuter_1",
+      "name": "Flüssig-Gas-Transmuter (Gasausgabe)"
+    },
+    "transmuter_1_liquidtrans": {
+      "activationPort": "N:2",
+      "icon": "wuling-transmuter_1",
+      "name": "Flüssig-Gas-Transmuter (Flüssigkeitsausgabe)"
+    },
+    "magic_balancer_1": {
+      "icon": "wuling-magic_balancer_1"
+    },
+    "magic_spawner_1": {
+      "icon": "wuling-magic_spawner_1"
+    },
+    "magic_spawner_2": {
+      "icon": "wuling-magic_spawner_2"
+    },
+    "mix_pool_1": {
+      "icon": "wuling-mix_pool_1",
+      "configurableRecipeOutputs": true
+    },
+    "mix_pool_2": {
+      "icon": "wuling-mix_pool_2"
+    },
+    "wonder_supply_port_1": {
+      "icon": "wuling-wonder_supply_port_1"
+    },
+    "xiranite_oven_1": {
+      "icon": "wuling-xiranite_oven_1"
+    }
+  },
+  "recipeEnvironments": {
+    "gas_reactor_gas_copper_enr2_1": "item_gas_acid",
+    "gas_reactor_activity_copper_poly_gas_1": "item_gas_inert",
+    "liquid_purifier_gas_copper_enr_2": "item_gas_inert",
+    "liquid_purifier_gas_xiranite_enr_2": "item_gas_inert",
+    "xiranite_oven_xiranite_powder_2": "item_gas_inert"
+  }
+}

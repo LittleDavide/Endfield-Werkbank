@@ -1,0 +1,1152 @@
+import { planSite, updatePlanSite, type Plan } from '../data/plan';
+import type { BuildingDefinition, PlannerFixture } from '../data/schema';
+import { groupFormationRows } from '../domain/formations';
+import { unknownBuilding } from '../data/unknownBuilding';
+import { createSiteInfrastructure, inspectLayout } from '../domain/placement';
+import { portKey } from '../domain/ports';
+import { recipeOutcomes, type ProductionRecipe } from '../domain/recipes';
+import { optimizeMachineInputs, type Track } from './factoryRoutes';
+import { statusLabels } from './report';
+import {
+  buildProductionModule,
+  routeCapacity,
+  type ProposedRoute,
+  type RouteNeed,
+} from './calculatorLayout';
+import {
+  createPlanSimulation,
+  stepPlanSimulation,
+  type SimState,
+  type SiteSimulation,
+} from './simulation';
+
+export type GoalKind =
+  | 'production'
+  | 'repair'
+  | 'event'
+  | 'battery'
+  | 'equipment'
+  | 'stock'
+  | 'sale';
+export interface FactoryGoal {
+  id: string;
+  kind: GoalKind;
+  itemId: string;
+  siteId?: string;
+  recipeId?: string;
+  amount: number;
+  priority: number;
+  reservePerMinute?: number;
+  price?: number;
+}
+
+export interface FactoryRequest {
+  regionId: string;
+  lockedSiteIds: readonly string[];
+  goals: readonly FactoryGoal[];
+  eventTags?: readonly string[];
+}
+
+type Draft = {
+  entities: ReturnType<typeof planSite>['entities'];
+  routes: ProposedRoute[];
+};
+type Book = { sites: Map<string, Draft>; rates: Map<string, number> };
+type Study = { middle: SimState; end: SimState; minutes: number };
+type Goods = Readonly<Record<string, number>>;
+type PriorityRetry = {
+  remaining: number;
+  floors: { itemId: string; siteId?: string; rate: number }[];
+};
+const warmupMs = 10 * 60_000;
+const measurementMs = 10 * 60_000;
+const epsilon = 1e-7;
+
+function amount(stock: Goods | undefined, item: string) {
+  return stock && Object.hasOwn(stock, item) ? stock[item]! : 0;
+}
+
+function delta(from: Goods | undefined, to: Goods | undefined, item: string) {
+  return amount(to, item) - amount(from, item);
+}
+
+function sumInputs(recipe: ProductionRecipe) {
+  const items = new Map<string, number>();
+  for (const { itemId, quantity } of recipe.inputs)
+    items.set(itemId, (items.get(itemId) ?? 0) + quantity);
+  return items;
+}
+
+function forecast(recipe: ProductionRecipe, building: BuildingDefinition) {
+  const outcomes = recipeOutcomes(recipe, building);
+  if (!outcomes) return undefined;
+  const expected = new Map<string, number>();
+  const peak = new Map<string, number>();
+  for (const outcome of outcomes) {
+    const batch = new Map<string, number>();
+    for (const { itemId, quantity } of outcome.outputs)
+      batch.set(itemId, (batch.get(itemId) ?? 0) + quantity);
+    for (const [itemId, quantity] of batch) {
+      expected.set(
+        itemId,
+        (expected.get(itemId) ?? 0) + quantity * outcome.probability,
+      );
+      peak.set(itemId, Math.max(peak.get(itemId) ?? 0, quantity));
+    }
+  }
+  return {
+    cycleRate: 60 / recipe.duration,
+    expected,
+    peak,
+    inputs: sumInputs(recipe),
+    random: outcomes.length > 1,
+  };
+}
+
+function netRate(study: Study, itemId: string, siteId?: string) {
+  const { middle, end, minutes } = study;
+  if (siteId) {
+    const before = middle.sites.find(({ id }) => id === siteId);
+    const after = end.sites.find(({ id }) => id === siteId);
+    return (
+      (delta(before?.depotStored, after?.depotStored, itemId) -
+        delta(before?.depotWithdrawn, after?.depotWithdrawn, itemId)) /
+      minutes
+    );
+  }
+  return (
+    (delta(middle.depotDeposited, end.depotDeposited, itemId) -
+      delta(middle.depotInflow, end.depotInflow, itemId) -
+      delta(middle.depotWithdrawn, end.depotWithdrawn, itemId)) /
+    minutes
+  );
+}
+
+function stored(state: SimState, itemId: string, siteId?: string) {
+  return state.sites
+    .filter(({ id }) => !siteId || siteId === id)
+    .reduce(
+      (total, site) =>
+        total +
+        site.topology.nodes.reduce(
+          (sum, node, index) =>
+            sum +
+            (node.reserveItem === itemId ? (site.tanks[index]?.count ?? 0) : 0),
+          0,
+        ),
+      0,
+    );
+}
+
+function totalLines(state: SimState, itemId: string, siteId?: string) {
+  return state.sites
+    .filter(({ id }) => !siteId || siteId === id)
+    .flatMap((site) =>
+      site.topology.nodes.filter(
+        (node) =>
+          node.kind === 'machine' &&
+          node.recipe?.outputs.some(({ item }) => item === itemId),
+      ),
+    ).length;
+}
+
+function measured(goal: FactoryGoal, study: Study) {
+  if (goal.kind === 'stock') return stored(study.end, goal.itemId, goal.siteId);
+  return Math.max(
+    0,
+    netRate(study, goal.itemId, goal.siteId) - (goal.reservePerMinute ?? 0),
+  );
+}
+
+function producedPerMinute(study: Study, itemId: string, siteId?: string) {
+  return (
+    study.end.sites
+      .filter(({ id }) => !siteId || siteId === id)
+      .reduce((sum, site) => {
+        const before = study.middle.sites.find(({ id }) => id === site.id);
+        return (
+          sum +
+          Object.entries(site.machines).reduce(
+            (total, [id, machine]) =>
+              total +
+              delta(before?.machines[id]?.produced, machine.produced, itemId),
+            0,
+          )
+        );
+      }, 0) / study.minutes
+  );
+}
+
+function siteFlows(
+  site: SiteSimulation,
+  before: SiteSimulation,
+  routes: ProposedRoute[],
+  itemName: (id: string) => string,
+  minutes: number,
+) {
+  function flow({ id, lane }: Track) {
+    const index = site.topology.nodes.find(
+      (node) =>
+        node.id === id &&
+        node.track?.from === lane.from &&
+        node.track.to === lane.to,
+    )?.outputs[0];
+    return index === undefined
+      ? 0
+      : (site.portCounts[index]! - before.portCounts[index]!) / minutes;
+  }
+  return routes.map(({ tracks, crossings, itemId, machineId, ...route }) => {
+    const actualPerMinute = tracks.length ? Math.min(...tracks.map(flow)) : 0;
+    const machine = site.topology.layout.find(({ id }) => id === machineId);
+    return {
+      ...route,
+      itemId,
+      item: itemName(itemId),
+      ids: tracks.map(({ id }) => id),
+      actualPerMinute,
+      crossings: crossings.map((track) => ({
+        ...track,
+        actualPerMinute: flow(track),
+      })),
+      machineId,
+      machine:
+        site.model.buildings.find(({ id }) => id === machine?.typeId)?.name ??
+        machineId,
+    };
+  });
+}
+
+export function calculateFactory(
+  source: Plan,
+  fixtures: readonly PlannerFixture[],
+  request: FactoryRequest,
+  progress?: (done: number, total: number) => void,
+) {
+  const region = source.regions.find(({ id }) => id === request.regionId);
+  const models = fixtures.filter(
+    ({ region, site }) =>
+      region.id === request.regionId && site.factoryPlanning !== false,
+  );
+  if (!region || !models.length)
+    throw new Error('Wähle eine Region mit Bauflächen.');
+  for (const { siteId } of request.goals) {
+    if (siteId !== undefined && !models.some(({ site }) => site.id === siteId))
+      throw new Error(
+        `Ungültige Ziel-Baufläche für die Fabrikplanung in ${request.regionId}: ${siteId}`,
+      );
+  }
+  if (
+    !request.goals.length ||
+    request.goals.some(
+      ({ amount, kind, priority }) =>
+        !Number.isFinite(amount) ||
+        amount < 0 ||
+        (amount === 0 && kind !== 'sale') ||
+        !Number.isSafeInteger(priority) ||
+        (kind === 'stock' && !Number.isSafeInteger(amount)),
+    )
+  )
+    throw new Error(
+      'Jedes Ziel benötigt eine positive Mindestmenge. Vorratsziele verwenden ganze Einheiten.',
+    );
+  const items = new Map(
+    (models[0]!.items ?? []).map((item) => [item.id, item]),
+  );
+  const name = (id: string) => items.get(id)?.name ?? id;
+  const locked = new Set(request.lockedSiteIds);
+  const drafts = new Map(
+    models.map((model) => [
+      model.site.id,
+      { entities: planSite(source, model).entities, routes: [] },
+    ]),
+  );
+  const linkedRegions = new Set([request.regionId]);
+  for (let size = 0; size !== linkedRegions.size;) {
+    size = linkedRegions.size;
+    for (const { fromRegion, toRegion } of source.transfers) {
+      if (!linkedRegions.has(fromRegion) && !linkedRegions.has(toRegion))
+        continue;
+      linkedRegions.add(fromRegion);
+      linkedRegions.add(toRegion);
+    }
+  }
+  const transfers = source.transfers.filter(({ fromRegion }) =>
+    linkedRegions.has(fromRegion),
+  );
+  const linkedDepots = source.regions.filter(({ id }) => linkedRegions.has(id));
+  const regionalLayouts = fixtures
+    .filter(({ region }) => region.id === request.regionId)
+    .map((model) => ({ model, entities: planSite(source, model).entities }));
+  const externalLayouts = fixtures
+    .filter(
+      ({ region: { id } }) => id !== request.regionId && linkedRegions.has(id),
+    )
+    .map((model) => ({ model, entities: planSite(source, model).entities }));
+  const fixedLayouts = [
+    ...regionalLayouts.filter(({ model }) => !drafts.has(model.site.id)),
+    ...externalLayouts,
+  ];
+  const depots = region.depot;
+  function simulate(
+    sites: ReadonlyMap<string, Draft>,
+    fillReserves = false,
+    stockedItem?: string,
+    seed?: number,
+    withoutStartStock = false,
+  ): Study {
+    const regions = Object.fromEntries(
+      linkedDepots.map(({ id, depot }) => {
+        const stock = withoutStartStock ? {} : { ...depot?.initialStock };
+        if (id === request.regionId && stockedItem)
+          stock[stockedItem] = depot?.cap ?? 100_000;
+        return [
+          id,
+          {
+            depot: stock,
+            inflowPerMinute: depot?.inflowPerMinute,
+            depotCap: depot?.cap,
+            fillReserves,
+            withoutInitialInputs: withoutStartStock,
+            seed,
+          },
+        ];
+      }),
+    );
+    const initial = createPlanSimulation(
+      [
+        ...regionalLayouts.map(({ model, entities }) => ({
+          model,
+          entities: sites.get(model.site.id)?.entities ?? entities,
+        })),
+        ...externalLayouts,
+      ],
+      { regions, transfers },
+    );
+    const middle = stepPlanSimulation(initial, warmupMs);
+    const end = stepPlanSimulation(middle, measurementMs);
+    return {
+      middle: middle.regions.find(
+        ({ regionId }) => regionId === request.regionId,
+      )!,
+      end: end.regions.find(({ regionId }) => regionId === request.regionId)!,
+      minutes: measurementMs / 60_000,
+    };
+  }
+  let study = simulate(drafts);
+  const reference = study;
+  const hasStartupStock =
+    linkedDepots.some(({ depot }) =>
+      Object.values(depot?.initialStock ?? {}).some((value) => value > 0),
+    ) ||
+    [...drafts.values(), ...fixedLayouts].some(({ entities }) =>
+      entities.some(({ config }) => config?.prefillInputsOnStart),
+    );
+  let sustainable = hasStartupStock
+    ? simulate(drafts, false, undefined, undefined, true)
+    : study;
+  const hasReserves = (layouts: ReadonlyMap<string, Draft>) =>
+    [...layouts.values(), ...fixedLayouts].some(({ entities }) =>
+      entities.some(({ config }) => config?.reserve),
+    );
+  let fullStudy = hasReserves(drafts) ? simulate(drafts, true) : study;
+  let book: Book = {
+    sites: drafts,
+    rates: new Map(
+      [...items.keys()].map((id) => {
+        // Trade changes what can feed new machines, not what they produce.
+        const transferred =
+          (delta(study.middle.transferIn, study.end.transferIn, id) -
+            delta(study.middle.transferOut, study.end.transferOut, id)) /
+          study.minutes;
+        return [
+          id,
+          Math.max(
+            0,
+            amount(depots?.inflowPerMinute, id) +
+              netRate(study, id) +
+              transferred,
+          ),
+        ];
+      }),
+    ),
+  };
+  const plans = new Map<string, { expected: number; reasons: string[] }>();
+  const preserved: FactoryGoal[] = [];
+  const activeEvents = new Set(request.eventTags ?? []);
+  const goals = request.goals.toSorted(
+    (a, b) => a.priority - b.priority || a.id.localeCompare(b.id, 'en'),
+  );
+  let work = 0;
+
+  const catalog = models.flatMap((model) =>
+    model.buildings.flatMap((building) =>
+      !building.placeable || locked.has(model.site.id)
+        ? []
+        : (building.recipes ?? []).flatMap((recipe) => {
+            const rates = forecast(recipe, building);
+            return rates?.expected.size
+              ? [{ recipe, building, model, rates }]
+              : [];
+          }),
+    ),
+  );
+  function addLine(
+    state: Book,
+    goal: FactoryGoal,
+    path: readonly string[],
+    retry?: PriorityRetry,
+  ): { book?: Book; actual: number; reasons: string[] } {
+    const itemId = goal.itemId;
+    const options = catalog.filter(
+      ({ recipe, model, rates }) =>
+        rates.expected.has(itemId) &&
+        (!goal.recipeId || recipe.id === goal.recipeId) &&
+        (!goal.siteId || model.site.id === goal.siteId) &&
+        (goal.kind === 'event'
+          ? recipe.tags?.some((tag) => tag.startsWith('activity:'))
+          : !recipe.tags?.some(
+              (tag) => tag.startsWith('activity:') && !activeEvents.has(tag),
+            )),
+    );
+    const initialReasons: string[] = [];
+    if (goal.siteId && locked.has(goal.siteId))
+      initialReasons.push('Die gewählte Baufläche ist gesperrt.');
+    else if (!options.length)
+      initialReasons.push(
+        `Für ${name(itemId)} fehlt auf den erlaubten Bauflächen ein freigegebenes Rezept.`,
+      );
+    if (path.includes(itemId))
+      return {
+        actual: 0,
+        reasons: [
+          `Kreislauf für ${name(itemId)} benötigt eine eigene Start- und Rückführung.`,
+        ],
+      };
+    if (path.length > 8 || work <= 0)
+      return {
+        actual: 0,
+        reasons: [`Suchgrenze bei ${name(itemId)} erreicht.`],
+      };
+
+    function rank(option: (typeof options)[number]) {
+      const shortage = [...option.rates.inputs].filter(
+        ([input]) => (state.rates.get(input) ?? 0) <= epsilon,
+      ).length;
+      return (
+        shortage * 100 +
+        option.building.width * option.building.height -
+        Math.min(
+          40,
+          option.rates.cycleRate * (option.rates.expected.get(itemId) ?? 0),
+        )
+      );
+    }
+    if (options.some(({ recipe }) => recipe.environmentItemId))
+      initialReasons.push(
+        'Mindestens ein Rezept benötigt eine passende Gasumgebung; der Fabrikrechner baut diese noch nicht automatisch.',
+      );
+    for (const { building, model, recipe, rates } of options
+      .filter(({ recipe }) => !recipe.environmentItemId)
+      .toSorted(
+        (a, b) =>
+          rank(a) - rank(b) || a.recipe.id.localeCompare(b.recipe.id, 'en'),
+      )
+      .slice(0, 16)) {
+      if (work-- <= 0) break;
+      let next = { sites: new Map(state.sites), rates: new Map(state.rates) };
+      const reasons: string[] = [];
+      let fraction = 1;
+      const activation = building.ports.find(
+        (port) => port.activation,
+      )?.activation;
+      const [onlyInput] = rates.inputs.keys();
+      const protectedRate = retry
+        ? Math.max(
+            0,
+            ...retry.floors
+              .filter(
+                ({ itemId, siteId }) =>
+                  itemId === onlyInput && (!siteId || siteId === model.site.id),
+              )
+              .map(({ rate }) => rate),
+          )
+        : 0;
+      if (
+        retry &&
+        (!onlyInput ||
+          protectedRate <= epsilon ||
+          activation ||
+          rates.random ||
+          rates.inputs.size !== 1 ||
+          rates.peak.size !== 1 ||
+          items.get(onlyInput)?.transport !== 'belt' ||
+          items.get(itemId)?.transport !== 'belt' ||
+          rates.inputs.get(onlyInput)! * rates.cycleRate >
+            routeCapacity(model, 'belt') + epsilon ||
+          rates.peak.get(itemId)! * rates.cycleRate >
+            routeCapacity(model, 'belt') + epsilon)
+      )
+        continue;
+      const requestedFraction = retry
+        ? Math.min(
+            1,
+            retry.remaining / (rates.expected.get(itemId)! * rates.cycleRate),
+          )
+        : 1;
+      const inputs = [
+        ...(activation
+          ? [[activation.itemId, activation.perMinute, true] as const]
+          : []),
+        ...[...rates.inputs].map(
+          ([input, quantity]) =>
+            [
+              input,
+              rates.cycleRate * quantity * requestedFraction,
+              false,
+            ] as const,
+        ),
+      ];
+      for (const [input, required, isActivation] of inputs) {
+        const available = () =>
+          Math.max(0, (next.rates.get(input) ?? 0) - protectedRate);
+        for (
+          let i = 0;
+          i < 3 && available() + epsilon < required && work > 0;
+          i++
+        ) {
+          const previous = available();
+          const built = addLine(
+            next,
+            {
+              ...goal,
+              itemId: input,
+              kind: 'production',
+              siteId: undefined,
+              recipeId: undefined,
+              amount: required + protectedRate,
+              reservePerMinute: undefined,
+            },
+            [...path, itemId],
+          );
+          if (
+            built.book &&
+            (built.book.rates.get(input) ?? 0) > previous + epsilon
+          )
+            next = built.book;
+          else {
+            reasons.push(...built.reasons.slice(0, 2));
+            break;
+          }
+        }
+        if (available() + epsilon < required) {
+          reasons.unshift(
+            `${name(input)}: ${available().toFixed(2)} von ${required.toFixed(2)} pro Minute verfügbar.`,
+          );
+          fraction = isActivation
+            ? 0
+            : Math.min(fraction, available() / required);
+        }
+        if (fraction <= epsilon) break;
+        if (isActivation)
+          next.rates.set(input, Math.max(0, available() - required));
+      }
+      if (fraction <= epsilon) {
+        initialReasons.push(...reasons);
+        continue;
+      }
+      fraction *= requestedFraction;
+      const needs: RouteNeed[] = activation
+        ? [
+            {
+              itemId: activation.itemId,
+              medium: 'pipe',
+              kind: 'in',
+              fluidDomain: items.get(activation.itemId)?.fluidDomain,
+              perMinute: activation.perMinute,
+              activation: true,
+            },
+          ]
+        : [];
+      const useSustainableSolidInputs =
+        !rates.random &&
+        [...rates.inputs.keys()].filter(
+          (item) => (items.get(item)?.transport ?? 'belt') === 'belt',
+        ).length > 1;
+      for (const [kind, quantities] of [
+        ['in', rates.inputs],
+        ['out', rates.peak],
+      ] as const) {
+        for (const [item, quantity] of quantities) {
+          const definition = items.get(item);
+          const medium = definition?.transport ?? 'belt';
+          const cap = routeCapacity(model, medium);
+          // A deterministic line with several solid inputs only needs bands
+          // for what it can continuously consume. Keep the full output peak.
+          const routeFraction =
+            retry ||
+            (kind === 'in' && medium === 'belt' && useSustainableSolidInputs)
+              ? fraction
+              : 1;
+          const rate = quantity * rates.cycleRate * routeFraction;
+          const reserve =
+            goal.kind === 'stock' && item === itemId && kind === 'out'
+              ? goal.amount
+              : undefined;
+          const count = Math.ceil(rate / cap - epsilon);
+          if (
+            !Number.isFinite(count) ||
+            count >
+              building.ports.filter(
+                (port) =>
+                  port.kind === kind &&
+                  !port.activation &&
+                  (port.medium ?? 'belt') === medium &&
+                  (!port.fluidDomain ||
+                    port.fluidDomain === definition?.fluidDomain),
+              ).length ||
+            (reserve && count !== 1)
+          ) {
+            reasons.push(
+              `${building.name}: Portkapazität für ${name(item)} (${rate.toFixed(2)}/min) reicht nicht.`,
+            );
+            break;
+          }
+          for (let index = 0; index < count; index++)
+            needs.push({
+              itemId: item,
+              medium,
+              kind,
+              fluidDomain: definition?.fluidDomain,
+              perMinute: Math.min(cap, rate - index * cap),
+              ...(retry && kind === 'in' ? { limitInput: true as const } : {}),
+              reserve,
+            });
+        }
+      }
+      if (reasons.some((reason) => reason.includes('Portkapazität'))) {
+        initialReasons.push(...reasons);
+        continue;
+      }
+      const target = buildProductionModule(
+        model,
+        next.sites.get(model.site.id)!,
+        building,
+        recipe.id,
+        needs,
+      );
+      if (!target) {
+        initialReasons.push(
+          `${model.site.name}: kein gültiger Platz mit Strom und freien ${needs.some(({ medium }) => medium === 'pipe') ? 'Rohr-' : 'Band-'} und Depotanschlüssen für ${building.name} gefunden.`,
+        );
+        continue;
+      }
+      next.sites.set(model.site.id, target);
+      for (const [input, quantity] of rates.inputs)
+        next.rates.set(
+          input,
+          Math.max(
+            0,
+            (next.rates.get(input) ?? 0) -
+              quantity * rates.cycleRate * fraction,
+          ),
+        );
+      for (const [output, quantity] of rates.expected) {
+        if (goal.kind === 'stock' && output === itemId) continue;
+        next.rates.set(
+          output,
+          (next.rates.get(output) ?? 0) + quantity * rates.cycleRate * fraction,
+        );
+      }
+      return {
+        book: next,
+        actual: rates.expected.get(itemId)! * rates.cycleRate * fraction,
+        reasons,
+      };
+    }
+    return { actual: 0, reasons: [...new Set(initialReasons)].slice(0, 8) };
+  }
+  function goalScore(
+    goal: FactoryGoal,
+    normal: Study,
+    full: Study,
+    longRun: Study,
+  ) {
+    const value = measured(goal, normal);
+    return goal.kind === 'stock'
+      ? value
+      : Math.min(value, measured(goal, full), measured(goal, longRun));
+  }
+  function disruptsBookings(candidate: Study) {
+    for (const id of locked) {
+      const baseline = reference.end.sites.find((site) => site.id === id);
+      const initial = reference.middle.sites.find((site) => site.id === id);
+      const before = candidate.middle.sites.find((site) => site.id === id);
+      const after = candidate.end.sites.find((site) => site.id === id);
+      for (const field of ['depotStored', 'depotWithdrawn'] as const) {
+        for (const item of Object.keys(baseline?.[field] ?? {})) {
+          // Allow one counted unit at the edge of the same sample window.
+          if (
+            delta(before?.[field], after?.[field], item) + 1 <
+            delta(initial?.[field], baseline?.[field], item)
+          )
+            return `${baseline!.model.site.name}: gemessener Depotfluss für ${name(item)} würde sinken.`;
+        }
+      }
+    }
+    return undefined;
+  }
+  const optimizations: {
+    siteId: string;
+    machineId: string;
+    before: { cells: number; bends: number };
+    after: { cells: number; bends: number };
+    inputs: { item: string; before: number; after: number }[];
+  }[] = [];
+  for (const site of reference.end.sites) {
+    if (!drafts.has(site.id) || locked.has(site.id)) continue;
+    const candidates = site.topology.nodes.filter(
+      ({ recipe, inputs }) =>
+        recipe &&
+        inputs.length >= 3 &&
+        recipe.inputs.some(
+          ({ quantity }) =>
+            (quantity * 60_000) / (recipe.ticks * 100) >
+            routeCapacity(site.model, 'belt'),
+        ),
+    );
+    for (const { id } of candidates.slice(0, 6)) {
+      const draft = book.sites.get(site.id)!;
+      const compact = optimizeMachineInputs(site.model, draft.entities, id);
+      if (!compact) continue;
+      const layouts = new Map(book.sites);
+      layouts.set(site.id, { ...draft, entities: compact.entities });
+      const candidate = simulate(layouts);
+      const inputRate = (measure: Study, port: string) => {
+        const after = measure.end.sites.find((entry) => entry.id === site.id)!;
+        const before = measure.middle.sites.find(
+          (entry) => entry.id === site.id,
+        )!;
+        return (
+          delta(before.portItems[id], after.portItems[id], port) /
+          measure.minutes
+        );
+      };
+      const inputs = compact.original.map(({ itemId, input, source }) => {
+        const fixed = compact.fixed.some(
+          (route) => portKey(route.input) === portKey(input),
+        );
+        const before = inputRate(study, portKey(input));
+        const revised = fixed
+          ? input
+          : compact.paths.find(({ sourceId }) => sourceId === source.entity.id)
+              ?.input;
+        return {
+          item: name(itemId),
+          before,
+          after: revised ? inputRate(candidate, portKey(revised)) : 0,
+        };
+      });
+      const beforeCycles =
+        study.end.sites.find((entry) => entry.id === site.id)?.machines[id]
+          ?.completedCycles ?? 0;
+      const afterCycles =
+        candidate.end.sites.find((entry) => entry.id === site.id)?.machines[id]
+          ?.completedCycles ?? 0;
+      if (
+        !inputs.every(
+          ({ before, after }) => before > 0 && after + 0.1 >= before,
+        ) ||
+        afterCycles < beforeCycles ||
+        disruptsBookings(candidate)
+      )
+        continue;
+      book = { ...book, sites: layouts };
+      study = candidate;
+      fullStudy = hasReserves(layouts) ? simulate(layouts, true) : candidate;
+      sustainable = hasStartupStock
+        ? simulate(layouts, false, undefined, undefined, true)
+        : study;
+      optimizations.push({
+        siteId: site.id,
+        machineId: id,
+        before: compact.before,
+        after: compact.after,
+        inputs,
+      });
+    }
+  }
+  for (const goal of goals) {
+    work = 44;
+    let expected = 0;
+    let retriedPriority = false;
+    const reasons: string[] = [];
+    const startingScore = goalScore(goal, study, fullStudy, sustainable);
+    let score = startingScore;
+    const protectedScore = (previous: FactoryGoal) =>
+      Math.min(
+        previous.amount,
+        goalScore(previous, study, fullStudy, sustainable),
+      );
+    function evaluate(layouts: Book['sites']) {
+      const normal = simulate(layouts);
+      const filled = hasReserves(layouts) ? simulate(layouts, true) : normal;
+      const longRun = hasStartupStock
+        ? simulate(layouts, false, undefined, undefined, true)
+        : normal;
+      return {
+        normal,
+        filled,
+        longRun,
+        candidate: goalScore(goal, normal, filled, longRun),
+        bookingIssue: disruptsBookings(normal) ?? disruptsBookings(filled),
+        harmsPriority: preserved.some(
+          (previous) =>
+            (previous.kind === 'equipment' &&
+              totalLines(normal.end, previous.itemId) > 1) ||
+            goalScore(previous, normal, filled, longRun) + epsilon <
+              protectedScore(previous),
+        ),
+      };
+    }
+    if (!items.has(goal.itemId))
+      reasons.push(`Dem Datenpaket fehlt ${name(goal.itemId)}.`);
+    if (goal.kind === 'repair')
+      reasons.push(
+        'Eine dauerhafte Abnahme durch den Reparaturanschluss ist im nativen Simulator nicht modelliert.',
+      );
+    if (goal.kind === 'battery' && goal.reservePerMinute === undefined)
+      reasons.push(
+        'Batterie-Eigenbedarf fehlt. Die Stromabdeckung berechnet keinen Brennstoffverbrauch.',
+      );
+    if (goal.kind === 'equipment' && totalLines(study.end, goal.itemId) > 1)
+      reasons.push(
+        'Im Ausgangsplan sind bereits mehrere Maschinen für dieses Ausrüstungsziel vorhanden.',
+      );
+    for (
+      let attempt = 0;
+      items.has(goal.itemId) &&
+      work > 0 &&
+      score + epsilon < (goal.amount || Infinity) &&
+      attempt < (goal.kind === 'equipment' || goal.kind === 'stock' ? 1 : 3);
+      attempt++
+    ) {
+      if (goal.kind === 'equipment' && totalLines(study.end, goal.itemId) >= 1)
+        break;
+      let result = addLine(book, goal, []);
+      let next = result.book;
+      if (!next) {
+        reasons.push(...result.reasons);
+        break;
+      }
+      let check = evaluate(next.sites);
+      if (
+        goal.kind === 'production' &&
+        check.candidate > score + epsilon &&
+        !check.bookingIssue &&
+        check.harmsPriority &&
+        !retriedPriority &&
+        work > 0
+      ) {
+        const floors = preserved.flatMap((previous) =>
+          previous.kind === 'production' &&
+          goalScore(previous, check.normal, check.filled, check.longRun) +
+            epsilon <
+            protectedScore(previous)
+            ? [
+                {
+                  itemId: previous.itemId,
+                  siteId: previous.siteId,
+                  rate: protectedScore(previous),
+                },
+              ]
+            : [],
+        );
+        if (floors.length) {
+          retriedPriority = true;
+          const limited = addLine(book, goal, [], {
+            remaining: goal.amount - score,
+            floors,
+          });
+          if (limited.book) {
+            const measured = evaluate(limited.book.sites);
+            if (
+              measured.candidate > score + epsilon &&
+              !measured.bookingIssue &&
+              !measured.harmsPriority
+            ) {
+              result = limited;
+              next = limited.book;
+              check = measured;
+            }
+          }
+        }
+      }
+      reasons.push(...result.reasons);
+      const {
+        normal,
+        filled,
+        longRun,
+        candidate,
+        bookingIssue,
+        harmsPriority,
+      } = check;
+      if (candidate <= score + epsilon) {
+        const blocked = normal.end.sites.flatMap((site) =>
+          Object.entries(site.machines)
+            .filter(
+              ([id, machine]) =>
+                !study.end.sites.find((base) => base.id === site.id)?.machines[
+                  id
+                ] && machine.status !== 'running',
+            )
+            .slice(0, 4)
+            .map(([id, machine]) => {
+              const entity = site.topology.layout.find(
+                (entity) => entity.id === id,
+              );
+              const building = site.model.buildings.find(
+                ({ id }) => id === entity?.typeId,
+              );
+              return `${site.model.site.name}, ${building?.name ?? id}: ${statusLabels[machine.status]}.`;
+            }),
+        );
+        reasons.push(...blocked);
+        if (score <= startingScore + epsilon)
+          reasons.push(
+            'Der Vorschlag verbessert das Ziel im Messfenster nicht.',
+          );
+        break;
+      }
+      if (bookingIssue) {
+        reasons.push(bookingIssue);
+        break;
+      }
+      if (harmsPriority) {
+        reasons.push(
+          'Der zusätzliche Bedarf würde ein höher priorisiertes Ziel verschlechtern.',
+        );
+        break;
+      }
+      study = normal;
+      fullStudy = filled;
+      sustainable = longRun;
+      score = candidate;
+      expected += result.actual;
+      book = next;
+    }
+    if (goal.kind !== 'sale') preserved.push(goal);
+    if (work <= 0 && score + epsilon < goal.amount)
+      reasons.push('Das Suchlimit für dieses Ziel wurde erreicht.');
+    plans.set(goal.id, { expected, reasons });
+    progress?.(plans.size, goals.length + 1);
+  }
+
+  let proposal = source;
+  const sites = models.map((model) => {
+    const id = model.site.id;
+    const { entities, routes } = book.sites.get(id)!;
+    const before = drafts.get(id)!;
+    if (entities !== before.entities)
+      proposal = updatePlanSite(proposal, model, entities);
+    const current = study.end.sites.find((site) => site.id === id)!;
+    const middle = study.middle.sites.find((site) => site.id === id)!;
+    const baseIds = new Set(before.entities.map(({ id }) => id));
+    const machines = current.topology.nodes.filter(
+      ({ kind }) => kind === 'machine',
+    );
+    const definitions = new Map(
+      model.buildings.map((building) => [building.id, building]),
+    );
+    const unknown = new Set<string>();
+    for (const { typeId } of entities) {
+      if (definitions.has(typeId)) continue;
+      definitions.set(typeId, unknownBuilding(typeId));
+      unknown.add(typeId);
+    }
+    const issues = inspectLayout(
+      model.site,
+      entities,
+      definitions,
+      unknown,
+      createSiteInfrastructure(model.infrastructure ?? [], definitions),
+    ).issues;
+    const gas = machines.flatMap((machine) => {
+      if (!machine.recipe) return [];
+      return machine.recipe.inputs
+        .filter(({ item }) => items.get(item)?.fluidDomain === 'gas')
+        .map(({ item, quantity }) => {
+          const limits = routes.filter(
+            (route) =>
+              route.machineId === machine.id &&
+              route.itemId === item &&
+              !route.activation &&
+              route.kind === 'in',
+          );
+          const ports = machine.inputs.filter((index) => {
+            const port = current.topology.ports[index]!;
+            return port.medium === 'pipe' && !port.activation;
+          });
+          // For an existing multi-gas input, port totals do not identify the individual gas.
+          const gasInputs = machine.recipe!.inputs.filter(
+            ({ item }) => items.get(item)?.fluidDomain === 'gas',
+          );
+          const actualPerMinute =
+            limits.length || gasInputs.length === 1
+              ? ports.reduce((sum, index) => {
+                  const port = current.topology.ports[index]!;
+                  if (
+                    limits.length &&
+                    !limits.some(({ tracks }) =>
+                      tracks.some(
+                        ({ id }) =>
+                          id ===
+                          current.topology.nodes[
+                            current.topology.ports[port.peer]!.node
+                          ]!.id,
+                      ),
+                    )
+                  )
+                    return sum;
+                  return (
+                    sum + current.portCounts[index]! - middle.portCounts[index]!
+                  );
+                }, 0) / study.minutes
+              : null;
+          const entity = current.topology.layout.find(
+            ({ id }) => id === machine.id,
+          )!;
+          return {
+            id: machine.id,
+            machine:
+              model.buildings.find(({ id }) => id === entity.typeId)?.name ??
+              machine.id,
+            item: name(item),
+            minimumPerMinute:
+              (quantity * 60_000) / (machine.recipe!.ticks * 100),
+            plannedPerMinute:
+              limits.reduce((sum, route) => sum + route.perMinute, 0) || null,
+            actualPerMinute,
+            filledDuringWarmup: middle.machines[machine.id]?.input[item] ?? 0,
+            x: entity.x,
+            y: entity.y,
+          };
+        });
+    });
+    return {
+      id,
+      name: model.site.name,
+      locked: locked.has(id),
+      entities,
+      priorIds: [...baseIds],
+      addedMachines: machines.filter(({ id }) => !baseIds.has(id)).length,
+      machines: Array.from(
+        machines.reduce((counts, { id }) => {
+          const entity = current.topology.layout.find(
+            (entity) => entity.id === id,
+          )!;
+          const type =
+            model.buildings.find(({ id }) => id === entity.typeId)?.name ??
+            entity.typeId;
+          counts.set(type, (counts.get(type) ?? 0) + 1);
+          return counts;
+        }, new Map<string, number>()),
+        ([name, count]) => ({ name, count }),
+      ),
+      paths: siteFlows(current, middle, routes, name, study.minutes),
+      gas,
+      formationRows: groupFormationRows(entities, definitions),
+      issues: [...issues.values()].reduce<Record<string, number>>(
+        (counts, { kind }) => ({
+          ...counts,
+          [kind]: (counts[kind] ?? 0) + 1,
+        }),
+        {},
+      ),
+      formations: (['L', 'T', 'E'] as const).map((kind) => ({
+        kind,
+        projectors: entities.filter(({ config }) => config?.formation === kind)
+          .length,
+      })),
+    };
+  });
+  const probeItems = new Set(
+    study.end.sites.flatMap(({ topology }) =>
+      topology.nodes.flatMap(({ recipe }) =>
+        recipe?.outcomes ? recipe.outputs.map(({ item }) => item) : [],
+      ),
+    ),
+  );
+  const branchChecks = [...probeItems].map((item) => {
+    const blocked = simulate(book.sites, true, item, 4242);
+    return {
+      item: name(item),
+      itemId: item,
+      blocked: blocked.end.sites.flatMap((site) =>
+        site.topology.nodes
+          .filter(
+            ({ id, recipe }) =>
+              recipe?.outcomes &&
+              recipe.outputs.some((entry) => entry.item === item) &&
+              site.machines[id]?.status === 'output-blocked',
+          )
+          .map(({ id }) => ({ id, site: site.model.site.name })),
+      ),
+    };
+  });
+  progress?.(goals.length + 1, goals.length + 1);
+  return {
+    plan: proposal,
+    sites,
+    branchChecks,
+    optimizations,
+    warmupMinutes: warmupMs / 60_000,
+    measurementMinutes: study.minutes,
+    goals: goals.map((goal) => {
+      const { expected, reasons } = plans.get(goal.id)!;
+      const actual = measured(goal, study);
+      const whenFull = measured(goal, fullStudy);
+      const withoutStartStock = measured(goal, sustainable);
+      const lines = totalLines(study.end, goal.itemId);
+      const met =
+        (goal.amount > 0
+          ? actual + epsilon >= goal.amount
+          : actual > epsilon && whenFull > epsilon) &&
+        (goal.kind === 'stock' || whenFull + epsilon >= goal.amount) &&
+        (goal.kind === 'stock' ||
+          (goal.amount
+            ? withoutStartStock + epsilon >= goal.amount
+            : withoutStartStock > epsilon)) &&
+        goal.kind !== 'repair' &&
+        (goal.kind !== 'battery' || goal.reservePerMinute !== undefined) &&
+        (goal.kind !== 'equipment' || lines === 1);
+      if (whenFull + epsilon < actual)
+        reasons.push('Bei vollem Vorrat fällt die gemessene Rate.');
+      if (goal.kind !== 'stock' && withoutStartStock + epsilon < actual)
+        reasons.push(
+          'Ohne Startbestand fällt die Rate. Ein dauerhafter Nachschub ist nicht nachgewiesen.',
+        );
+      if (!met && !reasons.length)
+        reasons.push('Im Messfenster bleibt das Ziel unter der Mindestmenge.');
+      return {
+        ...goal,
+        item: name(goal.itemId),
+        actual,
+        whenFull,
+        expected,
+        withoutStartStock,
+        producedPerMinute: producedPerMinute(study, goal.itemId, goal.siteId),
+        perHour: goal.kind === 'stock' ? undefined : actual * 60,
+        revenuePerHour:
+          goal.kind === 'sale' && goal.price !== undefined
+            ? actual * 60 * goal.price
+            : undefined,
+        endStock: amount(study.end.depot, goal.itemId),
+        lines,
+        status: met ? ('met' as const) : ('limited' as const),
+        reasons: [...new Set(reasons)],
+      };
+    }),
+  };
+}
+
+export type FactoryProposal = ReturnType<typeof calculateFactory>;

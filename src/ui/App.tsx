@@ -1,0 +1,314 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useStore } from 'zustand';
+import { fromPackSites } from '../data/fromPack';
+import type { PlanStore } from '../data/planStore';
+import type { Cell } from '../domain/geometry';
+import { createEditor } from '../editor/editor';
+import { createSimulationRunner } from '../sim/runner';
+import type { WorkerResponse, WorkerTransport } from '../sim/workerProtocol';
+import type { CanvasView } from './canvasControls';
+import { DepotDialog } from './DepotDialog';
+import { FactoryCalculator } from './FactoryCalculator';
+import { Inspector } from './Inspector';
+import { WorkbenchNavigation } from './WorkbenchNavigation';
+import { Palette } from './Palette';
+import { PlannerCanvas } from './PlannerCanvas';
+import { PlanMenu, PlanStatus } from './PlanMenu';
+import { createPlanSession } from './planSession';
+import { ShortcutHelp } from './ShortcutHelp';
+import { connectSimulation, simulationSites } from './simulationConnection';
+import { SimulationControls } from './SimulationControls';
+import { StressControls } from './StressControls';
+import { TransfersDialog } from './TransfersDialog';
+
+const packages = import.meta.glob('../../data/packs/*.json', {
+  eager: true,
+  import: 'default',
+});
+const regionModels = Object.keys(packages)
+  .sort()
+  .map((path) => fromPackSites(packages[path]));
+const [firstRegion, ...otherRegions] = regionModels;
+if (!firstRegion) throw new Error('Kein regionales Datenpaket vorhanden.');
+const [mainSite, ...subSites] = firstRegion;
+const otherSites = [...subSites, ...otherRegions.flat()];
+const regionOptions = regionModels.map(([{ region }]) => region);
+
+function createSimulationWorker(): WorkerTransport {
+  const worker = new Worker(new URL('../sim/worker.ts', import.meta.url), {
+    type: 'module',
+  });
+  return {
+    postMessage: (message) => worker.postMessage(message),
+    subscribe(listener, onError) {
+      worker.onmessage = (event: MessageEvent<WorkerResponse>) =>
+        listener(event.data);
+      worker.onerror = (event) => {
+        event.preventDefault();
+        onError(
+          'Vorspulen fehlgeschlagen. Der Simulationsstand bleibt erhalten.',
+        );
+      };
+      worker.onmessageerror = () =>
+        onError('Die Simulation konnte nicht übertragen werden.');
+    },
+    terminate: () => worker.terminate(),
+  };
+}
+
+export function App({ planStore }: { planStore: PlanStore }) {
+  const [plans] = useState(() =>
+    createPlanSession(planStore, mainSite, createEditor(mainSite), otherSites),
+  );
+  const [views] = useState(() => new Map<string, CanvasView>());
+  const siteId = useStore(plans, (state) => state.siteId);
+  const regionId = useStore(plans, (state) => state.regionId);
+  const transfers = useStore(plans, (state) => state.transfers);
+  const { editor, fixture } = plans.getSite(siteId, regionId);
+  const siteOptions = plans
+    .getFactorySites(regionId)
+    .map(({ fixture }) => fixture.site);
+  const [runner] = useState(() =>
+    createSimulationRunner(
+      simulationSites(plans),
+      {},
+      {
+        request: (callback) => window.requestAnimationFrame(callback),
+        cancel: (frame) => window.cancelAnimationFrame(frame),
+      },
+      createSimulationWorker,
+    ),
+  );
+  const [simulationNotice, setSimulationNotice] = useState<string | null>(null);
+  const active = useStore(plans, (state) => state.active);
+  const busy = useStore(plans, (state) => state.busy);
+  const canEdit = useCallback(() => !plans.getState().busy, [plans]);
+  useEffect(() => {
+    const disconnect = plans.watchEditor();
+    let noticeTimer: number | undefined;
+    let pausedInBackground = false;
+    function notify(message: string) {
+      window.clearTimeout(noticeTimer);
+      setSimulationNotice(message);
+      noticeTimer = window.setTimeout(() => setSimulationNotice(null), 2600);
+    }
+    const disconnectSimulation = connectSimulation(runner, plans, notify);
+    void plans.initialize();
+    const flush = () => {
+      void plans.flush();
+    };
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    function updateUnloadWarning(dirty: boolean) {
+      if (dirty) window.addEventListener('beforeunload', warnBeforeUnload);
+      else window.removeEventListener('beforeunload', warnBeforeUnload);
+    }
+    // The editor marks the plan dirty synchronously. Don't wait for a render
+    // before protecting an immediate reload after that edit.
+    const unsubscribeSave = plans.subscribe(({ dirty }, previous) => {
+      if (dirty !== previous.dirty) updateUnloadWarning(dirty);
+    });
+    updateUnloadWarning(plans.getState().dirty);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        flush();
+        if (runner.snapshot().running) {
+          runner.pause();
+          pausedInBackground = true;
+        }
+      } else if (pausedInBackground) {
+        pausedInBackground = false;
+        notify('Simulation pausiert');
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      disconnect();
+      disconnectSimulation();
+      unsubscribeSave();
+      updateUnloadWarning(false);
+      runner.cancelFastForward();
+      window.clearTimeout(noticeTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, [plans, runner]);
+  const [cursor, setCursor] = useState<Cell | null>(null);
+  const {
+    usedCoreCells,
+    totalCoreCells,
+    buildingCount,
+    logisticsCount,
+    pipeCells,
+    pipeDevices,
+  } = useStore(editor, (state) => state.getStats());
+  const unpowered = useStore(
+    editor,
+    (state) => state.getPowerCoverage().unpowered.size,
+  );
+  const onCursorCell = useCallback((cell: Cell | null) => {
+    setCursor((previous) =>
+      previous?.x === cell?.x && previous?.y === cell?.y ? previous : cell,
+    );
+  }, []);
+
+  return (
+    <div className="planner">
+      <header className="toolbar">
+        <WorkbenchNavigation
+          machine={fixture.buildings.find(
+            (building) =>
+              building.recipes?.length && building.icon.kind === 'asset',
+          )}
+        />
+        <div className="toolbar-main">
+          <h1 aria-label="Endfield Factory Planner">Factory Planner</h1>
+          <div className="site-picker">
+            <PlanMenu session={plans} />
+            <label>
+              Region
+              <select
+                disabled={busy || !active}
+                data-testid="region-select"
+                value={regionId}
+                onChange={(event) =>
+                  plans.selectRegion(event.currentTarget.value)
+                }
+              >
+                {regionOptions.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Baufläche
+              <select
+                disabled={busy || !active}
+                data-testid="site-select"
+                value={siteId}
+                onChange={(event) =>
+                  plans.selectSite(event.currentTarget.value)
+                }
+              >
+                {siteOptions.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="toolbar-actions">
+            <FactoryCalculator
+              plans={plans}
+              fixture={fixture}
+              disabled={busy || !active}
+            />
+            <DepotDialog
+              key={regionId}
+              items={(fixture.items ?? []).filter(
+                ({ id, transport }) =>
+                  transport === 'belt' ||
+                  fixture.buildings.some(({ fluidDepot }) => fluidDepot) ||
+                  transfers.some(
+                    ({ itemId, fromRegion, toRegion }) =>
+                      itemId === id &&
+                      (fromRegion === regionId || toRegion === regionId),
+                  ),
+              )}
+              plans={plans}
+              runner={runner}
+              disabled={busy || !active}
+            />
+            <TransfersDialog
+              plans={plans}
+              regions={regionOptions}
+              disabled={busy || !active}
+            />
+            <ShortcutHelp />
+          </div>
+        </div>
+        <div className="toolbar-simulation">
+          <SimulationControls
+            runner={runner}
+            disabled={busy || !active}
+            selectEntities={(regionId, siteId, ids, focus) => {
+              plans.selectSite(siteId, regionId);
+              plans
+                .getSite(siteId, regionId)
+                .editor.getState()
+                .selectEntities(ids, focus);
+            }}
+          />
+          <PlanStatus session={plans} />
+          {import.meta.env.DEV && (
+            <StressControls editor={editor} disabled={busy || !active} />
+          )}
+        </div>
+      </header>
+
+      <div className="planner-body">
+        <Palette fixture={fixture} editor={editor} />
+        <main className="workspace" aria-label="Zeichenfläche">
+          {active ? (
+            <PlannerCanvas
+              key={JSON.stringify([active.id, regionId, siteId])}
+              viewId={JSON.stringify([active.id, regionId, siteId])}
+              views={views}
+              fixture={fixture}
+              editor={editor}
+              runner={runner}
+              onCursorCell={onCursorCell}
+              canEdit={canEdit}
+            />
+          ) : (
+            <p className="stage-empty">
+              {busy ? 'Plan wird geladen …' : 'Kein Plan geöffnet.'}
+            </p>
+          )}
+          <Inspector
+            fixture={fixture}
+            editor={editor}
+            runner={runner}
+            editingDisabled={busy}
+          />
+          {simulationNotice && (
+            <p className="simulation-notice" role="status">
+              {simulationNotice}
+            </p>
+          )}
+        </main>
+      </div>
+
+      <footer className="status-bar">
+        <span className="status-cursor" data-testid="status-cursor">
+          X {cursor?.x ?? '–'} · Y {cursor?.y ?? '–'}
+        </span>
+        <span data-testid="status-core">
+          Kernfelder {usedCoreCells} / {totalCoreCells}
+        </span>
+        <span>
+          <span data-testid="status-buildings">Gebäude {buildingCount}</span>
+          {' · '}
+          <span data-testid="status-logistics">Logistik {logisticsCount}</span>
+        </span>
+        <span data-testid="status-power">Unversorgt {unpowered}</span>
+        {fixture.logistics?.pipeSecondsPerCell !== undefined && (
+          <span data-testid="status-pipes">
+            Rohrfelder {pipeCells} · Rohrgeräte {pipeDevices} /{' '}
+            {fixture.site.pipeLimit ?? '∞'}
+          </span>
+        )}
+        <span>
+          Verschieben: Linksziehen auf freier Fläche · Mausrad gedrückt
+        </span>
+      </footer>
+    </div>
+  );
+}
