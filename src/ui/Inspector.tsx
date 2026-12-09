@@ -1,3 +1,4 @@
+import { buildingName } from './localization/buildingName';
 import { memo, type CSSProperties } from 'react';
 import { useStore } from 'zustand';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
@@ -142,7 +143,7 @@ export const Inspector = memo(function Inspector({
                     className="panel-button"
                     onClick={() => state.selectEntity(id)}
                   >
-                    {definition(typeId).name} · X {x} · Y {y}
+                    {buildingName(definition(typeId), language)} · X {x} · Y {y}
                   </button>
                 </li>
               ))}
@@ -166,7 +167,7 @@ export const Inspector = memo(function Inspector({
           <section key={entity.id} className="inspected-entity">
             <h3>
               <BuildingIcon icon={building.icon} />
-              {building.name}
+              {buildingName(building, language)}
             </h3>
             {issue && (
               <p className="entity-issue" data-testid="entity-issue">

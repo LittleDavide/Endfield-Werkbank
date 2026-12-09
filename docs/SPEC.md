@@ -87,7 +87,7 @@ Leistungsziel: 60 fps bei einer 80×80-Fläche mit 2000 Entitäten.
 
 Ab M2 übersetzt ein Importskript (`scripts/import-data.ts`) die Spieldaten in unser Paketformat (`data/packs/<region>.json`). Quellen sind [IndustrialPlanner](https://github.com/hsyhhssyy/IndustrialPlanner) (MIT, Branch `v3`, `src/registry/*`) und die AKEData-Tabellen, auf denen es aufbaut. Das Skript vermerkt Quelle, Commit bzw. Version und Datum im Paket. Eigene Korrekturen stehen in `data/overrides/<region>.json` und werden zuletzt angewendet. Bei Spiel-Updates genügt ein erneuter Import.
 
-`bun run data:fetch` legt den gepinnten Commit flach unter `.cache/industrialplanner/<sha>/` ab. `bun run data:import` erzeugt daraus alle konfigurierten Pakete mit `schemaVersion: 2`. Das Abrufdatum gehört zum Pin, damit ein erneuter Import mit denselben Eingaben dieselben Bytes erzeugt. Palette und Inspektor übernehmen Geräte, Portpositionen, Strombedarf und Rezepte aus dem Paket der gewählten Region und beachten die Bauflächenfreigaben.
+`bun run data:fetch` legt den gepinnten Commit flach unter `.cache/industrialplanner/<sha>/` ab. `bun run data:import` erzeugt daraus alle konfigurierten Pakete mit `schemaVersion: 2`. Der Import erzeugt dabei auch englische Gebäude-Anzeigenamen unter `data/names/`, nach ID getrennt von den Paketen. Nicht belegte Registry-Namen werden dort ausgelassen; Moduszusätze in der Oberfläche sind Werkbank-Texte. Das Abrufdatum gehört zum Pin, damit ein erneuter Import mit denselben Eingaben dieselben Bytes erzeugt. Palette und Inspektor übernehmen Geräte, Portpositionen, Strombedarf und Rezepte aus dem Paket der gewählten Region und beachten die Bauflächenfreigaben.
 
 Bekannte Werte für Tal IV, laut Recherche; **[U]** heißt unsicher, im Import zu prüfen:
 

@@ -1,3 +1,4 @@
+import { buildingName } from './localization/buildingName';
 import { useLocale } from './localization/LocaleProvider';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useStore } from 'zustand';
@@ -178,7 +179,7 @@ export function Palette({ fixture, editor }: Props) {
                 onClick={() => editor.getState().selectTool(building.id)}
               >
                 <BuildingIcon icon={building.icon} />
-                <span>{building.name}</span>
+                <span>{buildingName(building, language)}</span>
               </button>
             ))}
         </div>

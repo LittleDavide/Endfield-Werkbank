@@ -139,7 +139,9 @@ test('translates the selected Wuling controller and its canvas rule in place', a
   await previous.dispose();
   const grid = await page.evaluateHandle(() => window.__planner);
   await page.getByTestId('category-pipeLogistics').click();
-  await page.getByTestId('tool-pipe_admission').click();
+  const controller = page.getByTestId('tool-pipe_admission');
+  await expect(controller).toContainText('Rohrzulauf');
+  await controller.click();
   const cell = await page.evaluate(() =>
     window.__planner!.cellToScreen(30, 30),
   );
@@ -159,6 +161,10 @@ test('translates the selected Wuling controller and its canvas rule in place', a
   await expect(inspector.getByLabel('Erlaubter Stoff')).toBeVisible();
 
   await page.getByTestId('language-select').selectOption('en');
+  await expect(controller).toContainText('Pipe Admission');
+  await expect(
+    inspector.getByRole('heading', { name: 'Pipe Admission' }),
+  ).toBeVisible();
   await expect(rule).toContainText('No filter · No limit');
   await expect(rule.getByLabel('Pipe outlet west')).toBeVisible();
   await expect(
