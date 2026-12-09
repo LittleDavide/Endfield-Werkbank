@@ -1,15 +1,17 @@
 import { useRef } from 'react';
 import type { BuildingDefinition } from '../data/schema';
 import { BuildingIcon } from './BuildingIcon';
+import { useLocale } from './localization/LocaleProvider';
 
 export function WorkbenchNavigation({
   machine,
 }: {
   machine?: BuildingDefinition;
 }) {
+  const { language, setLanguage, t } = useLocale();
   const overview = useRef<HTMLDialogElement>(null);
   return (
-    <nav className="workbench-nav" aria-label="Werkbank">
+    <nav className="workbench-nav" aria-label={t.workbench}>
       <strong className="workbench-brand">
         <i aria-hidden="true" />
         Endfield Werkbank
@@ -20,8 +22,24 @@ export function WorkbenchNavigation({
         aria-haspopup="dialog"
         onClick={() => overview.current?.showModal()}
       >
-        Module
+        {t.modules}
       </button>
+      <select
+        className="workbench-language"
+        aria-label={t.language}
+        data-testid="language-select"
+        value={language}
+        onChange={(event) =>
+          setLanguage(event.currentTarget.value === 'en' ? 'en' : 'de')
+        }
+      >
+        <option value="de" lang="de">
+          Deutsch
+        </option>
+        <option value="en" lang="en">
+          English
+        </option>
+      </select>
       <dialog
         ref={overview}
         className="module-overview"
@@ -35,7 +53,7 @@ export function WorkbenchNavigation({
           </strong>
         </header>
         <div className="module-content">
-          <h2 id="modules-title">Modulübersicht</h2>
+          <h2 id="modules-title">{t.moduleOverview}</h2>
           <div className="module-grid">
             <button
               className="factory-module"
@@ -44,16 +62,16 @@ export function WorkbenchNavigation({
             >
               <span className="module-description">
                 <strong>Factory Planner</strong>
-                <span>Fabriklayouts, Rezepte und Materialwege planen.</span>
-                <span className="module-launch">Planner öffnen →</span>
+                <span>{t.plannerDescription}</span>
+                <span className="module-launch">{t.openPlanner} →</span>
               </span>
               <span className="module-blueprint" aria-hidden="true">
                 {machine && <BuildingIcon icon={machine.icon} />}
               </span>
             </button>
-            {['Character Builds', 'Wissensdatenbank'].map((name) => (
+            {['Character Builds', t.knowledgeBase].map((name) => (
               <section className="future-module" key={name}>
-                <small>Vorgesehen</small>
+                <small>{t.planned}</small>
                 <h3>{name}</h3>
               </section>
             ))}

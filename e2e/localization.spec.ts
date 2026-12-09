@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+
+test('switches the workbench language without leaving the current Wuling site', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const region = page.getByTestId('region-select');
+  const site = page.getByTestId('site-select');
+  const language = page.getByTestId('language-select');
+
+  await expect(language).toHaveValue('de');
+  await region.selectOption({ label: 'Wuling' });
+  const siteIds = await site
+    .locator('option')
+    .evaluateAll((options) =>
+      options.map((option) => (option as HTMLOptionElement).value),
+    );
+  expect(siteIds.length).toBeGreaterThan(1);
+  await site.selectOption(siteIds[1]!);
+
+  await language.selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(
+    page.getByRole('main', { name: 'Planning canvas' }),
+  ).toBeVisible();
+  await expect(region).toHaveValue('wuling');
+  await expect(site).toHaveValue(siteIds[1]!);
+  await expect
+    .poll(() =>
+      site
+        .locator('option')
+        .evaluateAll((options) =>
+          options.map((option) => (option as HTMLOptionElement).value),
+        ),
+    )
+    .toEqual(siteIds);
+
+  await page.getByRole('button', { name: 'Modules', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Module overview' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /Open planner/ }).click();
+  await expect(site).toHaveValue(siteIds[1]!);
+
+  await page.reload();
+  await expect(language).toHaveValue('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await language.selectOption('de');
+  await expect(page.getByRole('main', { name: 'Zeichenfläche' })).toBeVisible();
+});

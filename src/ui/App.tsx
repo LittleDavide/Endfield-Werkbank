@@ -10,6 +10,7 @@ import type { CanvasView } from './canvasControls';
 import { DepotDialog } from './DepotDialog';
 import { FactoryCalculator } from './FactoryCalculator';
 import { Inspector } from './Inspector';
+import { useLocale } from './localization/LocaleProvider';
 import { WorkbenchNavigation } from './WorkbenchNavigation';
 import { Palette } from './Palette';
 import { PlannerCanvas } from './PlannerCanvas';
@@ -57,6 +58,7 @@ function createSimulationWorker(): WorkerTransport {
 }
 
 export function App({ planStore }: { planStore: PlanStore }) {
+  const { t } = useLocale();
   const [plans] = useState(() =>
     createPlanSession(planStore, mainSite, createEditor(mainSite), otherSites),
   );
@@ -170,7 +172,7 @@ export function App({ planStore }: { planStore: PlanStore }) {
           <div className="site-picker">
             <PlanMenu session={plans} />
             <label>
-              Region
+              {t.region}
               <select
                 disabled={busy || !active}
                 data-testid="region-select"
@@ -187,7 +189,7 @@ export function App({ planStore }: { planStore: PlanStore }) {
               </select>
             </label>
             <label>
-              Baufläche
+              {t.site}
               <select
                 disabled={busy || !active}
                 data-testid="site-select"
@@ -255,7 +257,7 @@ export function App({ planStore }: { planStore: PlanStore }) {
 
       <div className="planner-body">
         <Palette fixture={fixture} editor={editor} />
-        <main className="workspace" aria-label="Zeichenfläche">
+        <main className="workspace" aria-label={t.workspace}>
           {active ? (
             <PlannerCanvas
               key={JSON.stringify([active.id, regionId, siteId])}
