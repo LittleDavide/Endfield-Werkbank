@@ -3,7 +3,7 @@ import { useStore } from 'zustand';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { unknownBuilding } from '../data/unknownBuilding';
 import { conduitPairs } from '../domain/conduits';
-import { portKey, type Port } from '../domain/ports';
+import { portKey } from '../domain/ports';
 import { recipeOutputMatchesPort } from '../domain/recipes';
 import type { PlannerEditor } from '../editor/editor';
 import { itemIconUrl } from '../render/icons';
@@ -13,21 +13,23 @@ import { BuildingIcon } from './BuildingIcon';
 import { issueMessage } from './issueMessage';
 import { SimulationMachineDetails } from './SimulationMachineDetails';
 
-const sideNames: Record<Port['side'], string> = {
-  N: 'Norden',
-  E: 'Osten',
-  S: 'Süden',
-  W: 'Westen',
-};
+import { useLocale } from './localization/LocaleProvider';
+import { makeNumberFormatter, sideLabelKeys } from './localization/locale';
 
-function recipeLabel({
-  inputs,
-  outputs,
-  duration,
-}: NonNullable<BuildingDefinition['recipes']>[number]) {
+function formatRecipe(
+  {
+    inputs,
+    outputs,
+    duration,
+  }: NonNullable<BuildingDefinition['recipes']>[number],
+  t: ReturnType<typeof useLocale>['t'],
+  format: (value: number) => string,
+) {
   const materials = (items: typeof inputs) =>
-    items.map(({ name, quantity }) => `${quantity}× ${name}`).join(' + ');
-  return `${materials(inputs) || 'Ohne Eingabe'} → ${materials(outputs) || 'Ohne Ausgabe'} · ${duration} s`;
+    items
+      .map(({ name, quantity }) => `${format(quantity)}× ${name}`)
+      .join(' + ');
+  return `${materials(inputs) || t.noRecipeInput} → ${materials(outputs) || t.noRecipeOutput} · ${format(duration)} s`;
 }
 
 function recipeProductIcons(
@@ -61,6 +63,13 @@ export const Inspector = memo(function Inspector({
   runner: SimulationRunner;
   editingDisabled: boolean;
 }) {
+  const { language, t } = useLocale();
+  const format = makeNumberFormatter(language, {
+    maximumSignificantDigits: 15,
+  }).format;
+  const recipeLabel = (
+    recipe: NonNullable<BuildingDefinition['recipes']>[number],
+  ) => formatRecipe(recipe, t, format);
   const selectedIds = useStore(editor, (state) => state.selectedIds);
   const entities = useStore(editor, (state) => state.layout.entities);
   const issues = useStore(editor, (state) => state.getIssues());
@@ -74,7 +83,8 @@ export const Inspector = memo(function Inspector({
   const selected = entities.filter(({ id }) => ids.has(id));
   const state = editor.getState();
   const items =
-    fixture.items?.toSorted((a, b) => a.name.localeCompare(b.name, 'de')) ?? [];
+    fixture.items?.toSorted((a, b) => a.name.localeCompare(b.name, language)) ??
+    [];
   const definition = (typeId: string) =>
     fixture.buildings.find(({ id }) => id === typeId) ??
     unknownBuilding(typeId);
@@ -91,14 +101,18 @@ export const Inspector = memo(function Inspector({
     ({ id }) => issues.has(id) && !ids.has(id),
   );
   return (
-    <aside className="inspector" aria-label="Inspektor" data-testid="inspector">
+    <aside
+      className="inspector"
+      aria-label={t.inspector}
+      data-testid="inspector"
+    >
       <header className="panel-header">
-        <h2>Inspektor</h2>
+        <h2>{t.inspector}</h2>
         {!!selected.length && (
           <button
             type="button"
             className="panel-button"
-            aria-label="Auswahl aufheben"
+            aria-label={t.clearSelection}
             onClick={() => state.selectAt(null)}
           >
             ×
@@ -106,12 +120,20 @@ export const Inspector = memo(function Inspector({
         )}
       </header>
       {selected.length > 1 && (
-        <p className="selection-count">{selected.length} ausgewählt</p>
+        <p className="selection-count">
+          {language === 'de'
+            ? `${selected.length} ausgewählt`
+            : `${selected.length} selected`}
+        </p>
       )}
       {otherIssues.length > 0 && (
         <section className="inspected-entity">
           <details open={!selected.length}>
-            <summary>Markierte Entitäten ({otherIssues.length})</summary>
+            <summary>
+              {language === 'de'
+                ? `Markierte Entitäten (${otherIssues.length})`
+                : `Flagged entities (${otherIssues.length})`}
+            </summary>
             <ul>
               {otherIssues.map(({ id, typeId, x, y }) => (
                 <li key={id}>
@@ -148,33 +170,31 @@ export const Inspector = memo(function Inspector({
             </h3>
             {issue && (
               <p className="entity-issue" data-testid="entity-issue">
-                {issueMessage(issue)}
+                {issueMessage(issue, language)}
               </p>
             )}
-            {!building.removable && <p className="tool-lock">Nicht löschbar</p>}
-            {building.unique && (
-              <p className="tool-lock">Einmal pro Baufläche</p>
+            {!building.removable && (
+              <p className="tool-lock">{t.notRemovable}</p>
             )}
+            {building.unique && <p className="tool-lock">{t.uniqueBuilding}</p>}
             <dl className="inspector-values">
-              <dt>Position</dt>
+              <dt>{t.position}</dt>
               <dd>
                 X {entity.x} · Y {entity.y}
               </dd>
-              <dt>Rotation</dt>
+              <dt>{t.rotation}</dt>
               <dd>{entity.rotation}°</dd>
               {building.power !== undefined && (
                 <>
-                  <dt>Strombedarf</dt>
-                  <dd>{building.power}</dd>
+                  <dt>{t.powerDemand}</dt>
+                  <dd>{format(building.power)}</dd>
                 </>
               )}
               {(building.power ?? 0) > 0 && (
                 <>
-                  <dt>Stromversorgung</dt>
+                  <dt>{t.powerSupply}</dt>
                   <dd>
-                    {unpowered.has(entity.id)
-                      ? 'Nicht versorgt'
-                      : 'Versorgt durch Strommast'}
+                    {unpowered.has(entity.id) ? t.unpowered : t.poweredByPylon}
                   </dd>
                 </>
               )}
@@ -188,7 +208,7 @@ export const Inspector = memo(function Inspector({
             />
             {!!building.recipes?.length && (
               <label className="inspector-choice">
-                Rezept
+                {t.recipe}
                 <select
                   className="recipe-picker"
                   disabled={editingDisabled}
@@ -201,11 +221,11 @@ export const Inspector = memo(function Inspector({
                     })
                   }
                 >
-                  <option value="">Kein Rezept</option>
+                  <option value="">{t.noRecipe}</option>
                   {recipeId &&
                     !building.recipes.some(({ id }) => id === recipeId) && (
                       <option value={recipeId} disabled>
-                        Unbekanntes Rezept ({recipeId})
+                        {t.unknownRecipe} ({recipeId})
                       </option>
                     )}
                   {building.recipes.map((recipe) => (
@@ -222,7 +242,7 @@ export const Inspector = memo(function Inspector({
             )}
             {building.conduitEnd === 'inlet' && (
               <label className="inspector-choice">
-                Leitungsauslass koppeln
+                {t.linkConduitOutlet}
                 <select
                   value={partner?.id ?? ''}
                   disabled={editingDisabled}
@@ -234,7 +254,7 @@ export const Inspector = memo(function Inspector({
                     })
                   }
                 >
-                  <option value="">Depot (nicht gekoppelt)</option>
+                  <option value="">{t.unlinkedDepot}</option>
                   {entities
                     .filter(
                       (candidate) =>
@@ -246,7 +266,7 @@ export const Inspector = memo(function Inspector({
                     )
                     .map((outlet) => (
                       <option key={outlet.id} value={outlet.id}>
-                        Leitungsauslass · X {outlet.x} · Y {outlet.y}
+                        {t.conduitOutlet} · X {outlet.x} · Y {outlet.y}
                       </option>
                     ))}
                 </select>
@@ -254,7 +274,7 @@ export const Inspector = memo(function Inspector({
             )}
             {inlet && (
               <p>
-                Gekoppelt mit Leitungseinlass · X {inlet.x} · Y {inlet.y}
+                {t.linkedToConduitInlet} · X {inlet.x} · Y {inlet.y}
               </p>
             )}
             {!!building.recipes?.length && (
@@ -274,9 +294,11 @@ export const Inspector = memo(function Inspector({
             {ports.length ? (
               <details>
                 <summary>
-                  Ports{' '}
+                  {t.ports}{' '}
                   <span>
-                    {connected} von {ports.length} verbunden
+                    {language === 'de'
+                      ? `${connected} von ${ports.length} verbunden`
+                      : `${connected} of ${ports.length} connected`}
                   </span>
                 </summary>
                 <ul>
@@ -317,20 +339,22 @@ export const Inspector = memo(function Inspector({
                       : undefined;
                     return (
                       <li key={index}>
-                        {port.kind === 'in' ? 'Eingang' : 'Ausgang'}{' '}
-                        {sideNames[port.side]} {port.index + 1}
-                        {port.medium && ' · Rohr'}
+                        {port.kind === 'in' ? t.inputPort : t.outputPort}{' '}
+                        {t[sideLabelKeys[port.side]]} {port.index + 1}
+                        {port.medium && ` · ${t.pipe}`}
                         {basePort?.activation &&
-                          ` · Aktivierung: ${items.find(({ id }) => id === basePort.activation!.itemId)?.name ?? basePort.activation.itemId} (${basePort.activation.perMinute}/min)`}
+                          ` · ${t.activation}: ${items.find(({ id }) => id === basePort.activation!.itemId)?.name ?? basePort.activation.itemId} (${format(basePort.activation.perMinute)}/min)`}
                         {' · '}
-                        {port.connected ? 'Verbunden' : 'Frei'}
+                        {port.connected ? t.linkedPort : t.freePort}
                         {outputKey && (
                           <label className="inspector-choice">
                             {controller
                               ? port.medium === 'pipe'
-                                ? 'Erlaubter Stoff'
-                                : 'Erlaubtes Item'
-                              : `${recipeOutlet ? 'Produkt' : 'Item'} für Ausgang ${sideNames[port.side]} ${port.index + 1}`}
+                                ? t.allowedFluid
+                                : t.allowedItem
+                              : language === 'de'
+                                ? `${recipeOutlet ? 'Produkt' : 'Item'} für Ausgang ${t[sideLabelKeys[port.side]]} ${port.index + 1}`
+                                : `${recipeOutlet ? 'Product' : 'Item'} for ${t[sideLabelKeys[port.side]]} output ${port.index + 1}`}
                             <select
                               disabled={editingDisabled}
                               value={itemId}
@@ -346,15 +370,15 @@ export const Inspector = memo(function Inspector({
                             >
                               <option value="">
                                 {controller
-                                  ? 'Kein Filter'
+                                  ? t.noFilter
                                   : recipeOutlet
-                                    ? 'Automatisch'
-                                    : 'Kein Item'}
+                                    ? t.automatic
+                                    : t.noItem}
                               </option>
                               {itemId &&
                                 !available.some(({ id }) => id === itemId) && (
                                   <option value={itemId} disabled>
-                                    Unbekanntes Item ({itemId})
+                                    {t.unknownItem} ({itemId})
                                   </option>
                                 )}
                               {available.map(({ id, name }) => (
@@ -367,14 +391,14 @@ export const Inspector = memo(function Inspector({
                         )}
                         {controller && outputKey && (
                           <label className="inspector-choice">
-                            Mengenlimit (Einheiten/min)
+                            {t.controllerLimit}
                             <input
                               key={limit ?? 'unset'}
                               disabled={editingDisabled}
                               type="number"
                               min="0"
                               step="any"
-                              placeholder="Ohne Limit"
+                              placeholder={t.unlimited}
                               defaultValue={limit ?? ''}
                               onKeyDown={(event) => {
                                 if (event.key === 'Enter')
@@ -407,12 +431,12 @@ export const Inspector = memo(function Inspector({
                 </ul>
               </details>
             ) : (
-              <p className="tool-lock">Keine Ports</p>
+              <p className="tool-lock">{t.noPorts}</p>
             )}
             {!!building.recipes?.length && (
               <details>
                 <summary>
-                  Rezepte <span>{building.recipes.length}</span>
+                  {t.recipes} <span>{building.recipes.length}</span>
                 </summary>
                 <ul>
                   {building.recipes.map((recipe) => (

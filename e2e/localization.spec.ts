@@ -123,3 +123,53 @@ test('shows the depot and transfer form in English without changing rates', asyn
     transfers.getByRole('cell', { name: '12,5', exact: true }),
   ).toBeVisible();
 });
+
+test('translates the selected Wuling controller and its canvas rule in place', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.__planner));
+  const previous = await page.evaluateHandle(() => window.__planner);
+  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+  await page.waitForFunction(
+    (old) => Boolean(window.__planner && window.__planner !== old),
+    previous,
+  );
+  await previous.dispose();
+  const grid = await page.evaluateHandle(() => window.__planner);
+  await page.getByTestId('category-pipeLogistics').click();
+  await page.getByTestId('tool-pipe_admission').click();
+  const cell = await page.evaluate(() =>
+    window.__planner!.cellToScreen(30, 30),
+  );
+  await page.mouse.move(cell.x, cell.y);
+  await page.keyboard.press('r');
+  const rule = page.getByTestId('controller-rule');
+  await expect(rule.getByLabel('Rohrausgang Westen')).toBeVisible();
+  await page.mouse.click(cell.x, cell.y);
+  await page.keyboard.press('Escape');
+  await page.mouse.click(cell.x, cell.y);
+  const inspector = page.getByTestId('inspector');
+  await inspector.locator('summary').filter({ hasText: 'Ports' }).click();
+  const id = await page.evaluate(
+    () => window.__planner!.getState().selectedIds[0],
+  );
+  expect(id).toBeTruthy();
+  await expect(inspector.getByLabel('Erlaubter Stoff')).toBeVisible();
+
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(rule).toContainText('No filter · No limit');
+  await expect(rule.getByLabel('Pipe outlet west')).toBeVisible();
+  await expect(
+    inspector.getByRole('heading', { name: 'Inspector' }),
+  ).toBeVisible();
+  await expect(inspector.getByLabel('Allowed substance')).toBeVisible();
+  await expect(inspector.getByLabel('Rate limit (units/min)')).toBeVisible();
+  expect(await page.evaluate((old) => window.__planner === old, grid)).toBe(
+    true,
+  );
+  expect(
+    await page.evaluate(() => window.__planner!.getState().selectedIds),
+  ).toEqual([id]);
+  await grid.dispose();
+});

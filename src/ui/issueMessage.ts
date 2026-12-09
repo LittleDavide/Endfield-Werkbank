@@ -1,26 +1,41 @@
 import type { EntityIssue } from '../domain/placement';
+import type { Language } from './localization/locale';
 
-export function issueMessage(issue: EntityIssue): string {
+export function issueMessage(issue: EntityIssue, language: Language): string {
+  const de = language === 'de';
   switch (issue.kind) {
     case 'outside':
-      return 'Ausserhalb der Baufläche';
+      return de ? 'Ausserhalb der Baufläche' : 'Outside the building area';
     case 'border':
-      return 'Nur Logistik im Randstreifen';
+      return de
+        ? 'Nur Logistik im Randstreifen'
+        : 'Only logistics may be built along the border';
     case 'outer-edge':
-      return 'Nur an der Außenkante mit Ausgang nach innen';
+      return de
+        ? 'Nur an der Außenkante mit Ausgang nach innen'
+        : 'Place on the outer edge with the output facing inwards';
     case 'same-type-spacing':
-      return `Mindestens ${issue.distance} Felder Abstand zum gleichen Gerät`;
+      return de
+        ? `Mindestens ${issue.distance} Felder Abstand zum gleichen Gerät`
+        : `Leave at least ${issue.distance} tiles between machines of this type`;
     case 'pipe-limit':
-      return `Rohr-Limit ${issue.limit} erreicht`;
+      return de
+        ? `Rohr-Limit ${issue.limit} erreicht`
+        : `Pipe limit of ${issue.limit} reached`;
     case 'depot-bus':
-      return 'Nur am Depot-Bus';
+      return de ? 'Nur am Depot-Bus' : 'Must be placed on the depot bus';
     case 'overlap':
-      return `Überlappt ${issue.name}`;
+      return de ? `Überlappt ${issue.name}` : `Overlaps ${issue.name}`;
     case 'unique':
-      return `${issue.name} gibt es nur einmal`;
+      return de
+        ? `${issue.name} gibt es nur einmal`
+        : `Only one ${issue.name} is allowed`;
     case 'unknown':
-      return 'Unbekannter Gebäudetyp';
+      return de ? 'Unbekannter Gebäudetyp' : 'Unknown building type';
     case 'unavailable':
-      return `In dieser Region nicht verfügbar (${issue.reason})`;
+      // The source-data reason is not localized yet.
+      return de
+        ? `In dieser Region nicht verfügbar (${issue.reason})`
+        : 'Not available in this region';
   }
 }
