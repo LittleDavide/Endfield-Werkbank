@@ -285,6 +285,9 @@ test('shows the same Ferrium proposal in English and German and exports identica
     await page.getByRole('button', { name: label, exact: true }).click();
     return readFile((await (await pending).path())!, 'utf8');
   };
+  await expect(
+    en.getByRole('rowheader', { name: /Refining Unit/ }).first(),
+  ).toBeVisible();
   const exported = await download('Proposal JSON');
   await en.getByRole('button', { name: 'Close' }).click();
   await page.setViewportSize({ width: 960, height: 720 });
@@ -298,8 +301,33 @@ test('shows the same Ferrium proposal in English and German and exports identica
     'Erreicht30 /min',
   );
   expect(await download('Vorschlag als JSON')).toBe(exported);
+  await de.getByRole('button', { name: 'Als Planvariante übernehmen' }).click();
+  await expect(
+    de.getByRole('button', { name: 'Übernahme rückgängig' }),
+  ).toBeVisible();
   await de.getByRole('button', { name: 'Schließen' }).click();
   await expect(page.getByTestId('region-select')).toHaveValue('wuling');
+
+  await page.getByRole('button', { name: 'Vorspulen', exact: true }).click();
+  const chooser = page.getByRole('dialog', { name: 'Vorspulen' });
+  await chooser.getByLabel('Zeitraum').selectOption('10min');
+  await chooser.getByRole('button', { name: 'Vorspulen', exact: true }).click();
+  const report = page.getByRole('dialog', { name: 'Bericht' });
+  await expect(
+    report.getByRole('button', { name: 'Raffinerie', exact: true }).first(),
+  ).toBeVisible();
+  const germanCsv = await download('Maschinen als CSV');
+  await report.getByRole('button', { name: 'Schließen' }).click();
+
+  await page.getByTestId('language-select').selectOption('en');
+  await page.getByRole('button', { name: 'Report', exact: true }).click();
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Report' })
+      .getByRole('button', { name: 'Refining Unit', exact: true })
+      .first(),
+  ).toBeVisible();
+  expect(await download('Machines CSV')).toBe(germanCsv);
 });
 
 test('switches workspace notices and plan import errors without replacing the plan', async ({

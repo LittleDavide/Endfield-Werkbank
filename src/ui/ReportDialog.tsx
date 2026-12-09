@@ -9,6 +9,7 @@ import {
 import { formatSimulationTime } from './formatSimulationTime';
 import { useLocale } from './localization/LocaleProvider';
 import { makeNumberFormatter } from './localization/locale';
+import { reportMachineName } from './localization/reportMachineName';
 import { machineStatusKeys } from './localization/machineStatus';
 
 export type SelectReportEntities = (
@@ -393,7 +394,7 @@ export function ReportDialog({
                               );
                             }}
                           >
-                            {row.typeName}
+                            {reportMachineName(row, language)}
                           </button>
                           <span className="report-recipe">
                             {localizedRecipeLabel(row.recipeName, t, amount)}

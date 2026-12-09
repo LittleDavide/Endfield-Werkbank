@@ -12,6 +12,7 @@ import type {
 import { tokens } from '../theme/tokens';
 import type { PlanSession } from './planSession';
 
+import { buildingName } from './localization/buildingName';
 import { localizedCalculatorDiagnostic } from './localization/calculatorDiagnostic';
 import { useLocale } from './localization/LocaleProvider';
 import { makeNumberFormatter } from './localization/locale';
@@ -86,10 +87,13 @@ export function FactoryCalculator({
     a.name.localeCompare(b.name, language),
   );
   const recipes =
-    models[0]?.buildings.flatMap(({ name, recipes }) =>
-      (recipes ?? [])
+    models[0]?.buildings.flatMap((building) =>
+      (building.recipes ?? [])
         .filter(({ outputs }) => outputs.some(({ itemId }) => itemId === item))
-        .map((recipe) => ({ ...recipe, machine: name })),
+        .map((recipe) => ({
+          ...recipe,
+          machine: buildingName(building, language),
+        })),
     ) ?? [];
   const visible = result?.proposal.sites.find(({ id }) => id === selectedSite);
   const model = models.find(({ site }) => site.id === selectedSite);
@@ -736,6 +740,17 @@ function SitePreview({
       );
     }
   }, [model, site]);
+  const entityTypes = new Map(
+    [...(model.infrastructure ?? []), ...site.entities].map(
+      ({ id, typeId }) => [id, typeId],
+    ),
+  );
+  const proposalMachineName = (id: string, fallback: string) => {
+    const typeId = entityTypes.get(id);
+    return typeId === undefined
+      ? fallback
+      : buildingName({ id: typeId, name: fallback }, language);
+  };
   const scale = 7;
   return (
     <>
@@ -810,7 +825,8 @@ function SitePreview({
                 <tr key={route.ids[0]}>
                   <th scope="row">
                     {route.medium === 'pipe' ? t.pipe : t.calcBelt} ·{' '}
-                    {route.item} · {route.machine}
+                    {route.item} ·{' '}
+                    {proposalMachineName(route.machineId, route.machine)}
                   </th>
                   <td>
                     {route.from.x},{route.from.y} → {route.to.x},{route.to.y}
@@ -842,8 +858,9 @@ function SitePreview({
           <ul>
             {site.gas.map((entry) => (
               <li key={`${entry.id}-${entry.item}`}>
-                {entry.machine} {language === 'de' ? 'bei' : 'at'} {entry.x},
-                {entry.y} · {entry.item} · {t.calcMinimumDemand}{' '}
+                {proposalMachineName(entry.id, entry.machine)}{' '}
+                {language === 'de' ? 'bei' : 'at'} {entry.x},{entry.y} ·{' '}
+                {entry.item} · {t.calcMinimumDemand}{' '}
                 {format(entry.minimumPerMinute)} /min · {t.calcPlanned}{' '}
                 {format(entry.plannedPerMinute)} /min · {t.calcMeasured}{' '}
                 {format(entry.actualPerMinute)} /min · {t.calcBufferAfterWarmup}{' '}
