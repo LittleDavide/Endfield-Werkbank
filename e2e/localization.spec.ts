@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('switches the workbench language without leaving the current Wuling site', async ({
@@ -172,4 +173,64 @@ test('translates the selected Wuling controller and its canvas rule in place', a
     await page.evaluate(() => window.__planner!.getState().selectedIds),
   ).toEqual([id]);
   await grid.dispose();
+});
+
+test('reopens the same Wuling simulation report in English with localized rates and identical CSV', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+  await page.getByRole('button', { name: 'Transfers', exact: true }).click();
+  const transfers = page.getByRole('dialog', { name: 'Transfers' });
+  await transfers
+    .getByRole('button', { name: 'Hinzufügen', exact: true })
+    .click();
+  await transfers.getByLabel('Von').selectOption('wuling');
+  await transfers.getByLabel('Nach').selectOption({ label: 'Tal IV' });
+  await transfers
+    .getByRole('combobox', { name: 'Item', exact: true })
+    .selectOption('item_originium_ore');
+  await transfers.getByLabel('Menge pro Minute').fill('12,5');
+  await transfers
+    .getByRole('button', { name: 'Speichern', exact: true })
+    .click();
+  await transfers
+    .getByRole('button', { name: 'Schließen', exact: true })
+    .click();
+
+  await page.getByRole('button', { name: 'Vorspulen', exact: true }).click();
+  const chooser = page.getByRole('dialog', { name: 'Vorspulen' });
+  await chooser.getByLabel('Zeitraum').selectOption('10min');
+  await chooser.getByRole('button', { name: 'Vorspulen', exact: true }).click();
+
+  const german = page.getByRole('dialog', { name: 'Bericht' });
+  const row = page
+    .getByTestId('report-transfers')
+    .getByRole('row')
+    .filter({ hasText: /Wuling/ });
+  await expect(row.getByRole('cell').nth(2)).toContainText('12,5 /min');
+  await expect(row).toContainText('unterversorgt');
+  const download = async (button: string) => {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: button, exact: true }).click();
+    return readFile((await (await pending).path())!, 'utf8');
+  };
+  const csv = await download('Transfers als CSV');
+  await german.getByRole('button', { name: 'Schließen' }).click();
+  await page.setViewportSize({ width: 960, height: 720 });
+  await page.getByTestId('language-select').selectOption('en');
+  await page.getByRole('button', { name: 'Report', exact: true }).click();
+  const english = page.getByRole('dialog', { name: 'Report' });
+  await expect(
+    english.getByRole('heading', { name: 'Area overview' }),
+  ).toBeVisible();
+  await expect(
+    english.getByRole('heading', { name: 'Bottlenecks' }),
+  ).toBeVisible();
+  await expect(row.getByRole('cell').nth(2)).toContainText('12.5 /min');
+  await expect(row).toContainText('insufficient supply');
+  expect(await download('Transfers CSV')).toBe(csv);
+  await english.getByRole('button', { name: 'Close' }).press('Enter');
+  await expect(page.getByTestId('region-select')).toHaveValue('wuling');
+  await expect(page.getByTestId('sim-time')).toHaveText('00:10:00');
 });

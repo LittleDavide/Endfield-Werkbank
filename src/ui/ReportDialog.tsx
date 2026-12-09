@@ -6,12 +6,9 @@ import {
   type SimulationReport,
 } from '../sim/report';
 import { formatSimulationTime } from './formatSimulationTime';
-
-const amount = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
-const signed = new Intl.NumberFormat('de-DE', {
-  maximumFractionDigits: 2,
-  signDisplay: 'exceptZero',
-});
+import { useLocale } from './localization/LocaleProvider';
+import { makeNumberFormatter } from './localization/locale';
+import { machineStatusKeys } from './localization/machineStatus';
 
 export type SelectReportEntities = (
   regionId: string,
@@ -42,12 +39,11 @@ function downloadReport(
 
 function ReportRate({
   value,
-  net = false,
+  format,
 }: {
   value: { perMinute: number; perHour: number };
-  net?: boolean;
+  format: Intl.NumberFormat;
 }) {
-  const format = net ? signed : amount;
   return (
     <td className="report-rate">
       {format.format(value.perMinute)} /min
@@ -55,6 +51,32 @@ function ReportRate({
       {format.format(value.perHour)} /h
     </td>
   );
+}
+
+function localizedRecipeLabel(
+  label: string,
+  t: ReturnType<typeof useLocale>['t'],
+  format: Intl.NumberFormat,
+) {
+  if (label === statusLabels['no-recipe']) return t.noRecipe;
+  // The report also backs CSV export. Translate its display-only unit markers
+  // here, without altering the exported label or the source-data item names.
+  return label
+    .split(' → ')
+    .map((side) => {
+      if (side === 'Ohne Eingabe') return t.noRecipeInput;
+      if (side === 'Ohne Ausgabe') return t.noRecipeOutput;
+      return side
+        .split(' + ')
+        .map((entry) =>
+          entry.replace(/^(\d+(?:\.\d+)?)( Einh\. |× )/, (_, value, unit) => {
+            const count = format.format(Number(value));
+            return unit === '× ' ? `${count}× ` : `${count} ${t.shortUnits} `;
+          }),
+        )
+        .join(' + ');
+    })
+    .join(' → ');
 }
 
 export function ReportDialog({
@@ -66,6 +88,12 @@ export function ReportDialog({
   report: SimulationReport | null;
   selectEntities: SelectReportEntities;
 }) {
+  const { language, t } = useLocale();
+  const amount = makeNumberFormatter(language, { maximumFractionDigits: 2 });
+  const signed = makeNumberFormatter(language, {
+    maximumFractionDigits: 2,
+    signDisplay: 'exceptZero',
+  });
   return (
     <dialog
       ref={dialog}
@@ -73,29 +101,28 @@ export function ReportDialog({
       aria-labelledby="report-title"
     >
       <div className="report-heading">
-        <h2 id="report-title">Bericht</h2>
+        <h2 id="report-title">{t.report}</h2>
         <form method="dialog">
-          <button className="panel-button">Schließen</button>
+          <button className="panel-button">{t.close}</button>
         </form>
       </div>
       {report && (
         <>
           <p className="report-window">
-            Messfenster für den eingeschwungenen Zustand: zweite Hälfte des
-            Vorspulens ({formatSimulationTime(report.measuredFromMs)}–
-            {formatSimulationTime(report.measuredToMs)}).
+            {t.measurementWindow} ({formatSimulationTime(report.measuredFromMs)}
+            –{formatSimulationTime(report.measuredToMs)}).
           </p>
           <section aria-labelledby="report-area">
-            <h3 id="report-area">Gesamtübersicht</h3>
+            <h3 id="report-area">{t.areaOverview}</h3>
             <div className="report-table-scroll" tabIndex={0}>
               <table className="report-table">
                 <thead>
                   <tr>
-                    <th>Region</th>
-                    <th>Baufläche</th>
-                    <th>Belegte / bebaubare Kernfelder</th>
-                    <th>Gebäude</th>
-                    <th>Unversorgt</th>
+                    <th>{t.region}</th>
+                    <th>{t.site}</th>
+                    <th>{t.coreCells}</th>
+                    <th>{t.buildings}</th>
+                    <th>{t.unpoweredBuildings}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -104,14 +131,14 @@ export function ReportDialog({
                     ...report.regions.map((region) => ({
                       ...region,
                       siteId: '',
-                      siteName: 'Region gesamt',
+                      siteName: t.regionTotal,
                     })),
                     {
                       ...report.area,
                       regionId: '',
-                      regionName: 'Alle Regionen',
+                      regionName: t.allRegions,
                       siteId: '',
-                      siteName: 'Gesamt',
+                      siteName: t.total,
                     },
                   ].map((area) => (
                     <tr key={JSON.stringify([area.regionId, area.siteId])}>
@@ -131,17 +158,17 @@ export function ReportDialog({
           </section>
           <section aria-labelledby="report-depot">
             <div className="report-heading">
-              <h3 id="report-depot">Depot-Bilanz je Region</h3>
+              <h3 id="report-depot">{t.regionalDepot}</h3>
               <button
                 type="button"
                 className="panel-button"
                 onClick={() => downloadReport(report, 'depot')}
               >
-                Depot als CSV
+                {t.depotCsv}
               </button>
             </div>
             {report.depot.length === 0 ? (
-              <p>Kein Bestand oder Umschlag im Messfenster.</p>
+              <p>{t.emptyDepotWindow}</p>
             ) : (
               <div
                 className="report-table-scroll"
@@ -152,16 +179,16 @@ export function ReportDialog({
                 <table className="report-table" data-testid="regional-depot">
                   <thead>
                     <tr>
-                      <th>Region</th>
-                      <th>Item</th>
-                      <th>Zufluss</th>
-                      <th>Entnahme</th>
-                      <th>Einlagerung</th>
-                      <th>Transfer ein</th>
-                      <th>Transfer aus</th>
-                      <th>Netto</th>
-                      <th>Bestand am Ende</th>
-                      <th>Warnungen</th>
+                      <th>{t.region}</th>
+                      <th>{t.item}</th>
+                      <th>{t.inflow}</th>
+                      <th>{t.reportWithdrawals}</th>
+                      <th>{t.reportDeposits}</th>
+                      <th>{t.transferIn}</th>
+                      <th>{t.transferOut}</th>
+                      <th>{t.net}</th>
+                      <th>{t.closingStock}</th>
+                      <th>{t.warnings}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -170,22 +197,23 @@ export function ReportDialog({
                         <td>{row.regionName}</td>
                         <th scope="row">
                           {row.name}
-                          {row.fluid && ' (Einh.)'}
+                          {row.fluid && ` (${t.shortUnits})`}
                         </th>
-                        <ReportRate value={row.inflow} />
-                        <ReportRate value={row.withdrawn} />
-                        <ReportRate value={row.stored} />
-                        <ReportRate value={row.transferIn} />
-                        <ReportRate value={row.transferOut} />
-                        <ReportRate value={row.net} net />
+                        <ReportRate value={row.inflow} format={amount} />
+                        <ReportRate value={row.withdrawn} format={amount} />
+                        <ReportRate value={row.stored} format={amount} />
+                        <ReportRate value={row.transferIn} format={amount} />
+                        <ReportRate value={row.transferOut} format={amount} />
+                        <ReportRate value={row.net} format={signed} />
                         <td>{amount.format(row.endStock)}</td>
                         <td className="report-warning">
                           {row.emptyInHours !== null && (
                             <span>
-                              läuft leer in ~{amount.format(row.emptyInHours)} h
+                              {t.stockRunsOut} ~
+                              {amount.format(row.emptyInHours)} h
                             </span>
                           )}
-                          {row.capReached && <span>Grenze erreicht</span>}
+                          {row.capReached && <span>{t.capacityReached}</span>}
                         </td>
                       </tr>
                     ))}
@@ -199,13 +227,13 @@ export function ReportDialog({
             data-testid="report-transfers"
           >
             <div className="report-heading">
-              <h3 id="report-transfers">Transfers</h3>
+              <h3 id="report-transfers">{t.transfers}</h3>
               <button
                 type="button"
                 className="panel-button"
                 onClick={() => downloadReport(report, 'transfers')}
               >
-                Transfers als CSV
+                {t.transfersCsv}
               </button>
             </div>
             {report.transfers.length ? (
@@ -213,12 +241,12 @@ export function ReportDialog({
                 <table className="report-table">
                   <thead>
                     <tr>
-                      <th>Von</th>
-                      <th>Nach</th>
-                      <th>Item</th>
-                      <th>Geplant</th>
-                      <th>Tatsächlich</th>
-                      <th>Warnungen im Messfenster</th>
+                      <th>{t.from}</th>
+                      <th>{t.to}</th>
+                      <th>{t.item}</th>
+                      <th>{t.plannedRate}</th>
+                      <th>{t.actualRate}</th>
+                      <th>{t.windowWarnings}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -227,17 +255,17 @@ export function ReportDialog({
                         <td>{row.from}</td>
                         <td>{row.to}</td>
                         <th scope="row">{row.item}</th>
-                        <ReportRate value={row.planned} />
-                        <ReportRate value={row.actual} />
+                        <ReportRate value={row.planned} format={amount} />
+                        <ReportRate value={row.actual} format={amount} />
                         <td className="report-warning">
                           {row.starved > 0 && (
                             <span>
-                              unterversorgt ({amount.format(row.starved)})
+                              {t.transferStarved} ({amount.format(row.starved)})
                             </span>
                           )}
                           {row.blocked > 0 && (
                             <span>
-                              Ziel voll ({amount.format(row.blocked)})
+                              {t.destinationFull} ({amount.format(row.blocked)})
                             </span>
                           )}
                         </td>
@@ -247,24 +275,24 @@ export function ReportDialog({
                 </table>
               </div>
             ) : (
-              <p>Keine Transfers eingerichtet.</p>
+              <p>{t.emptyTransfers}</p>
             )}
           </section>
           <section aria-labelledby="report-depot-sites">
-            <h3 id="report-depot-sites">Depot-Flüsse je Baufläche</h3>
+            <h3 id="report-depot-sites">{t.depotBySite}</h3>
             {report.depot.every(({ sites }) => sites.length === 0) ? (
-              <p>Keine Entnahme oder Einlagerung im Messfenster.</p>
+              <p>{t.noDepotFlow}</p>
             ) : (
               <div className="report-table-scroll" tabIndex={0}>
                 <table className="report-table">
                   <thead>
                     <tr>
-                      <th>Item</th>
-                      <th>Region</th>
-                      <th>Baufläche</th>
-                      <th>Entnahme</th>
-                      <th>Einlagerung</th>
-                      <th>Netto</th>
+                      <th>{t.item}</th>
+                      <th>{t.region}</th>
+                      <th>{t.site}</th>
+                      <th>{t.reportWithdrawals}</th>
+                      <th>{t.reportDeposits}</th>
+                      <th>{t.net}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -295,17 +323,17 @@ export function ReportDialog({
           </section>
           <section aria-labelledby="report-machines">
             <div className="report-heading">
-              <h3 id="report-machines">Maschinen</h3>
+              <h3 id="report-machines">{t.machines}</h3>
               <button
                 type="button"
                 className="panel-button"
                 onClick={() => downloadReport(report, 'machines')}
               >
-                Maschinen als CSV
+                {t.machinesCsv}
               </button>
             </div>
             {report.machines.length === 0 ? (
-              <p>Keine Produktionsmaschinen im Plan.</p>
+              <p>{t.noProductionMachines}</p>
             ) : (
               <div
                 className="report-table-scroll"
@@ -316,13 +344,13 @@ export function ReportDialog({
                 <table className="report-table">
                   <thead>
                     <tr>
-                      <th>Region</th>
-                      <th>Baufläche</th>
-                      <th>Typ und Rezept</th>
-                      <th>Anzahl</th>
-                      <th>Zyklen/min je Maschine (Ist / Max.)</th>
-                      <th>Auslastung</th>
-                      <th>Zustandsverteilung</th>
+                      <th>{t.region}</th>
+                      <th>{t.site}</th>
+                      <th>{t.machineTypeRecipe}</th>
+                      <th>{t.machineCount}</th>
+                      <th>{t.cyclesActualMaximum}</th>
+                      <th>{t.utilization}</th>
+                      <th>{t.statusDistribution}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -357,10 +385,10 @@ export function ReportDialog({
                             {row.typeName}
                           </button>
                           <span className="report-recipe">
-                            {row.recipeName}
+                            {localizedRecipeLabel(row.recipeName, t, amount)}
                           </span>
                         </th>
-                        <td>{row.count}</td>
+                        <td>{amount.format(row.count)}</td>
                         <td>
                           {amount.format(row.cyclesPerMinute)} /{' '}
                           {row.theoreticalPerMinute === null
@@ -376,7 +404,7 @@ export function ReportDialog({
                           <ul className="report-states">
                             {reportStatuses.map((status) => (
                               <li key={status}>
-                                {statusLabels[status]}{' '}
+                                {t[machineStatusKeys[status]]}{' '}
                                 {amount.format(row.states[status])} %
                               </li>
                             ))}
@@ -390,21 +418,21 @@ export function ReportDialog({
             )}
           </section>
           <section aria-labelledby="report-bottlenecks">
-            <h3 id="report-bottlenecks">Engpässe</h3>
+            <h3 id="report-bottlenecks">{t.bottlenecks}</h3>
             <div className="report-bottlenecks">
               {(['no-input', 'output-blocked'] as const).map((status) => (
                 <div key={status}>
-                  <h4>{statusLabels[status]}</h4>
+                  <h4>{t[machineStatusKeys[status]]}</h4>
                   {report.bottlenecks[status].length === 0 ? (
-                    <p>Keine</p>
+                    <p>{t.none}</p>
                   ) : (
                     <table className="report-table">
                       <thead>
                         <tr>
-                          <th>Region</th>
-                          <th>Baufläche</th>
-                          <th>Maschine</th>
-                          <th>Dauer</th>
+                          <th>{t.region}</th>
+                          <th>{t.site}</th>
+                          <th>{t.machine}</th>
+                          <th>{t.duration}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -447,9 +475,7 @@ export function ReportDialog({
           </section>
           {report.fluids.length > 0 && (
             <section aria-labelledby="report-fluids">
-              <h3 id="report-fluids">
-                Flüssigkeiten und Gase in der Produktion
-              </h3>
+              <h3 id="report-fluids">{t.productionFluids}</h3>
               <ul className="report-belts">
                 {report.fluids.map(
                   ({
@@ -461,9 +487,10 @@ export function ReportDialog({
                     usedPerMinute,
                   }) => (
                     <li key={JSON.stringify([regionId, itemId])}>
-                      {regionName} · {name} · erzeugt{' '}
-                      {amount.format(madePerMinute)} Einh./min · verbraucht{' '}
-                      {amount.format(usedPerMinute)} Einh./min
+                      {regionName} · {name} · {t.produced}{' '}
+                      {amount.format(madePerMinute)} {t.shortUnits}/min ·{' '}
+                      {t.consumed} {amount.format(usedPerMinute)} {t.shortUnits}
+                      /min
                     </li>
                   ),
                 )}
@@ -471,9 +498,9 @@ export function ReportDialog({
             </section>
           )}
           <section aria-labelledby="report-belts">
-            <h3 id="report-belts">Bänder und Rohre</h3>
+            <h3 id="report-belts">{t.beltsAndPipes}</h3>
             {report.belts.length === 0 && report.pipes.length === 0 ? (
-              <p>Keine Strecken unter Volllast.</p>
+              <p>{t.noSaturatedRoutes}</p>
             ) : (
               <ul className="report-belts">
                 {[
@@ -493,12 +520,13 @@ export function ReportDialog({
                     index,
                   ) => (
                     <li key={index}>
-                      <strong>Volllast</strong> · {pipe ? 'Rohr · ' : ''}
+                      <strong>{t.fullCapacity}</strong> ·{' '}
+                      {pipe ? `${t.pipe} · ` : ''}
                       {regionName} · {siteName} · X {start.x}, Y {start.y} → X{' '}
-                      {end.x}, Y {end.y} · {cells}{' '}
-                      {cells === 1 ? 'Feld' : 'Felder'} ·{' '}
+                      {end.x}, Y {end.y} · {amount.format(cells)}{' '}
+                      {cells === 1 ? t.tile : t.tiles} ·{' '}
                       {amount.format(itemsPerMinute)}{' '}
-                      {pipe ? 'Einh./min' : '/min'}
+                      {pipe ? `${t.shortUnits}/min` : '/min'}
                     </li>
                   ),
                 )}

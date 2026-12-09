@@ -108,6 +108,20 @@ test('bottles depot water in Wuling without a pump and keeps the same flow after
     expect(snapshot.machines.bottler?.completedCycles).toBeGreaterThan(0);
     expect(snapshot.depot[filled]).toBeGreaterThan(0);
     await report.getByRole('button', { name: 'Schließen' }).click();
+    const language = page.getByTestId('language-select');
+    await language.selectOption('en');
+    await page.getByRole('button', { name: 'Report', exact: true }).click();
+    const english = page.getByRole('dialog', { name: 'Report' });
+    await expect(
+      english.getByText(/units Clean Water.*Ferrium Bottle/),
+    ).toBeVisible();
+    await expect(
+      english.getByText(
+        'Wuling · Clean Water · produced 0 units/min · consumed 30 units/min',
+      ),
+    ).toBeVisible();
+    await english.getByRole('button', { name: 'Close' }).click();
+    await language.selectOption('de');
     return {
       cycles: snapshot.machines.bottler!.completedCycles,
       stored: snapshot.depot[filled],

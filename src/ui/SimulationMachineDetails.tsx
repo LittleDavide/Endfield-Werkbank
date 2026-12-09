@@ -3,15 +3,7 @@ import type { PlannerFixture } from '../data/schema';
 import type { SimulationRunner } from '../sim/runner';
 import { useLocale } from './localization/LocaleProvider';
 import { makeNumberFormatter } from './localization/locale';
-
-const statusKeys = {
-  running: 'machineRunning',
-  'no-input': 'machineNoInput',
-  'no-fluid': 'machineNoFluid',
-  'output-blocked': 'machineBlocked',
-  'no-recipe': 'noRecipe',
-  unpowered: 'unpowered',
-} as const;
+import { machineStatusKeys } from './localization/machineStatus';
 
 export function SimulationMachineDetails({
   runner,
@@ -52,7 +44,7 @@ export function SimulationMachineDetails({
     <section className="machine-simulation" aria-label={t.simulation}>
       <dl className="inspector-values">
         <dt>{t.machineStatus}</dt>
-        <dd>{t[statusKeys[machine.status]]}</dd>
+        <dd>{t[machineStatusKeys[machine.status]]}</dd>
         <dt>{t.cycleProgress}</dt>
         <dd>
           <progress aria-label={t.cycleProgress} max={1} value={progress} />{' '}
