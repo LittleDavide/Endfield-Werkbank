@@ -1,3 +1,4 @@
+import { siteName as displaySiteName } from './localization/siteName';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { exportPlan } from '../data/plan';
 import type { StoredPlan } from '../data/planStore';
@@ -361,7 +362,7 @@ export function FactoryCalculator({
                 <option value="">{t.calcAllSites}</option>
                 {models.map(({ site }) => (
                   <option value={site.id} key={site.id}>
-                    {site.name}
+                    {displaySiteName(site.id, site.name, language)}
                   </option>
                 ))}
               </select>
@@ -461,7 +462,7 @@ export function FactoryCalculator({
                     setResult(undefined);
                   }}
                 />
-                {site.name}
+                {displaySiteName(site.id, site.name, language)}
               </label>
             ))}
           </fieldset>
@@ -608,7 +609,7 @@ export function FactoryCalculator({
                 >
                   {result.proposal.sites.map((site) => (
                     <option value={site.id} key={site.id}>
-                      {site.name} ·{' '}
+                      {displaySiteName(site.id, site.name, language)} ·{' '}
                       {site.locked
                         ? t.calcLocked
                         : site.addedMachines
@@ -744,8 +745,8 @@ function SitePreview({
         role="img"
         aria-label={
           language === 'de'
-            ? `Layoutvorschlag für ${site.name}`
-            : `Proposed layout for ${site.name}`
+            ? `Layoutvorschlag für ${displaySiteName(site.id, site.name, language)}`
+            : `Proposed layout for ${displaySiteName(site.id, site.name, language)}`
         }
         width={model.site.width * scale}
         height={model.site.height * scale}

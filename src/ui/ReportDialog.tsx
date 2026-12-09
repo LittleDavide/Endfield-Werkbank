@@ -1,3 +1,4 @@
+import { siteName as displaySiteName } from './localization/siteName';
 import type { Ref } from 'react';
 import {
   reportCsv,
@@ -143,7 +144,9 @@ export function ReportDialog({
                   ].map((area) => (
                     <tr key={JSON.stringify([area.regionId, area.siteId])}>
                       <td>{area.regionName}</td>
-                      <th scope="row">{area.siteName}</th>
+                      <th scope="row">
+                        {displaySiteName(area.siteId, area.siteName, language)}
+                      </th>
                       <td>
                         {amount.format(area.usedCoreCells)} /{' '}
                         {amount.format(area.totalCoreCells)}
@@ -307,7 +310,13 @@ export function ReportDialog({
                         >
                           <th scope="row">{name}</th>
                           <td>{site.regionName}</td>
-                          <td>{site.siteName}</td>
+                          <td>
+                            {displaySiteName(
+                              site.siteId,
+                              site.siteName,
+                              language,
+                            )}
+                          </td>
                           <td>
                             {amount.format(site.withdrawn.perMinute)} /min
                           </td>
@@ -367,7 +376,9 @@ export function ReportDialog({
                         }
                       >
                         <td>{row.regionName}</td>
-                        <td>{row.siteName}</td>
+                        <td>
+                          {displaySiteName(row.siteId, row.siteName, language)}
+                        </td>
                         <th scope="row">
                           <button
                             type="button"
@@ -450,7 +461,9 @@ export function ReportDialog({
                           }) => (
                             <tr key={JSON.stringify([regionId, siteId, id])}>
                               <td>{regionName}</td>
-                              <td>{siteName}</td>
+                              <td>
+                                {displaySiteName(siteId, siteName, language)}
+                              </td>
                               <th scope="row">
                                 <button
                                   type="button"
@@ -510,6 +523,7 @@ export function ReportDialog({
                   (
                     {
                       regionName,
+                      siteId,
                       siteName,
                       start,
                       end,
@@ -522,9 +536,10 @@ export function ReportDialog({
                     <li key={index}>
                       <strong>{t.fullCapacity}</strong> ·{' '}
                       {pipe ? `${t.pipe} · ` : ''}
-                      {regionName} · {siteName} · X {start.x}, Y {start.y} → X{' '}
-                      {end.x}, Y {end.y} · {amount.format(cells)}{' '}
-                      {cells === 1 ? t.tile : t.tiles} ·{' '}
+                      {regionName} ·{' '}
+                      {displaySiteName(siteId, siteName, language)} · X{' '}
+                      {start.x}, Y {start.y} → X {end.x}, Y {end.y} ·{' '}
+                      {amount.format(cells)} {cells === 1 ? t.tile : t.tiles} ·{' '}
                       {amount.format(itemsPerMinute)}{' '}
                       {pipe ? `${t.shortUnits}/min` : '/min'}
                     </li>

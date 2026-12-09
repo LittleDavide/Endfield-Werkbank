@@ -17,7 +17,11 @@ test('switches the workbench language without leaving the current Wuling site', 
       options.map((option) => (option as HTMLOptionElement).value),
     );
   expect(siteIds.length).toBeGreaterThan(1);
-  await site.selectOption(siteIds[1]!);
+  const selectedSite = 'wuling_tianwangping_aid';
+  await site.selectOption(selectedSite);
+  await expect(site.locator('option:checked')).toHaveText(
+    'Tianwangping Aid Site',
+  );
 
   await language.selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -25,7 +29,10 @@ test('switches the workbench language without leaving the current Wuling site', 
     page.getByRole('main', { name: 'Planning canvas' }),
   ).toBeVisible();
   await expect(region).toHaveValue('wuling');
-  await expect(site).toHaveValue(siteIds[1]!);
+  await expect(site).toHaveValue(selectedSite);
+  await expect(site.locator('option:checked')).toHaveText(
+    'Sky King Flats Construction Site',
+  );
   await expect
     .poll(() =>
       site
@@ -41,7 +48,7 @@ test('switches the workbench language without leaving the current Wuling site', 
     page.getByRole('dialog', { name: 'Module overview' }),
   ).toBeVisible();
   await page.getByRole('button', { name: /Open planner/ }).click();
-  await expect(site).toHaveValue(siteIds[1]!);
+  await expect(site).toHaveValue(selectedSite);
 
   await page.reload();
   await expect(language).toHaveValue('en');
@@ -210,6 +217,9 @@ test('reopens the same Wuling simulation report in English with localized rates 
   await chooser.getByRole('button', { name: 'Vorspulen', exact: true }).click();
 
   const german = page.getByRole('dialog', { name: 'Bericht' });
+  await expect(
+    german.getByRole('rowheader', { name: 'Alter Damm', exact: true }),
+  ).toBeVisible();
   const row = page
     .getByTestId('report-transfers')
     .getByRole('row')
@@ -227,6 +237,12 @@ test('reopens the same Wuling simulation report in English with localized rates 
   await page.getByTestId('language-select').selectOption('en');
   await page.getByRole('button', { name: 'Report', exact: true }).click();
   const english = page.getByRole('dialog', { name: 'Report' });
+  await expect(
+    english.getByRole('rowheader', {
+      name: 'Old Dam Construction Site',
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     english.getByRole('heading', { name: 'Area overview' }),
   ).toBeVisible();

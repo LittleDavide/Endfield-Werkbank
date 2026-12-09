@@ -1,3 +1,4 @@
+import { siteName as displaySiteName } from './localization/siteName';
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import { fromPackSites } from '../data/fromPack';
@@ -201,7 +202,7 @@ export function App({ planStore }: { planStore: PlanStore }) {
               >
                 {siteOptions.map(({ id, name }) => (
                   <option key={id} value={id}>
-                    {name}
+                    {displaySiteName(id, name, language)}
                   </option>
                 ))}
               </select>
