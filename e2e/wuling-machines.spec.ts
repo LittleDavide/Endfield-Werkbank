@@ -39,8 +39,9 @@ test('loads every Wuling overhead image in the palette', async ({ page }) => {
       (entry) => entry.category === category,
     )) {
       const tool = page.getByTestId('tool-' + building.id);
+      const mode = modes.find(([id]) => id === building.id);
       await expect(tool).toHaveAccessibleName(
-        germanNames[building.id] ?? building.name,
+        mode?.[1] ?? germanNames[building.id] ?? building.name,
       );
       const art = tool.locator('img');
       const existing = sharedOverhead[building.icon.name];

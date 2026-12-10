@@ -881,6 +881,6 @@ test('switches product art in Wuling recipe details and keeps unillustrated prod
   await expect(
     dialog
       .getByRole('listitem')
-      .filter({ hasText: '1 × Proto Chubby Lung Shell' }),
+      .filter({ hasText: '1 × Proto-Geschoss Chubby Lung' }),
   ).toBeVisible();
 });
