@@ -298,6 +298,9 @@ test('shows the same Ferrium proposal in English and German and exports identica
   await expect(
     en.getByRole('rowheader', { name: /Refining Unit/ }).first(),
   ).toBeVisible();
+  await expect(en.getByTestId('proposal-machine-counts')).toHaveText(
+    'Refining Unit × 1',
+  );
   const exported = await download('Proposal JSON');
   await en.getByRole('button', { name: 'Close' }).click();
   await page.setViewportSize({ width: 960, height: 720 });
@@ -309,6 +312,9 @@ test('shows the same Ferrium proposal in English and German and exports identica
   ).toContainText('29,5 /min');
   await expect(result.getByRole('cell').first()).toContainText(
     'Erreicht30 /min',
+  );
+  await expect(de.getByTestId('proposal-machine-counts')).toHaveText(
+    'Raffinerie × 1',
   );
   expect(await download('Vorschlag als JSON')).toBe(exported);
   await de.getByRole('button', { name: 'Als Planvariante übernehmen' }).click();

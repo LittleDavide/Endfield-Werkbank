@@ -5,7 +5,12 @@ import { exportPlan } from '../data/plan';
 import type { StoredPlan } from '../data/planStore';
 import type { PlannerFixture } from '../data/schema';
 import { rotateFootprint } from '../domain/geometry';
-import type { FactoryGoal, FactoryProposal, GoalKind } from '../sim/calculator';
+import type {
+  FactoryGoal,
+  FactoryMachineCount,
+  FactoryProposal,
+  GoalKind,
+} from '../sim/calculator';
 import type {
   CalculatorInput,
   CalculatorOutput,
@@ -79,6 +84,7 @@ export function FactoryCalculator({
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const [result, setResult] = useState<{
     proposal: FactoryProposal;
+    machinesBySite: Record<string, FactoryMachineCount[]>;
     source: StoredPlan;
   }>();
   const [adopted, setAdopted] = useState(false);
@@ -213,7 +219,12 @@ export function FactoryCalculator({
         setError(
           localizedCalculatorDiagnostic(data.message, language, t.calcFailed),
         );
-      else setResult({ proposal: data.proposal, source });
+      else
+        setResult({
+          proposal: data.proposal,
+          machinesBySite: data.machinesBySite,
+          source,
+        });
     };
     const input: CalculatorInput = {
       plan: source.plan,
@@ -629,7 +640,13 @@ export function FactoryCalculator({
                   ))}
                 </select>
               </label>
-              {visible && model && <SitePreview site={visible} model={model} />}
+              {visible && model && (
+                <SitePreview
+                  site={visible}
+                  model={model}
+                  machineCounts={result.machinesBySite[visible.id]}
+                />
+              )}
               {result.proposal.optimizations
                 .filter(({ siteId }) => siteId === selectedSite)
                 .map((entry) => (
@@ -685,9 +702,11 @@ export function FactoryCalculator({
 function SitePreview({
   site,
   model,
+  machineCounts,
 }: {
   site: FactoryProposal['sites'][number];
   model: PlannerFixture;
+  machineCounts?: FactoryMachineCount[];
 }) {
   const { language, t, format } = useCalculatorLocale();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -787,9 +806,18 @@ function SitePreview({
         </p>
       )}
       {site.machines.length > 0 && (
-        <p>
-          {site.machines
-            .map((machine) => `${machine.name} × ${format(machine.count)}`)
+        <p data-testid="proposal-machine-counts">
+          {(machineCounts ?? site.machines)
+            .map((machine) => {
+              const name =
+                'typeId' in machine && typeof machine.typeId === 'string'
+                  ? buildingName(
+                      { id: machine.typeId, name: machine.name },
+                      language,
+                    )
+                  : machine.name;
+              return `${name} × ${format(machine.count)}`;
+            })
             .join(' · ')}
         </p>
       )}
