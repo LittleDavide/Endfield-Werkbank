@@ -110,6 +110,7 @@ export function connectFactoryRoute(
   medium: TransportMedium,
   keepFree: readonly Cell[] = [],
   budget = { remaining: 35_000 },
+  keepEntities?: ReadonlySet<string>,
 ) {
   const { types, occupied, issues } = siteLayout(model, entities);
   if (issues.has(source.entity.id) || issues.has(sink.entity.id))
@@ -167,6 +168,7 @@ export function connectFactoryRoute(
       const type = existing && types.get(existing.typeId);
       if (
         existing &&
+        !keepEntities?.has(existing.id) &&
         type?.transport === 'belt' &&
         type.removable &&
         !issues.has(existing.id)

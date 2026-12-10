@@ -19,6 +19,7 @@ import {
   type SimState,
   type SiteSimulation,
 } from './simulation';
+import { coversEnvironment } from './topology';
 
 export type GoalKind =
   | 'production'
@@ -358,6 +359,7 @@ export function calculateFactory(
   let sustainable = hasStartupStock
     ? simulate(drafts, false, undefined, undefined, true)
     : study;
+  const sourceWithoutStartup = sustainable;
   const hasReserves = (layouts: ReadonlyMap<string, Draft>) =>
     [...layouts.values(), ...fixedLayouts].some(({ entities }) =>
       entities.some(({ config }) => config?.reserve),
@@ -403,6 +405,37 @@ export function calculateFactory(
               : [];
           }),
     ),
+  );
+  const keepsExistingLayout = models.some(({ buildings }) =>
+    buildings.some(({ recipes }) =>
+      recipes?.some(
+        (recipe) =>
+          recipe.environmentItemId &&
+          goals.some(
+            (goal) =>
+              (!goal.recipeId || goal.recipeId === recipe.id) &&
+              recipe.outputs.some(({ itemId }) => itemId === goal.itemId),
+          ),
+      ),
+    ),
+  );
+  // A field must be supplied by the source layout during the stock-free measurement window.
+  const suppliedFields = new Map(
+    sourceWithoutStartup.end.sites.map((site) => {
+      const start = sourceWithoutStartup.middle.sites.find(
+        ({ id }) => id === site.id,
+      )!;
+      return [
+        site.id,
+        site.topology.nodes.flatMap(({ environmentSupply, id }) =>
+          environmentSupply &&
+          (site.machines[id]?.completedCycles ?? 0) >
+            (start.machines[id]?.completedCycles ?? 0)
+            ? [environmentSupply]
+            : [],
+        ),
+      ] as const;
+    }),
   );
   function addLine(
     state: Book,
@@ -455,18 +488,25 @@ export function calculateFactory(
         )
       );
     }
-    if (options.some(({ recipe }) => recipe.environmentItemId))
-      initialReasons.push(
-        'Mindestens ein Rezept benötigt eine passende Gasumgebung; der Fabrikrechner baut diese noch nicht automatisch.',
-      );
     for (const { building, model, recipe, rates } of options
-      .filter(({ recipe }) => !recipe.environmentItemId)
       .toSorted(
         (a, b) =>
           rank(a) - rank(b) || a.recipe.id.localeCompare(b.recipe.id, 'en'),
       )
       .slice(0, 16)) {
       if (work-- <= 0) break;
+      const environmentItemId = recipe.environmentItemId;
+      const fields = environmentItemId
+        ? suppliedFields
+            .get(model.site.id)
+            ?.filter(({ itemId }) => itemId === environmentItemId)
+        : undefined;
+      if (environmentItemId && !fields?.length) {
+        initialReasons.push(
+          'Auf der Baufläche fehlt eine passende, dauerhaft versorgte Gasumgebung im Ausgangsplan.',
+        );
+        continue;
+      }
       let next = { sites: new Map(state.sites), rates: new Map(state.rates) };
       const reasons: string[] = [];
       let fraction = 1;
@@ -525,7 +565,10 @@ export function calculateFactory(
           Math.max(0, (next.rates.get(input) ?? 0) - protectedRate);
         for (
           let i = 0;
-          i < 3 && available() + epsilon < required && work > 0;
+          !environmentItemId &&
+          i < 3 &&
+          available() + epsilon < required &&
+          work > 0;
           i++
         ) {
           const previous = available();
@@ -647,8 +690,28 @@ export function calculateFactory(
         building,
         recipe.id,
         needs,
+        keepsExistingLayout || environmentItemId
+          ? {
+              keepExisting: true,
+              acceptsFootprint: environmentItemId
+                ? (area) =>
+                    fields!.some((field) =>
+                      coversEnvironment(field, {
+                        itemId: environmentItemId,
+                        area,
+                      }),
+                    )
+                : undefined,
+            }
+          : undefined,
       );
       if (!target) {
+        if (environmentItemId) {
+          initialReasons.push(
+            'In der passenden Gasumgebung wurde kein gültiger Anlagenplatz mit freien Anschlüssen gefunden.',
+          );
+          continue;
+        }
         initialReasons.push(
           `${model.site.name}: kein gültiger Platz mit Strom und freien ${needs.some(({ medium }) => medium === 'pipe') ? 'Rohr-' : 'Band-'} und Depotanschlüssen für ${building.name} gefunden.`,
         );
@@ -720,7 +783,8 @@ export function calculateFactory(
     inputs: { item: string; before: number; after: number }[];
   }[] = [];
   for (const site of reference.end.sites) {
-    if (!drafts.has(site.id) || locked.has(site.id)) continue;
+    if (keepsExistingLayout || !drafts.has(site.id) || locked.has(site.id))
+      continue;
     const candidates = site.topology.nodes.filter(
       ({ recipe, inputs }) =>
         recipe &&

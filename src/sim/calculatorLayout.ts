@@ -2,7 +2,12 @@ import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { unknownBuilding } from '../data/unknownBuilding';
 import { portContact } from '../domain/belts';
 import { groupFormationRows } from '../domain/formations';
-import { rotateFootprint, type Cell, type Rotation } from '../domain/geometry';
+import {
+  rotateFootprint,
+  type Cell,
+  type CellRectangle,
+  type Rotation,
+} from '../domain/geometry';
 import {
   classifyPlacement,
   createSiteInfrastructure,
@@ -74,6 +79,10 @@ export function buildProductionModule(
   type: BuildingDefinition,
   recipeId: string,
   needs: readonly RouteNeed[],
+  placement?: {
+    keepExisting: boolean;
+    acceptsFootprint?: (area: CellRectangle) => boolean;
+  },
 ) {
   const definitions = new Map(
     model.buildings.map((building) => [building.id, building]),
@@ -109,6 +118,7 @@ export function buildProductionModule(
     { source: Endpoint; sink: Endpoint }
   >();
   const originalIds = new Set(usedIds);
+  const protectedIds = placement?.keepExisting ? originalIds : undefined;
   function make(
     building: BuildingDefinition,
     cell: Cell,
@@ -245,6 +255,7 @@ export function buildProductionModule(
       need.medium,
       keepFree,
       budget,
+      protectedIds,
     );
     if (!route) return undefined;
     const { limitInput, ...planned } = need;
@@ -383,6 +394,7 @@ export function buildProductionModule(
         'belt',
         keepFree,
         inletBudget,
+        protectedIds,
       );
       if (!route || route.crossings.length || route.cells >= bestLength)
         continue;
@@ -445,9 +457,10 @@ export function buildProductionModule(
     function tryConnection(current: Draft, other: Endpoint) {
       const out = need.kind === 'in' ? other : endpoint;
       const target = need.kind === 'in' ? endpoint : other;
+      const configured = out.entity.config?.portItems?.[portKey(out.port)];
       if (
-        out.entity.config?.portItems?.[portKey(out.port)] &&
-        out.entity.config.portItems[portKey(out.port)] !== need.itemId
+        (configured && configured !== need.itemId) ||
+        (protectedIds?.has(out.entity.id) && configured !== need.itemId)
       )
         return undefined;
       const connected = trace(
@@ -458,7 +471,12 @@ export function buildProductionModule(
         endpoint.entity.id,
         keepFree,
       );
-      return connected && configure(connected, out, need.itemId);
+      return (
+        connected &&
+        (configured === need.itemId
+          ? connected
+          : configure(connected, out, need.itemId))
+      );
     }
     if (!need.reserve) {
       const layout = inspect(draft);
@@ -574,7 +592,15 @@ export function buildProductionModule(
     for (const rotation of rotations) {
       if (attempts >= stopAtAttempt || totalBudget.remaining <= 0)
         return best?.draft;
-      if (!placeable(type, cell, rotation, baseline)) continue;
+      if (
+        !placeable(type, cell, rotation, baseline) ||
+        (placement?.acceptsFootprint &&
+          !placement.acceptsFootprint({
+            ...cell,
+            ...rotateFootprint(type.width, type.height, rotation),
+          }))
+      )
+        continue;
       if (
         type.unique &&
         initial.entities.some(({ typeId }) => typeId === type.id)

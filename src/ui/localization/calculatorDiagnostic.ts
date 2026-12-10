@@ -8,8 +8,12 @@ const englishMessages = new Map([
     'The selected building area is locked.',
   ],
   [
-    'Mindestens ein Rezept benötigt eine passende Gasumgebung; der Fabrikrechner baut diese noch nicht automatisch.',
-    'At least one recipe requires a gas environment. The factory calculator does not build it automatically yet.',
+    'Auf der Baufläche fehlt eine passende, dauerhaft versorgte Gasumgebung im Ausgangsplan.',
+    'The source plan has no matching gas environment with a sustained supply at this building area.',
+  ],
+  [
+    'In der passenden Gasumgebung wurde kein gültiger Anlagenplatz mit freien Anschlüssen gefunden.',
+    'No valid facility location with available connections was found in the matching gas environment.',
   ],
   [
     'Eine dauerhafte Abnahme durch den Reparaturanschluss ist im nativen Simulator nicht modelliert.',
