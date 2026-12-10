@@ -18,7 +18,7 @@ test('shows the Tal IV palette and connects the gearing unit through its sixth o
 }) => {
   await page.goto('/');
   await ready(page);
-  const palette = page.getByRole('region', { name: 'Palette' });
+  const palette = page.getByRole('region', { name: 'Werkzeuge' });
   const names: string[] = [];
   const toolIds: string[] = [];
   for (const tab of await palette.getByRole('tab').all()) {
@@ -34,8 +34,8 @@ test('shows the Tal IV palette and connects the gearing unit through its sixth o
   expect(names).toEqual(
     expect.arrayContaining([
       expect.stringContaining('Band'),
-      expect.stringContaining('Zahnradanlage'),
-      expect.stringContaining('Pflanzanlage'),
+      expect.stringContaining('Ausrüstungseinheit'),
+      expect.stringContaining('Pflanzeinheit'),
     ]),
   );
   for (const id of [

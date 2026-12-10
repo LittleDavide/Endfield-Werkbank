@@ -12,6 +12,17 @@ describe('localizing calculator diagnostics without changing their payload', () 
     );
   });
 
+  it('formats the port demand in both languages without relabelling the data', () => {
+    const message =
+      'Anlage: Portkapazität für Ferrium (12.50/min) reicht nicht.';
+    expect(localizedCalculatorDiagnostic(message, 'de')).toBe(
+      'Anlage: Portkapazität für Ferrium (12,50/min) reicht nicht.',
+    );
+    expect(localizedCalculatorDiagnostic(message, 'en')).toBe(
+      'Anlage: Port capacity is too low for Ferrium (12.50/min).',
+    );
+  });
+
   it('translates a simulation status but not the site or machine name', () => {
     expect(
       localizedCalculatorDiagnostic('AIC, Furnace: Ausgang blockiert.', 'en'),

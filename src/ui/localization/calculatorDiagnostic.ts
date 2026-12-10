@@ -67,27 +67,30 @@ export function localizedCalculatorDiagnostic(
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  if (language === 'de') {
-    return message.replace(
-      /^(.+: )(\d+\.\d{2}) von (\d+\.\d{2}) pro Minute verfügbar\.$/,
-      (_, name: string, available: string, needed: string) =>
-        `${name}${amount.format(Number(available))} von ${amount.format(Number(needed))} pro Minute verfügbar.`,
-    );
-  }
-  const direct = englishMessages.get(message);
-  if (direct) return direct;
   const shortage =
     /^(.+): (\d+\.\d{2}) von (\d+\.\d{2}) pro Minute verfügbar\.$/.exec(
       message,
     );
-  if (shortage)
-    return `${shortage[1]}: ${amount.format(Number(shortage[2]))} of ${amount.format(Number(shortage[3]))} per minute available.`;
+  if (shortage) {
+    const available = amount.format(Number(shortage[2]));
+    const needed = amount.format(Number(shortage[3]));
+    return language === 'de'
+      ? `${shortage[1]}: ${available} von ${needed} pro Minute verfügbar.`
+      : `${shortage[1]}: ${available} of ${needed} per minute available.`;
+  }
   const capacity =
     /^(.+): Portkapazität für (.+) \((\d+\.\d{2})\/min\) reicht nicht\.$/.exec(
       message,
     );
-  if (capacity)
-    return `${capacity[1]}: Port capacity is too low for ${capacity[2]} (${amount.format(Number(capacity[3]))}/min).`;
+  if (capacity) {
+    const rate = amount.format(Number(capacity[3]));
+    return language === 'de'
+      ? `${capacity[1]}: Portkapazität für ${capacity[2]} (${rate}/min) reicht nicht.`
+      : `${capacity[1]}: Port capacity is too low for ${capacity[2]} (${rate}/min).`;
+  }
+  if (language === 'de') return message;
+  const direct = englishMessages.get(message);
+  if (direct) return direct;
   const placement =
     /^(.+): kein gültiger Platz mit Strom und freien (Rohr|Band)- und Depotanschlüssen für (.+) gefunden\.$/.exec(
       message,

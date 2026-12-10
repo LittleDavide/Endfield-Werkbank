@@ -89,12 +89,20 @@ test('translates the palette and plan dialog without changing selection', async 
   await page.getByTestId('language-select').selectOption('en');
   const region = page.getByTestId('region-select');
   await region.selectOption({ label: 'Wuling' });
-  const palette = page.getByRole('region', { name: 'Palette' });
+  const palette = page.getByRole('region', { name: 'Tools' });
   await expect(palette.getByRole('heading', { name: 'Tools' })).toBeVisible();
   await palette.getByRole('tab', { name: 'Basic production' }).click();
   await expect(
     palette.getByText('Basic production', { exact: true }),
   ).toBeVisible();
+  await page.getByTestId('language-select').selectOption('de');
+  await expect(page.getByRole('region', { name: 'Werkzeuge' })).toBeVisible();
+  await expect(page.getByTestId('category-basicProduction')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(palette).toBeVisible();
   await page.getByRole('button', { name: 'Plan', exact: true }).click();
   const actions = page.getByRole('group', { name: 'Plan actions' });
   await expect(

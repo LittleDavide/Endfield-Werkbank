@@ -94,7 +94,7 @@ export function Palette({ fixture, editor }: Props) {
   }
 
   return (
-    <section className="palette" aria-label="Palette">
+    <section className="palette" aria-label={t.tools}>
       <div className="palette-rail">
         <button
           type="button"
