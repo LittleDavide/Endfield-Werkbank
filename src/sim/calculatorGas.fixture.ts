@@ -31,7 +31,15 @@ export const pyrroliteRequest: FactoryRequest = {
 };
 
 export function gasPlan(
-  field: 'acid' | 'inert' | 'dry' | 'absent' | 'cramped' | 'startup' = 'acid',
+  field:
+    | 'acid'
+    | 'inert'
+    | 'dry'
+    | 'absent'
+    | 'absent-dry'
+    | 'cramped'
+    | 'startup' = 'acid',
+  inflow = 6,
 ) {
   const gas = field === 'inert' ? inergen : acridgen;
   const source = updatePlanDepot(
@@ -43,12 +51,14 @@ export function gasPlan(
       inflowPerMinute: {
         item_gas_copper_enr: 60,
         item_gas_xiranite: 30,
-        ...(field === 'dry' || field === 'startup' ? {} : { [gas]: 6 }),
+        ...(field === 'dry' || field === 'startup' || field === 'absent-dry'
+          ? {}
+          : { [gas]: inflow }),
       },
     },
   );
   const entities = planSite(source, main).entities;
-  if (field === 'absent') return source;
+  if (field === 'absent' || field === 'absent-dry') return source;
   const x = 27;
   const line: PlacedEntity[] = [
     {

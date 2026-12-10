@@ -1,3 +1,4 @@
+import gasFieldRecipes from '../../data/planning/gas-fields.json';
 import { planSite, updatePlanSite, type Plan } from '../data/plan';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { groupFormationRows } from '../domain/formations';
@@ -19,7 +20,12 @@ import {
   type SimState,
   type SiteSimulation,
 } from './simulation';
-import { coversEnvironment } from './topology';
+import {
+  compileTopology,
+  coversEnvironment,
+  dispersionInput,
+  type Node,
+} from './topology';
 
 export type GoalKind =
   | 'production'
@@ -62,6 +68,8 @@ type PriorityRetry = {
 const warmupMs = 10 * 60_000;
 const measurementMs = 10 * 60_000;
 const epsilon = 1e-7;
+const missingAcidInflow =
+  'Für den Gasverteiler fehlt ausreichender Depotzufluss an saurem Gas.';
 
 function amount(stock: Goods | undefined, item: string) {
   return stock && Object.hasOwn(stock, item) ? stock[item]! : 0;
@@ -419,24 +427,78 @@ export function calculateFactory(
       ),
     ),
   );
-  // A field must be supplied by the source layout during the stock-free measurement window.
-  const suppliedFields = new Map(
-    sourceWithoutStartup.end.sites.map((site) => {
-      const start = sourceWithoutStartup.middle.sites.find(
-        ({ id }) => id === site.id,
-      )!;
-      return [
-        site.id,
-        site.topology.nodes.flatMap(({ environmentSupply, id }) =>
-          environmentSupply &&
-          (site.machines[id]?.completedCycles ?? 0) >
-            (start.machines[id]?.completedCycles ?? 0)
-            ? [environmentSupply]
-            : [],
-        ),
-      ] as const;
-    }),
+  const fieldRecipes = new Set(
+    Object.entries(gasFieldRecipes).find(
+      ([id]) => id === request.regionId,
+    )?.[1],
   );
+  type Field = NonNullable<Node['environmentSupply']>;
+  function suppliedFields(
+    siteId: string,
+    gas: string,
+    measured: Study,
+  ): Field[] {
+    const site = measured.end.sites.find(({ id }) => id === siteId)!;
+    const start = measured.middle.sites.find(({ id }) => id === siteId)!;
+    return site.topology.nodes.flatMap(({ environmentSupply, id }) =>
+      environmentSupply?.itemId === gas &&
+      (site.machines[id]?.completedCycles ?? 0) >
+        (start.machines[id]?.completedCycles ?? 0)
+        ? [environmentSupply]
+        : [],
+    );
+  }
+
+  function planGasField(
+    model: PlannerFixture,
+    draft: Draft,
+    gas: string,
+    available: number,
+  ) {
+    for (const building of model.buildings) {
+      if (!building.placeable) continue;
+      for (const recipe of building.recipes ?? []) {
+        const input = dispersionInput(
+          building,
+          recipe,
+          (id) => items.get(id)?.fluidDomain,
+        );
+        if (input?.itemId !== gas) continue;
+        const rate = (input.quantity * 60) / recipe.duration;
+        if (available + epsilon < rate)
+          return {
+            reason: missingAcidInflow,
+          } as const;
+        const field = buildProductionModule(
+          model,
+          draft,
+          building,
+          recipe.id,
+          [
+            {
+              itemId: gas,
+              kind: 'in',
+              medium: 'pipe',
+              fluidDomain: 'gas',
+              perMinute: rate,
+            },
+          ],
+          { keepExisting: true },
+        );
+        if (!field) continue;
+        const ids = new Set(draft.entities.map(({ id }) => id));
+        const supply = compileTopology(field.entities, model).nodes.find(
+          ({ id, environmentSupply }) =>
+            !ids.has(id) && environmentSupply?.itemId === gas,
+        )?.environmentSupply;
+        if (supply) return { draft: field, supply, rate };
+      }
+    }
+    return {
+      reason:
+        'Für den Gasverteiler wurde kein gültiger Platz mit Depotanschluss gefunden.',
+    } as const;
+  }
   function addLine(
     state: Book,
     goal: FactoryGoal,
@@ -488,25 +550,52 @@ export function calculateFactory(
         )
       );
     }
-    for (const { building, model, recipe, rates } of options
+    const ranked = options
       .toSorted(
         (a, b) =>
           rank(a) - rank(b) || a.recipe.id.localeCompare(b.recipe.id, 'en'),
       )
-      .slice(0, 16)) {
-      if (work-- <= 0) break;
+      .slice(0, 16);
+    const fieldFallbacks =
+      goal.kind === 'production' && path.length === 0
+        ? ranked.filter(
+            ({ recipe }) =>
+              recipe.environmentItemId && fieldRecipes.has(recipe.id),
+          )
+        : [];
+    for (const [option, buildField] of [
+      ...fieldFallbacks.map((entry) => [entry, false] as const),
+      ...fieldFallbacks.map((entry) => [entry, true] as const),
+      ...ranked
+        .filter((entry) => !fieldFallbacks.includes(entry))
+        .map((entry) => [entry, false] as const),
+    ]) {
+      const { building, model, recipe, rates } = option;
       const environmentItemId = recipe.environmentItemId;
-      const fields = environmentItemId
-        ? suppliedFields
-            .get(model.site.id)
-            ?.filter(({ itemId }) => itemId === environmentItemId)
-        : undefined;
-      if (environmentItemId && !fields?.length) {
-        initialReasons.push(
-          'Auf der Baufläche fehlt eine passende, dauerhaft versorgte Gasumgebung im Ausgangsplan.',
-        );
+      const fields =
+        environmentItemId && !buildField
+          ? suppliedFields(
+              model.site.id,
+              environmentItemId,
+              fieldRecipes.has(recipe.id) ? sustainable : sourceWithoutStartup,
+            )
+          : [];
+      if (environmentItemId && !fields.length && !buildField) {
+        if (!fieldFallbacks.includes(option))
+          initialReasons.push(
+            'Auf der Baufläche fehlt eine passende, dauerhaft versorgte Gasumgebung im Ausgangsplan.',
+          );
         continue;
       }
+      if (
+        buildField &&
+        environmentItemId &&
+        amount(depots?.inflowPerMinute, environmentItemId) <= epsilon
+      ) {
+        initialReasons.push(missingAcidInflow);
+        continue;
+      }
+      if (work-- <= 0) break;
       let next = { sites: new Map(state.sites), rates: new Map(state.rates) };
       const reasons: string[] = [];
       let fraction = 1;
@@ -684,27 +773,47 @@ export function calculateFactory(
         initialReasons.push(...reasons);
         continue;
       }
-      const target = buildProductionModule(
-        model,
-        next.sites.get(model.site.id)!,
-        building,
-        recipe.id,
-        needs,
-        keepsExistingLayout || environmentItemId
-          ? {
-              keepExisting: true,
-              acceptsFootprint: environmentItemId
-                ? (area) =>
-                    fields!.some((field) =>
-                      coversEnvironment(field, {
-                        itemId: environmentItemId,
-                        area,
-                      }),
-                    )
-                : undefined,
-            }
-          : undefined,
-      );
+      const draft = next.sites.get(model.site.id)!;
+      const placeMachine = (layout: Draft, gasFields: readonly Field[]) =>
+        buildProductionModule(
+          model,
+          layout,
+          building,
+          recipe.id,
+          needs,
+          keepsExistingLayout || environmentItemId
+            ? {
+                keepExisting: true,
+                acceptsFootprint: environmentItemId
+                  ? (area) =>
+                      gasFields.some((field) =>
+                        coversEnvironment(field, {
+                          itemId: environmentItemId,
+                          area,
+                        }),
+                      )
+                  : undefined,
+              }
+            : undefined,
+        );
+      let target = buildField ? undefined : placeMachine(draft, fields);
+      if (buildField && environmentItemId) {
+        const available = Math.min(
+          amount(depots?.inflowPerMinute, environmentItemId),
+          next.rates.get(environmentItemId) ?? 0,
+        );
+        const field = planGasField(model, draft, environmentItemId, available);
+        if (!field.draft) {
+          initialReasons.push(field.reason);
+          continue;
+        }
+        target = placeMachine(field.draft, [field.supply]);
+        if (target)
+          next.rates.set(
+            environmentItemId,
+            Math.max(0, (next.rates.get(environmentItemId) ?? 0) - field.rate),
+          );
+      }
       if (!target) {
         if (environmentItemId) {
           initialReasons.push(

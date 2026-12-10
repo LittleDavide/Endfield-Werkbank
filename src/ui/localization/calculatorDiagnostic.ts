@@ -4,6 +4,14 @@ import { machineStatusKeys } from './machineStatus';
 
 const englishMessages = new Map([
   [
+    'Für den Gasverteiler fehlt ausreichender Depotzufluss an saurem Gas.',
+    'The gas disperser needs more acidic gas inflow from the depot.',
+  ],
+  [
+    'Für den Gasverteiler wurde kein gültiger Platz mit Depotanschluss gefunden.',
+    'No valid location with a depot connection was found for the gas disperser.',
+  ],
+  [
     'Die gewählte Baufläche ist gesperrt.',
     'The selected building area is locked.',
   ],

@@ -15,7 +15,7 @@ async function loadGasPlan(page: Page, hasSupply: boolean) {
   await expect(
     page.getByRole('button', { name: 'Plan', exact: true }),
   ).toBeEnabled();
-  const source = gasPlan(hasSupply ? 'acid' : 'dry');
+  const source = gasPlan(hasSupply ? 'absent' : 'absent-dry');
   await page.locator('input[type=file]').setInputFiles({
     name: 'Wuling-Gasfeld.json',
     mimeType: 'application/json',
@@ -42,7 +42,7 @@ async function openCalculator(page: Page) {
   return dialog;
 }
 
-test('uses a supplied Wuling gas field in the browser and version 1 JSON CLI', async ({
+test('builds a Wuling acid field in the browser and version 1 JSON CLI', async ({
   page,
 }) => {
   await loadGasPlan(page, true);
@@ -51,6 +51,14 @@ test('uses a supplied Wuling gas field in the browser and version 1 JSON CLI', a
   const row = dialog.getByTestId('goal-result').getByRole('row').nth(1);
   await expect(row.getByRole('rowheader')).toContainText('Pyrrolit-Gas');
   await expect(row.getByRole('cell').first()).toContainText('Erreicht30 /min');
+  await dialog
+    .getByText('Gasversorgung je Verbraucher', { exact: true })
+    .click();
+  const supply = dialog
+    .getByRole('listitem')
+    .filter({ hasText: /Gasverteilungseinheit.*Acridgen/ });
+  await expect(supply).toContainText('Mindestbedarf 6 /min');
+  await expect(supply).toContainText('gemessen 6 /min');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Vorschlag als JSON' }).click();
   const proposal = JSON.parse(
@@ -61,7 +69,13 @@ test('uses a supplied Wuling gas field in the browser and version 1 JSON CLI', a
     input: JSON.stringify({
       version: 1,
       plan: JSON.parse(exportedSource),
-      request: pyrroliteRequest,
+      request: {
+        ...pyrroliteRequest,
+        goals: pyrroliteRequest.goals.map((goal) => ({
+          ...goal,
+          recipeId: undefined,
+        })),
+      },
     }),
   });
   expect(cli.status, cli.stderr || cli.error?.message).toBe(0);
@@ -77,14 +91,14 @@ test('uses a supplied Wuling gas field in the browser and version 1 JSON CLI', a
   await expect(page.getByTestId('active-plan')).toHaveText('Wuling-Gasfeld');
 });
 
-test('explains an unsupplied Wuling gas field in German and English', async ({
+test('explains missing acidic gas inflow in German and English', async ({
   page,
 }) => {
   await loadGasPlan(page, false);
   const dialog = await openCalculator(page);
   const row = page.getByTestId('goal-result').getByRole('row').nth(1);
   await expect(row).toContainText(
-    'fehlt eine passende, dauerhaft versorgte Gasumgebung',
+    'fehlt ausreichender Depotzufluss an saurem Gas',
   );
   await expect(row.getByRole('cell').first()).toContainText('Begrenzt0 /min');
   await dialog.getByRole('button', { name: 'Schließen' }).click();
@@ -92,7 +106,7 @@ test('explains an unsupplied Wuling gas field in German and English', async ({
   await page.getByTestId('language-select').selectOption('en');
   await page.getByRole('button', { name: 'Factory calculator' }).press('Enter');
   await expect(row).toContainText(
-    'no matching gas environment with a sustained supply',
+    'needs more acidic gas inflow from the depot',
   );
   await expect(row.getByRole('cell').first()).toContainText('Limited0 /min');
 });
