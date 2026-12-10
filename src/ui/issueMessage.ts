@@ -42,9 +42,16 @@ export function issueMessage(issue: EntityIssue, language: Language): string {
     case 'unknown':
       return de ? 'Unbekannter Gebäudetyp' : 'Unknown building type';
     case 'unavailable':
-      // The source-data reason is not localized yet.
+      if (issue.reason === 'Andere Baufläche')
+        return de
+          ? 'Nur auf einer anderen Baufläche verfügbar'
+          : 'Only available in another building area';
+      // Wuling is the same verified region name in both languages. Do not
+      // guess a translation for arbitrary reasons from future data packs.
       return de
         ? `In dieser Region nicht verfügbar (${issue.reason})`
-        : 'Not available in this region';
+        : issue.reason === 'Wuling'
+          ? 'Not available in this region (Wuling)'
+          : 'Not available in this region';
   }
 }

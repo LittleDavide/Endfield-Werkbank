@@ -125,6 +125,16 @@ test('shows inspection reasons for off-map and unavailable legacy entities', asy
     'In dieser Region nicht verfügbar (Wuling)',
   );
   await expect(inspector.getByText(/^Rezepte/)).toHaveCount(0);
+  const before = await page.evaluate(() => window.__planner!.getState().layout);
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Inspector' })
+      .getByTestId('entity-issue'),
+  ).toHaveText('Not available in this region (Wuling)');
+  expect(
+    await page.evaluate(() => window.__planner!.getState().layout),
+  ).toEqual(before);
 });
 
 test('rejects v1 plan imports without replacing the active v2 plan', async ({
