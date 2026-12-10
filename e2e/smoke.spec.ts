@@ -109,25 +109,36 @@ test('keeps planning and simulation actions accessible in separate toolbar rows'
   ).toBeVisible();
 });
 
-test('fits the long Wuling tool name in an unchanged card', async ({
+test('keeps the full long Wuling tool name inside its card', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto('/');
   await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
   await page.getByTestId('category-basicProduction').click();
-  const tool = page.getByRole('button', { name: 'Wasseraufbereitung' });
+  const tool = page.getByRole('button', {
+    name: 'Gefahrstoffaufbereitungseinheit',
+  });
   await tool.scrollIntoViewIfNeeded();
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
-  const label = tool.getByText('Wasseraufbereitung', { exact: true });
-  const lines = await label.evaluate((element) => {
+  const label = tool.getByText('Gefahrstoffaufbereitungseinheit', {
+    exact: true,
+  });
+  const fits = await label.evaluate((element) => {
+    const card = element.closest('button')!.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(element);
-    return range.getClientRects().length;
+    const text = range.getBoundingClientRect();
+    return (
+      text.left >= card.left &&
+      text.right <= card.right &&
+      text.top >= card.top &&
+      text.bottom <= card.bottom
+    );
   });
-  expect(lines).toBe(1);
+  expect(fits).toBe(true);
 });
 
 test('returns from the module overview to the same factory workspace', async ({

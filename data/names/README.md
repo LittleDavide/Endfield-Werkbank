@@ -1,14 +1,62 @@
 # Display-name sources
 
-German facility names below are matched by game ID against Warfarin Wiki's
-German v1.7 facility records, which cite the game's `FactoryBuildingTable.json`.
-Warfarin Wiki mirrors game data; it is not an official publisher site.
+## Production facilities
 
-- `furnance_1`: [Veredelungseinheit](https://warfarin.wiki/de/facilities/furnance_1)
-- `grinder_1`: [Zerkleinerungseinheit](https://warfarin.wiki/de/facilities/grinder_1)
+The German display labels below come from Warfarin Wiki's bilingual v1.7
+facility records, which cite the game's `FactoryBuildingTable.json`.
+Warfarin Wiki mirrors game data and is a community site. The corresponding
+English names already match the regional catalogs. Workbench mode suffixes
+describe local port or feed configurations.
 
-These are facility names only, not evidence for map or site-selection labels.
-The override layer is for display and does not change plan, CSV, or CLI data.
+| Workbench ID | Facility record ID | Sources |
+| --- | --- | --- |
+| `cmpt_mc_1` | `component_mc_1` | [DE](https://warfarin.wiki/de/facilities/component_mc_1) · [EN](https://warfarin.wiki/en/facilities/component_mc_1) |
+| `dismantler_1` | `dismantler_1` | [DE](https://warfarin.wiki/de/facilities/dismantler_1) · [EN](https://warfarin.wiki/en/facilities/dismantler_1) |
+| `filling_pd_mc_1` | `filling_powder_mc_1` | [DE](https://warfarin.wiki/de/facilities/filling_powder_mc_1) · [EN](https://warfarin.wiki/en/facilities/filling_powder_mc_1) |
+| `filling_pd_mc_1_liquid` | `filling_powder_mc_1` | [DE](https://warfarin.wiki/de/facilities/filling_powder_mc_1) · [EN](https://warfarin.wiki/en/facilities/filling_powder_mc_1) |
+| `furnance_1` | `furnance_1` | [DE](https://warfarin.wiki/de/facilities/furnance_1) · [EN](https://warfarin.wiki/en/facilities/furnance_1) |
+| `furnance_1_liquid` | `furnance_1` | [DE](https://warfarin.wiki/de/facilities/furnance_1) · [EN](https://warfarin.wiki/en/facilities/furnance_1) |
+| `gas_pump_1` | `gas_pump_1` | [DE](https://warfarin.wiki/de/facilities/gas_pump_1) · [EN](https://warfarin.wiki/en/facilities/gas_pump_1) |
+| `gas_reactor_1` | `gas_reactor_1` | [DE](https://warfarin.wiki/de/facilities/gas_reactor_1) · [EN](https://warfarin.wiki/en/facilities/gas_reactor_1) |
+| `grinder_1` | `grinder_1` | [DE](https://warfarin.wiki/de/facilities/grinder_1) · [EN](https://warfarin.wiki/en/facilities/grinder_1) |
+| `liquid_cleaner_1` | `liquid_cleaner_1` | [DE](https://warfarin.wiki/de/facilities/liquid_cleaner_1) · [EN](https://warfarin.wiki/en/facilities/liquid_cleaner_1) |
+| `liquid_purifier_1` | `liquid_purifier_1` | [DE](https://warfarin.wiki/de/facilities/liquid_purifier_1) · [EN](https://warfarin.wiki/en/facilities/liquid_purifier_1) |
+| `liquid_purifier_1_gas` | `liquid_purifier_1` | [DE](https://warfarin.wiki/de/facilities/liquid_purifier_1) · [EN](https://warfarin.wiki/en/facilities/liquid_purifier_1) |
+| `magic_balancer_1` | `magic_balancer_1` | [DE](https://warfarin.wiki/de/facilities/magic_balancer_1) · [EN](https://warfarin.wiki/en/facilities/magic_balancer_1) |
+| `magic_spawner_1` | `magic_spawner_1` | [DE](https://warfarin.wiki/de/facilities/magic_spawner_1) · [EN](https://warfarin.wiki/en/facilities/magic_spawner_1) |
+| `magic_spawner_2` | `magic_spawner_2` | [DE](https://warfarin.wiki/de/facilities/magic_spawner_2) · [EN](https://warfarin.wiki/en/facilities/magic_spawner_2) |
+| `mix_pool_1` | `mix_pool_1` | [DE](https://warfarin.wiki/de/facilities/mix_pool_1) · [EN](https://warfarin.wiki/en/facilities/mix_pool_1) |
+| `mix_pool_2` | `mix_pool_2` | [DE](https://warfarin.wiki/de/facilities/mix_pool_2) · [EN](https://warfarin.wiki/en/facilities/mix_pool_2) |
+| `planter_1` | `planter_1` | [DE](https://warfarin.wiki/de/facilities/planter_1) · [EN](https://warfarin.wiki/en/facilities/planter_1) |
+| `planter_1_liquid` | `planter_1` | [DE](https://warfarin.wiki/de/facilities/planter_1) · [EN](https://warfarin.wiki/en/facilities/planter_1) |
+| `power_diffuser_1` | `power_diffuser_1` | [DE](https://warfarin.wiki/de/facilities/power_diffuser_1) · [EN](https://warfarin.wiki/en/facilities/power_diffuser_1) |
+| `power_sta_1` | `power_station_1` | [DE](https://warfarin.wiki/de/facilities/power_station_1) · [EN](https://warfarin.wiki/en/facilities/power_station_1) |
+| `seedcol_1` | `seedcollector_1` | [DE](https://warfarin.wiki/de/facilities/seedcollector_1) · [EN](https://warfarin.wiki/en/facilities/seedcollector_1) |
+| `shaper_1` | `shaper_1` | [DE](https://warfarin.wiki/de/facilities/shaper_1) · [EN](https://warfarin.wiki/en/facilities/shaper_1) |
+| `shaper_1_gas` | `shaper_1` | [DE](https://warfarin.wiki/de/facilities/shaper_1) · [EN](https://warfarin.wiki/en/facilities/shaper_1) |
+| `thickener_1` | `thickener_1` | [DE](https://warfarin.wiki/de/facilities/thickener_1) · [EN](https://warfarin.wiki/en/facilities/thickener_1) |
+| `tools_asm_mc_1` | `tools_assebling_mc_1` | [DE](https://warfarin.wiki/de/facilities/tools_assebling_mc_1) · [EN](https://warfarin.wiki/en/facilities/tools_assebling_mc_1) |
+| `transmuter_1_gastrans` | `transmuter_1` | [DE](https://warfarin.wiki/de/facilities/transmuter_1) · [EN](https://warfarin.wiki/en/facilities/transmuter_1) |
+| `transmuter_1_liquidtrans` | `transmuter_1` | [DE](https://warfarin.wiki/de/facilities/transmuter_1) · [EN](https://warfarin.wiki/en/facilities/transmuter_1) |
+| `transmuter_2_gastrans` | `transmuter_2` | [DE](https://warfarin.wiki/de/facilities/transmuter_2) · [EN](https://warfarin.wiki/en/facilities/transmuter_2) |
+| `transmuter_2_solidtrans` | `transmuter_2` | [DE](https://warfarin.wiki/de/facilities/transmuter_2) · [EN](https://warfarin.wiki/en/facilities/transmuter_2) |
+| `vaporizer_1` | `vaporizer_1` | [DE](https://warfarin.wiki/de/facilities/vaporizer_1) · [EN](https://warfarin.wiki/en/facilities/vaporizer_1) |
+| `water_pump_1` | `pump_1` | [DE](https://warfarin.wiki/de/facilities/pump_1) · [EN](https://warfarin.wiki/en/facilities/pump_1) |
+| `winder_1` | `winder_1` | [DE](https://warfarin.wiki/de/facilities/winder_1) · [EN](https://warfarin.wiki/en/facilities/winder_1) |
+| `xiranite_oven_1` | `xiranite_oven_1` | [DE](https://warfarin.wiki/de/facilities/xiranite_oven_1) · [EN](https://warfarin.wiki/en/facilities/xiranite_oven_1) |
+
+The filling, fitting, seed-picking and packaging aliases match the v1.7
+recipes for bottled drinks and filled containers, Ferrium Part, Buckflower
+Seed and Jincao Tea respectively. The other mode IDs share their source
+facility and retain their Workbench suffix. The fluid pump and thermal bank
+use the matching names and roles shown in their facility records.
+
+`water_purifier_node_1` uses its existing pack/catalog label. Its direct
+facility record returned HTTP 404 in both languages, and the facility index
+did not establish a matching record. Non-production palette entries outside
+the audited categories remain outside this checkpoint.
+
+The override layer applies to display only.
 
 ## Materials
 

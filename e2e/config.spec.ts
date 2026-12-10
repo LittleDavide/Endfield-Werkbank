@@ -177,7 +177,7 @@ test('assigns both products on the rotated Reactor Crucible and clears incompati
   await page.mouse.click(cell.x, cell.y);
   const inspector = page.getByRole('complementary', { name: 'Inspektor' });
   await expect(
-    inspector.getByRole('heading', { name: 'Reactor Crucible' }),
+    inspector.getByRole('heading', { name: 'Reaktortiegel' }),
   ).toBeVisible();
   const recipe = inspector.getByRole('combobox', {
     name: 'Rezept',

@@ -107,6 +107,51 @@ test('translates the palette and plan dialog without changing selection', async 
   await expect(region).toHaveValue('wuling');
 });
 
+test('switches a placed Wuling refinery mode in the palette and inspector', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.__planner));
+  const previous = await page.evaluateHandle(() => window.__planner);
+  await page.getByTestId('region-select').selectOption('wuling');
+  await page.waitForFunction(
+    (old) => Boolean(window.__planner && window.__planner !== old),
+    previous,
+  );
+  await previous.dispose();
+  await page.getByTestId('category-basicProduction').click();
+
+  const typeId = 'furnance_1_liquid';
+  const tool = page.getByTestId(`tool-${typeId}`);
+  const inspector = page.getByTestId('inspector');
+  const german = 'Veredelungseinheit (Flüssigkeit)';
+  await expect(tool).toHaveAccessibleName(german);
+  await tool.click();
+  await page.keyboard.press('r');
+  const cell = await page.evaluate(() =>
+    window.__planner!.cellToScreen(30, 30),
+  );
+  await page.mouse.click(cell.x, cell.y);
+  await page.keyboard.press('Escape');
+  await page.mouse.click(cell.x, cell.y);
+  await expect(inspector.getByRole('heading', { name: german })).toBeVisible();
+  const selectedMachine = () =>
+    page.evaluate(() => {
+      const { layout, selectedIds } = window.__planner!.getState();
+      return layout.entities.find(({ id }) => id === selectedIds[0]);
+    });
+  const machine = await selectedMachine();
+  expect(machine).toMatchObject({ typeId, rotation: 90 });
+  const before = await exportPlan(page, 'JSON exportieren');
+  await page.setViewportSize({ width: 960, height: 720 });
+  await page.getByTestId('language-select').selectOption('en');
+  const english = 'Refining Unit (Liquid)';
+  await expect(tool).toHaveAccessibleName(english);
+  await expect(inspector.getByRole('heading', { name: english })).toBeVisible();
+  expect(await selectedMachine()).toEqual(machine);
+  expect(await exportPlan(page, 'Export JSON')).toEqual(before);
+});
+
 test('shows the depot and transfer form in English without changing rates', async ({
   page,
 }) => {

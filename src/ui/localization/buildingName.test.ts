@@ -36,9 +36,10 @@ describe('building names', () => {
       'Purification Unit (Liquid)',
       'Purification Unit (Gas)',
     ]);
-    expect(modes.map((b) => buildingName(b, 'de'))).toEqual(
-      modes.map((b) => b.name),
-    );
+    expect(modes.map((b) => buildingName(b, 'de'))).toEqual([
+      'Kläreinheit (Flüssigkeit)',
+      'Kläreinheit (Gas)',
+    ]);
   });
 
   it('retains the existing label when no sourced name is available', () => {
