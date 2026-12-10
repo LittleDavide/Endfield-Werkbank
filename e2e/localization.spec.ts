@@ -318,6 +318,11 @@ test('shows the same Ferrium proposal in English and German and exports identica
   await de.getByRole('button', { name: 'Schließen' }).click();
   await expect(page.getByTestId('region-select')).toHaveValue('wuling');
 
+  // Stop the ore supply so that the report contains a real refinery bottleneck.
+  await page.getByRole('button', { name: 'Depot', exact: true }).click();
+  await depot.locator('input[name^="inflow"]').fill('0');
+  await depot.getByRole('button', { name: 'Speichern' }).click();
+
   await page.getByRole('button', { name: 'Vorspulen', exact: true }).click();
   const chooser = page.getByRole('dialog', { name: 'Vorspulen' });
   await chooser.getByLabel('Zeitraum').selectOption('10min');
@@ -325,6 +330,9 @@ test('shows the same Ferrium proposal in English and German and exports identica
   const report = page.getByRole('dialog', { name: 'Bericht' });
   await expect(
     report.getByRole('button', { name: 'Raffinerie', exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    report.getByRole('button', { name: /^Raffinerie · X/ }).first(),
   ).toBeVisible();
   const germanCsv = await download('Maschinen als CSV');
   await report.getByRole('button', { name: 'Schließen' }).click();
@@ -335,6 +343,12 @@ test('shows the same Ferrium proposal in English and German and exports identica
     page
       .getByRole('dialog', { name: 'Report' })
       .getByRole('button', { name: 'Refining Unit', exact: true })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Report' })
+      .getByRole('button', { name: /^Refining Unit · X/ })
       .first(),
   ).toBeVisible();
   expect(await download('Machines CSV')).toBe(germanCsv);

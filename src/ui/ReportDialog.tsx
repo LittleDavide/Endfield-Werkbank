@@ -92,6 +92,16 @@ export function ReportDialog({
   selectEntities: SelectReportEntities;
 }) {
   const { language, t } = useLocale();
+  // Match report rows by scoped entity ID, never by display name.
+  const machineNames = new Map<string, string>();
+  if (language === 'en') {
+    for (const row of report?.machines ?? []) {
+      const name = reportMachineName(row, language);
+      for (const id of row.entityIds) {
+        machineNames.set(JSON.stringify([row.regionId, row.siteId, id]), name);
+      }
+    }
+  }
   const amount = makeNumberFormatter(language, { maximumFractionDigits: 2 });
   const signed = makeNumberFormatter(language, {
     maximumFractionDigits: 2,
@@ -514,7 +524,10 @@ export function ReportDialog({
                                     selectEntities(regionId, siteId, [id], true)
                                   }
                                 >
-                                  {name} · X {x} · Y {y}
+                                  {machineNames.get(
+                                    JSON.stringify([regionId, siteId, id]),
+                                  ) ?? name}{' '}
+                                  · X {x} · Y {y}
                                 </button>
                               </th>
                               <td>{amount.format(minutes)} min</td>
