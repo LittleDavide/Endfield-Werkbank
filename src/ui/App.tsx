@@ -1,3 +1,4 @@
+import { regionName as displayRegionName } from './localization/regionName';
 import { siteName as displaySiteName } from './localization/siteName';
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from 'zustand';
@@ -185,7 +186,7 @@ export function App({ planStore }: { planStore: PlanStore }) {
               >
                 {regionOptions.map(({ id, name }) => (
                   <option key={id} value={id}>
-                    {name}
+                    {displayRegionName(id, name, language)}
                   </option>
                 ))}
               </select>

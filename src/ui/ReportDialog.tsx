@@ -1,3 +1,4 @@
+import { regionName as displayRegionName } from './localization/regionName';
 import { siteName as displaySiteName } from './localization/siteName';
 import type { Ref } from 'react';
 import {
@@ -96,6 +97,16 @@ export function ReportDialog({
     maximumFractionDigits: 2,
     signDisplay: 'exceptZero',
   });
+  // Transfer report rows store labels, not IDs. Use the report's own
+  // region index rather than current editor state or text replacement.
+  const transferRegionName = (name: string) => {
+    const matching = report?.regions.filter(
+      ({ regionName }) => regionName === name,
+    );
+    return matching?.length === 1
+      ? displayRegionName(matching[0]!.regionId, name, language)
+      : name;
+  };
   return (
     <dialog
       ref={dialog}
@@ -144,7 +155,13 @@ export function ReportDialog({
                     },
                   ].map((area) => (
                     <tr key={JSON.stringify([area.regionId, area.siteId])}>
-                      <td>{area.regionName}</td>
+                      <td>
+                        {displayRegionName(
+                          area.regionId,
+                          area.regionName,
+                          language,
+                        )}
+                      </td>
                       <th scope="row">
                         {displaySiteName(area.siteId, area.siteName, language)}
                       </th>
@@ -198,7 +215,13 @@ export function ReportDialog({
                   <tbody>
                     {report.depot.map((row) => (
                       <tr key={JSON.stringify([row.regionId, row.itemId])}>
-                        <td>{row.regionName}</td>
+                        <td>
+                          {displayRegionName(
+                            row.regionId,
+                            row.regionName,
+                            language,
+                          )}
+                        </td>
                         <th scope="row">
                           {row.name}
                           {row.fluid && ` (${t.shortUnits})`}
@@ -256,8 +279,8 @@ export function ReportDialog({
                   <tbody>
                     {report.transfers.map((row) => (
                       <tr key={row.id}>
-                        <td>{row.from}</td>
-                        <td>{row.to}</td>
+                        <td>{transferRegionName(row.from)}</td>
+                        <td>{transferRegionName(row.to)}</td>
                         <th scope="row">{row.item}</th>
                         <ReportRate value={row.planned} format={amount} />
                         <ReportRate value={row.actual} format={amount} />
@@ -310,7 +333,13 @@ export function ReportDialog({
                           ])}
                         >
                           <th scope="row">{name}</th>
-                          <td>{site.regionName}</td>
+                          <td>
+                            {displayRegionName(
+                              site.regionId,
+                              site.regionName,
+                              language,
+                            )}
+                          </td>
                           <td>
                             {displaySiteName(
                               site.siteId,
@@ -376,7 +405,13 @@ export function ReportDialog({
                           )
                         }
                       >
-                        <td>{row.regionName}</td>
+                        <td>
+                          {displayRegionName(
+                            row.regionId,
+                            row.regionName,
+                            language,
+                          )}
+                        </td>
                         <td>
                           {displaySiteName(row.siteId, row.siteName, language)}
                         </td>
@@ -461,7 +496,13 @@ export function ReportDialog({
                             minutes,
                           }) => (
                             <tr key={JSON.stringify([regionId, siteId, id])}>
-                              <td>{regionName}</td>
+                              <td>
+                                {displayRegionName(
+                                  regionId,
+                                  regionName,
+                                  language,
+                                )}
+                              </td>
                               <td>
                                 {displaySiteName(siteId, siteName, language)}
                               </td>
@@ -501,9 +542,10 @@ export function ReportDialog({
                     usedPerMinute,
                   }) => (
                     <li key={JSON.stringify([regionId, itemId])}>
-                      {regionName} · {name} · {t.produced}{' '}
-                      {amount.format(madePerMinute)} {t.shortUnits}/min ·{' '}
-                      {t.consumed} {amount.format(usedPerMinute)} {t.shortUnits}
+                      {displayRegionName(regionId, regionName, language)} ·{' '}
+                      {name} · {t.produced} {amount.format(madePerMinute)}{' '}
+                      {t.shortUnits}/min · {t.consumed}{' '}
+                      {amount.format(usedPerMinute)} {t.shortUnits}
                       /min
                     </li>
                   ),
@@ -523,6 +565,7 @@ export function ReportDialog({
                 ].map(
                   (
                     {
+                      regionId,
                       regionName,
                       siteId,
                       siteName,
@@ -537,7 +580,7 @@ export function ReportDialog({
                     <li key={index}>
                       <strong>{t.fullCapacity}</strong> ·{' '}
                       {pipe ? `${t.pipe} · ` : ''}
-                      {regionName} ·{' '}
+                      {displayRegionName(regionId, regionName, language)} ·{' '}
                       {displaySiteName(siteId, siteName, language)} · X{' '}
                       {start.x}, Y {start.y} → X {end.x}, Y {end.y} ·{' '}
                       {amount.format(cells)} {cells === 1 ? t.tile : t.tiles} ·{' '}

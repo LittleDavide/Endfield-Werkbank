@@ -104,6 +104,10 @@ test('shows the depot and transfer form in English without changing rates', asyn
 }) => {
   await page.goto('/');
   await page.getByTestId('language-select').selectOption('en');
+  const region = page.getByTestId('region-select');
+  await expect(region.locator('option[value="tal-iv"]')).toHaveText(
+    'Valley IV',
+  );
   const item = 'item_originium_ore';
   await page.getByRole('button', { name: 'Depot', exact: true }).click();
   const depot = page.getByRole('dialog', { name: 'Depot' });
@@ -115,6 +119,9 @@ test('shows the depot and transfer form in English without changing rates', asyn
   await page.getByRole('button', { name: 'Transfers', exact: true }).click();
   const transfers = page.getByRole('dialog', { name: 'Transfers' });
   await transfers.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(
+    transfers.getByLabel('From').locator('option[value="tal-iv"]'),
+  ).toHaveText('Valley IV');
   await transfers
     .getByRole('combobox', { name: 'Item', exact: true })
     .selectOption(item);
@@ -237,6 +244,9 @@ test('reopens the same Wuling simulation report in English with localized rates 
   await page.getByTestId('language-select').selectOption('en');
   await page.getByRole('button', { name: 'Report', exact: true }).click();
   const english = page.getByRole('dialog', { name: 'Report' });
+  await expect(
+    row.getByRole('cell', { name: 'Valley IV', exact: true }),
+  ).toBeVisible();
   await expect(
     english.getByRole('rowheader', {
       name: 'Old Dam Construction Site',

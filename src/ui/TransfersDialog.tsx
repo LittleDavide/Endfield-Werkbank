@@ -1,3 +1,4 @@
+import { regionName as displayRegionName } from './localization/regionName';
 import { useRef, useState, type FormEvent } from 'react';
 import { useStore } from 'zustand';
 import type { PlanTransfer } from '../data/transfers';
@@ -28,7 +29,9 @@ export function TransfersDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const names = new Map(regions.map(({ id, name }) => [id, name]));
+  const names = new Map(
+    regions.map(({ id, name }) => [id, displayRegionName(id, name, language)]),
+  );
   const items = draft
     ? plans
         .getTransferItems(draft.fromRegion, draft.toRegion)
@@ -208,9 +211,9 @@ export function TransfersDialog({
                   });
                 }}
               >
-                {regions.map(({ id, name }) => (
+                {regions.map(({ id }) => (
                   <option key={id} value={id}>
-                    {name}
+                    {names.get(id)}
                   </option>
                 ))}
               </select>
@@ -229,9 +232,9 @@ export function TransfersDialog({
               >
                 {regions
                   .filter(({ id }) => id !== draft.fromRegion)
-                  .map(({ id, name }) => (
+                  .map(({ id }) => (
                     <option key={id} value={id}>
-                      {name}
+                      {names.get(id)}
                     </option>
                   ))}
               </select>

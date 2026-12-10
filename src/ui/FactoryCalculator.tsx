@@ -1,3 +1,4 @@
+import { regionName as displayRegionName } from './localization/regionName';
 import { siteName as displaySiteName } from './localization/siteName';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { exportPlan } from '../data/plan';
@@ -282,7 +283,12 @@ export function FactoryCalculator({
       >
         <div className="report-heading">
           <h2 id="factory-calculator-title">
-            {t.calculator} · {models[0]?.region.name}
+            {t.calculator} ·{' '}
+            {displayRegionName(
+              regionId,
+              models[0]?.region.name ?? '',
+              language,
+            )}
           </h2>
           <button
             type="button"
