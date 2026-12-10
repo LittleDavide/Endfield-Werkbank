@@ -1,0 +1,2370 @@
+{
+  "schemaVersion": 2,
+  "dataVersion": "5a86f3cbd5ec14638f9b90f835c2d7ab7f29deee5b1b3898545a92efd8fa732d",
+  "regions": [
+    {
+      "id": "wuling",
+      "sites": [
+        {
+          "id": "wuling_tianwangping_aid",
+          "entities": [
+            {
+              "id": "hub-pac",
+              "typeId": "sp_sub_hub_1",
+              "x": 10,
+              "y": 10,
+              "rotation": 0,
+              "config": {
+                "portItems": {
+                  "E:1": "item_copper_ore",
+                  "W:1": "item_copper_ore",
+                  "E:7": "item_copper_nugget",
+                  "W:7": "item_copper_nugget",
+                  "W:4": "item_plant_grass_1"
+                }
+              }
+            },
+            {
+              "id": "calc-0000856",
+              "typeId": "furnance_1_liquid",
+              "x": 20,
+              "y": 10,
+              "rotation": 0,
+              "config": {
+                "recipeId": "r_chrono_liquid_furnace_refined_copper_from_copper_ore_basic",
+                "portItems": {
+                  "E:1": "item_liquid_sewage",
+                  "S:0": "item_copper_nugget"
+                }
+              }
+            },
+            {
+              "id": "calc-0000857",
+              "typeId": "power_diffuser_1",
+              "x": 20,
+              "y": 7,
+              "rotation": 0
+            },
+            {
+              "id": "calc-0000860",
+              "typeId": "udpipe_unloader_1",
+              "x": 16,
+              "y": 7,
+              "rotation": 0,
+              "config": { "portItems": { "E:1": "item_liquid_water" } }
+            },
+            {
+              "x": 19,
+              "y": 8,
+              "id": "calc-pipe-19-8",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "W", "to": "S" }]
+            },
+            {
+              "x": 19,
+              "y": 9,
+              "id": "calc-pipe-19-9",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 19,
+              "y": 10,
+              "id": "calc-pipe-19-10",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 19,
+              "y": 11,
+              "id": "calc-pipe-19-11",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "N", "to": "E" }]
+            },
+            {
+              "id": "calc-0000861",
+              "typeId": "udpipe_loader_1",
+              "x": 24,
+              "y": 10,
+              "rotation": 0
+            },
+            {
+              "x": 23,
+              "y": 11,
+              "id": "calc-pipe-23-11",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 19,
+              "y": 11,
+              "id": "calc-belt-19-11",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "W", "to": "N" }]
+            },
+            {
+              "id": "calc-belt-19-10",
+              "x": 19,
+              "y": 10,
+              "typeId": "log_admission",
+              "rotation": 180,
+              "config": {
+                "portItems": { "S:0": "item_copper_ore" },
+                "portLimits": { "S:0": 20 }
+              }
+            },
+            {
+              "x": 19,
+              "y": 9,
+              "id": "calc-belt-19-9",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "S", "to": "E" }]
+            },
+            {
+              "x": 20,
+              "y": 9,
+              "id": "calc-belt-20-9",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "W", "to": "S" }]
+            },
+            {
+              "x": 22,
+              "y": 13,
+              "id": "calc-belt-22-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "N", "to": "E" }]
+            },
+            {
+              "x": 23,
+              "y": 13,
+              "id": "calc-belt-23-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 24,
+              "y": 13,
+              "id": "calc-belt-24-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 25,
+              "y": 13,
+              "id": "calc-belt-25-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 26,
+              "y": 13,
+              "id": "calc-belt-26-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 27,
+              "y": 13,
+              "id": "calc-belt-27-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "W", "to": "N" }]
+            },
+            {
+              "x": 27,
+              "y": 12,
+              "id": "calc-belt-27-12",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 27,
+              "y": 11,
+              "id": "calc-belt-27-11",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 27,
+              "y": 10,
+              "id": "calc-belt-27-10",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 27,
+              "y": 9,
+              "id": "calc-belt-27-9",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 27,
+              "y": 8,
+              "id": "calc-belt-27-8",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 27,
+              "y": 7,
+              "id": "calc-belt-27-7",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 27,
+              "y": 6,
+              "id": "calc-belt-27-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "S", "to": "W" }]
+            },
+            {
+              "x": 26,
+              "y": 6,
+              "id": "calc-belt-26-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 25,
+              "y": 6,
+              "id": "calc-belt-25-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 24,
+              "y": 6,
+              "id": "calc-belt-24-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 23,
+              "y": 6,
+              "id": "calc-belt-23-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 22,
+              "y": 6,
+              "id": "calc-belt-22-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 21,
+              "y": 6,
+              "id": "calc-belt-21-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 20,
+              "y": 6,
+              "id": "calc-belt-20-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 19,
+              "y": 6,
+              "id": "calc-belt-19-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 18,
+              "y": 6,
+              "id": "calc-belt-18-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 17,
+              "y": 6,
+              "id": "calc-belt-17-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 16,
+              "y": 6,
+              "id": "calc-belt-16-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 15,
+              "y": 6,
+              "id": "calc-belt-15-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "E", "to": "S" }]
+            },
+            {
+              "x": 15,
+              "y": 7,
+              "id": "calc-belt-15-7",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 15,
+              "y": 8,
+              "id": "calc-belt-15-8",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 15,
+              "y": 9,
+              "id": "calc-belt-15-9",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "id": "calc-0000001",
+              "typeId": "furnance_1_liquid",
+              "x": 10,
+              "y": 25,
+              "rotation": 0,
+              "config": {
+                "recipeId": "r_chrono_liquid_furnace_refined_copper_from_copper_ore_basic",
+                "portItems": {
+                  "E:1": "item_liquid_sewage",
+                  "S:0": "item_copper_nugget"
+                }
+              }
+            },
+            {
+              "id": "calc-0000002",
+              "typeId": "power_diffuser_1",
+              "x": 10,
+              "y": 22,
+              "rotation": 0
+            },
+            {
+              "id": "calc-0000003",
+              "typeId": "udpipe_unloader_1",
+              "x": 6,
+              "y": 25,
+              "rotation": 0,
+              "config": { "portItems": { "E:1": "item_liquid_water" } }
+            },
+            {
+              "x": 9,
+              "y": 26,
+              "id": "calc-pipe-9-26",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "id": "calc-0000004",
+              "typeId": "udpipe_loader_1",
+              "x": 14,
+              "y": 25,
+              "rotation": 0
+            },
+            {
+              "x": 13,
+              "y": 26,
+              "id": "calc-pipe-13-26",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 9,
+              "y": 17,
+              "id": "calc-belt-9-17",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "E", "to": "S" }]
+            },
+            {
+              "id": "calc-belt-9-18",
+              "x": 9,
+              "y": 18,
+              "typeId": "log_admission",
+              "rotation": 0,
+              "config": {
+                "portItems": { "S:0": "item_copper_ore" },
+                "portLimits": { "S:0": 20 }
+              }
+            },
+            {
+              "x": 9,
+              "y": 19,
+              "id": "calc-belt-9-19",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "N", "to": "S" },
+                { "from": "W", "to": "E" }
+              ]
+            },
+            {
+              "x": 9,
+              "y": 20,
+              "id": "calc-belt-9-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 9,
+              "y": 21,
+              "id": "calc-belt-9-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 9,
+              "y": 22,
+              "id": "calc-belt-9-22",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 9,
+              "y": 23,
+              "id": "calc-belt-9-23",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 9,
+              "y": 24,
+              "id": "calc-belt-9-24",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "N", "to": "E" }]
+            },
+            {
+              "x": 10,
+              "y": 24,
+              "id": "calc-belt-10-24",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "W", "to": "S" }]
+            },
+            {
+              "x": 12,
+              "y": 28,
+              "id": "calc-belt-12-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "N", "to": "E" }]
+            },
+            {
+              "x": 13,
+              "y": 28,
+              "id": "calc-belt-13-28",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "W", "to": "E" },
+                { "from": "S", "to": "N" }
+              ]
+            },
+            {
+              "x": 14,
+              "y": 28,
+              "id": "calc-belt-14-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 15,
+              "y": 28,
+              "id": "calc-belt-15-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 16,
+              "y": 28,
+              "id": "calc-belt-16-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 17,
+              "y": 28,
+              "id": "calc-belt-17-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "W", "to": "N" }]
+            },
+            {
+              "x": 17,
+              "y": 27,
+              "id": "calc-belt-17-27",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 17,
+              "y": 26,
+              "id": "calc-belt-17-26",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 17,
+              "y": 25,
+              "id": "calc-belt-17-25",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 17,
+              "y": 24,
+              "id": "calc-belt-17-24",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 17,
+              "y": 23,
+              "id": "calc-belt-17-23",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 17,
+              "y": 22,
+              "id": "calc-belt-17-22",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 17,
+              "y": 21,
+              "id": "calc-belt-17-21",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "S", "to": "N" },
+                { "from": "E", "to": "W" }
+              ]
+            },
+            {
+              "x": 17,
+              "y": 20,
+              "id": "calc-belt-17-20",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "S", "to": "N" },
+                { "from": "E", "to": "W" }
+              ]
+            },
+            {
+              "x": 17,
+              "y": 19,
+              "id": "calc-belt-17-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "S", "to": "W" }]
+            },
+            {
+              "x": 16,
+              "y": 19,
+              "id": "calc-belt-16-19",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "E", "to": "W" },
+                { "from": "S", "to": "N" }
+              ]
+            },
+            {
+              "x": 15,
+              "y": 19,
+              "id": "calc-belt-15-19",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "E", "to": "W" },
+                { "from": "S", "to": "N" }
+              ]
+            },
+            {
+              "x": 14,
+              "y": 19,
+              "id": "calc-belt-14-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 13,
+              "y": 19,
+              "id": "calc-belt-13-19",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "E", "to": "W" },
+                { "from": "S", "to": "N" }
+              ]
+            },
+            {
+              "x": 12,
+              "y": 19,
+              "id": "calc-belt-12-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "E", "to": "N" }]
+            },
+            {
+              "id": "calc-0000005",
+              "typeId": "cmpt_mc_1",
+              "x": 20,
+              "y": 14,
+              "rotation": 0,
+              "config": {
+                "recipeId": "r_component_copper_cmpt_from_copper_nugget_basic",
+                "portItems": { "S:0": "item_copper_cmpt" }
+              }
+            },
+            {
+              "id": "calc-0000006",
+              "typeId": "power_diffuser_1",
+              "x": 23,
+              "y": 14,
+              "rotation": 0
+            },
+            {
+              "x": 19,
+              "y": 17,
+              "id": "calc-belt-19-17",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "W", "to": "N" }]
+            },
+            {
+              "id": "calc-belt-19-16",
+              "x": 19,
+              "y": 16,
+              "typeId": "log_admission",
+              "rotation": 180,
+              "config": {
+                "portItems": { "S:0": "item_copper_nugget" },
+                "portLimits": { "S:0": 20 }
+              }
+            },
+            {
+              "x": 19,
+              "y": 15,
+              "id": "calc-belt-19-15",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 19,
+              "y": 14,
+              "id": "calc-belt-19-14",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 19,
+              "y": 13,
+              "id": "calc-belt-19-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "S", "to": "E" }]
+            },
+            {
+              "x": 20,
+              "y": 13,
+              "id": "calc-belt-20-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "W", "to": "S" }]
+            },
+            {
+              "x": 22,
+              "y": 17,
+              "id": "calc-belt-22-17",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 22,
+              "y": 18,
+              "id": "calc-belt-22-18",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 22,
+              "y": 19,
+              "id": "calc-belt-22-19",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "N", "to": "S" },
+                { "from": "E", "to": "W" }
+              ]
+            },
+            {
+              "x": 22,
+              "y": 20,
+              "id": "calc-belt-22-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "N", "to": "W" }]
+            },
+            {
+              "x": 21,
+              "y": 20,
+              "id": "calc-belt-21-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 20,
+              "y": 20,
+              "id": "calc-belt-20-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 19,
+              "y": 20,
+              "id": "calc-belt-19-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 18,
+              "y": 20,
+              "id": "calc-belt-18-20",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "E", "to": "W" },
+                { "from": "N", "to": "S" }
+              ]
+            },
+            {
+              "x": 16,
+              "y": 20,
+              "id": "calc-belt-16-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "E", "to": "N" }]
+            },
+            {
+              "id": "calc-0000007",
+              "typeId": "shaper_1",
+              "x": 28,
+              "y": 10,
+              "rotation": 0,
+              "config": {
+                "recipeId": "r_shaper_copper_bottle_from_copper_nugget_basic",
+                "portItems": { "S:0": "item_copper_bottle" }
+              }
+            },
+            {
+              "x": 9,
+              "y": 11,
+              "id": "calc-belt-9-11",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "E", "to": "N" }]
+            },
+            {
+              "id": "calc-belt-9-10",
+              "x": 9,
+              "y": 10,
+              "typeId": "log_admission",
+              "rotation": 180,
+              "config": {
+                "portItems": { "S:0": "item_copper_nugget" },
+                "portLimits": { "S:0": 20 }
+              }
+            },
+            {
+              "x": 9,
+              "y": 9,
+              "id": "calc-belt-9-9",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 9,
+              "y": 8,
+              "id": "calc-belt-9-8",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 9,
+              "y": 7,
+              "id": "calc-belt-9-7",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 9,
+              "y": 6,
+              "id": "calc-belt-9-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 9,
+              "y": 5,
+              "id": "calc-belt-9-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "S", "to": "E" }]
+            },
+            {
+              "x": 10,
+              "y": 5,
+              "id": "calc-belt-10-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 11,
+              "y": 5,
+              "id": "calc-belt-11-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 12,
+              "y": 5,
+              "id": "calc-belt-12-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 13,
+              "y": 5,
+              "id": "calc-belt-13-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 14,
+              "y": 5,
+              "id": "calc-belt-14-5",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "W", "to": "E" },
+                { "from": "N", "to": "S" }
+              ]
+            },
+            {
+              "x": 15,
+              "y": 5,
+              "id": "calc-belt-15-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 16,
+              "y": 5,
+              "id": "calc-belt-16-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 17,
+              "y": 5,
+              "id": "calc-belt-17-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 18,
+              "y": 5,
+              "id": "calc-belt-18-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 19,
+              "y": 5,
+              "id": "calc-belt-19-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 20,
+              "y": 5,
+              "id": "calc-belt-20-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 21,
+              "y": 5,
+              "id": "calc-belt-21-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 22,
+              "y": 5,
+              "id": "calc-belt-22-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 23,
+              "y": 5,
+              "id": "calc-belt-23-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 24,
+              "y": 5,
+              "id": "calc-belt-24-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 25,
+              "y": 5,
+              "id": "calc-belt-25-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 26,
+              "y": 5,
+              "id": "calc-belt-26-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 27,
+              "y": 5,
+              "id": "calc-belt-27-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 28,
+              "y": 5,
+              "id": "calc-belt-28-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "W", "to": "S" }]
+            },
+            {
+              "x": 28,
+              "y": 6,
+              "id": "calc-belt-28-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 28,
+              "y": 7,
+              "id": "calc-belt-28-7",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 28,
+              "y": 8,
+              "id": "calc-belt-28-8",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 28,
+              "y": 9,
+              "id": "calc-belt-28-9",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 30,
+              "y": 13,
+              "id": "calc-belt-30-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "N", "to": "E" }]
+            },
+            {
+              "x": 31,
+              "y": 13,
+              "id": "calc-belt-31-13",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "W", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 12,
+              "id": "calc-belt-31-12",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 11,
+              "id": "calc-belt-31-11",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 10,
+              "id": "calc-belt-31-10",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 9,
+              "id": "calc-belt-31-9",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 8,
+              "id": "calc-belt-31-8",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 7,
+              "id": "calc-belt-31-7",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 6,
+              "id": "calc-belt-31-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 5,
+              "id": "calc-belt-31-5",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 31,
+              "y": 4,
+              "id": "calc-belt-31-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "S", "to": "W" }]
+            },
+            {
+              "x": 30,
+              "y": 4,
+              "id": "calc-belt-30-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 29,
+              "y": 4,
+              "id": "calc-belt-29-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 28,
+              "y": 4,
+              "id": "calc-belt-28-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 27,
+              "y": 4,
+              "id": "calc-belt-27-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 26,
+              "y": 4,
+              "id": "calc-belt-26-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 25,
+              "y": 4,
+              "id": "calc-belt-25-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 24,
+              "y": 4,
+              "id": "calc-belt-24-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 23,
+              "y": 4,
+              "id": "calc-belt-23-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 22,
+              "y": 4,
+              "id": "calc-belt-22-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 21,
+              "y": 4,
+              "id": "calc-belt-21-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 20,
+              "y": 4,
+              "id": "calc-belt-20-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 19,
+              "y": 4,
+              "id": "calc-belt-19-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 18,
+              "y": 4,
+              "id": "calc-belt-18-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 17,
+              "y": 4,
+              "id": "calc-belt-17-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 16,
+              "y": 4,
+              "id": "calc-belt-16-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 15,
+              "y": 4,
+              "id": "calc-belt-15-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 14,
+              "y": 4,
+              "id": "calc-belt-14-4",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "E", "to": "S" }]
+            },
+            {
+              "x": 14,
+              "y": 6,
+              "id": "calc-belt-14-6",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 14,
+              "y": 7,
+              "id": "calc-belt-14-7",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 14,
+              "y": 8,
+              "id": "calc-belt-14-8",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 14,
+              "y": 9,
+              "id": "calc-belt-14-9",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "id": "calc-0000008",
+              "typeId": "grinder_1",
+              "x": 10,
+              "y": 29,
+              "rotation": 0,
+              "config": {
+                "recipeId": "r_crusher_grass_powder_1_from_grass_1_basic",
+                "portItems": { "S:0": "item_plant_grass_powder_1" }
+              }
+            },
+            {
+              "id": "calc-0000009",
+              "typeId": "power_diffuser_1",
+              "x": 8,
+              "y": 29,
+              "rotation": 0
+            },
+            {
+              "id": "calc-belt-9-14",
+              "x": 9,
+              "y": 14,
+              "typeId": "log_admission",
+              "rotation": 90,
+              "config": {
+                "portItems": { "S:0": "item_plant_grass_1" },
+                "portLimits": { "S:0": 5 }
+              }
+            },
+            {
+              "x": 8,
+              "y": 14,
+              "id": "calc-belt-8-14",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 7,
+              "y": 14,
+              "id": "calc-belt-7-14",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 6,
+              "y": 14,
+              "id": "calc-belt-6-14",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 5,
+              "y": 14,
+              "id": "calc-belt-5-14",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "E", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 15,
+              "id": "calc-belt-5-15",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 16,
+              "id": "calc-belt-5-16",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 17,
+              "id": "calc-belt-5-17",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 18,
+              "id": "calc-belt-5-18",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 19,
+              "id": "calc-belt-5-19",
+              "typeId": "log_connector",
+              "rotation": 0,
+              "lanes": [
+                { "from": "N", "to": "S" },
+                { "from": "W", "to": "E" }
+              ]
+            },
+            {
+              "x": 5,
+              "y": 20,
+              "id": "calc-belt-5-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 21,
+              "id": "calc-belt-5-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 22,
+              "id": "calc-belt-5-22",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 23,
+              "id": "calc-belt-5-23",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 24,
+              "id": "calc-belt-5-24",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 25,
+              "id": "calc-belt-5-25",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 26,
+              "id": "calc-belt-5-26",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 27,
+              "id": "calc-belt-5-27",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "N", "to": "S" }]
+            },
+            {
+              "x": 5,
+              "y": 28,
+              "id": "calc-belt-5-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "N", "to": "E" }]
+            },
+            {
+              "x": 6,
+              "y": 28,
+              "id": "calc-belt-6-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 7,
+              "y": 28,
+              "id": "calc-belt-7-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 8,
+              "y": 28,
+              "id": "calc-belt-8-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 9,
+              "y": 28,
+              "id": "calc-belt-9-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 10,
+              "y": 28,
+              "id": "calc-belt-10-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "W", "to": "S" }]
+            },
+            {
+              "x": 12,
+              "y": 32,
+              "id": "calc-belt-12-32",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "N", "to": "E" }]
+            },
+            {
+              "x": 13,
+              "y": 32,
+              "id": "calc-belt-13-32",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "W", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 31,
+              "id": "calc-belt-13-31",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 30,
+              "id": "calc-belt-13-30",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 29,
+              "id": "calc-belt-13-29",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 27,
+              "id": "calc-belt-13-27",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 26,
+              "id": "calc-belt-13-26",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 25,
+              "id": "calc-belt-13-25",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 24,
+              "id": "calc-belt-13-24",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 23,
+              "id": "calc-belt-13-23",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 22,
+              "id": "calc-belt-13-22",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 21,
+              "id": "calc-belt-13-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 13,
+              "y": 20,
+              "id": "calc-belt-13-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "id": "calc-0000010",
+              "typeId": "mix_pool_1",
+              "x": 18,
+              "y": 25,
+              "rotation": 0,
+              "config": {
+                "recipeId": "r_mix_pool_liquid_plant_grass_1_from_powder_and_water_basic",
+                "portItems": { "E:1": "item_liquid_plant_grass_1" }
+              }
+            },
+            {
+              "id": "calc-0000011",
+              "typeId": "power_diffuser_1",
+              "x": 18,
+              "y": 22,
+              "rotation": 0
+            },
+            {
+              "id": "calc-0000012",
+              "typeId": "udpipe_unloader_1",
+              "x": 15,
+              "y": 29,
+              "rotation": 270,
+              "config": { "portItems": { "E:1": "item_liquid_water" } }
+            },
+            {
+              "x": 16,
+              "y": 28,
+              "id": "calc-pipe-16-28",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "S", "to": "E" }]
+            },
+            {
+              "x": 17,
+              "y": 28,
+              "id": "calc-pipe-17-28",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "id": "calc-0000013",
+              "typeId": "udpipe_loader_1",
+              "x": 24,
+              "y": 25,
+              "rotation": 0
+            },
+            {
+              "x": 23,
+              "y": 26,
+              "id": "calc-pipe-23-26",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "id": "calc-0000014",
+              "typeId": "log_hongs_bus_source",
+              "x": 22,
+              "y": 21,
+              "rotation": 0
+            },
+            {
+              "id": "calc-0000015",
+              "typeId": "unloader_1",
+              "x": 21,
+              "y": 21,
+              "rotation": 90,
+              "config": { "portItems": { "S:1": "item_plant_grass_powder_1" } }
+            },
+            {
+              "x": 20,
+              "y": 22,
+              "id": "calc-belt-20-22",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "E", "to": "S" }]
+            },
+            {
+              "id": "calc-belt-20-23",
+              "x": 20,
+              "y": 23,
+              "typeId": "log_admission",
+              "rotation": 0,
+              "config": {
+                "portItems": { "S:0": "item_plant_grass_powder_1" },
+                "portLimits": { "S:0": 10 }
+              }
+            },
+            {
+              "x": 20,
+              "y": 24,
+              "id": "calc-belt-20-24",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "N", "to": "W" }]
+            },
+            {
+              "x": 19,
+              "y": 24,
+              "id": "calc-belt-19-24",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "E", "to": "S" }]
+            },
+            {
+              "id": "calc-0000063",
+              "typeId": "filling_pd_mc_1_liquid",
+              "x": 25,
+              "y": 14,
+              "rotation": 90,
+              "config": {
+                "recipeId": "r_liquid_filling_copper_bottle_grass_1_hidden",
+                "portItems": {
+                  "S:0": "item_copper_bottle_filled_liquid_plant_grass_1"
+                }
+              }
+            },
+            {
+              "id": "calc-0000064",
+              "typeId": "udpipe_unloader_1",
+              "x": 32,
+              "y": 12,
+              "rotation": 180,
+              "config": { "portItems": { "E:1": "item_liquid_plant_grass_1" } }
+            },
+            {
+              "x": 31,
+              "y": 13,
+              "id": "calc-pipe-31-13",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 30,
+              "y": 13,
+              "id": "calc-pipe-30-13",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 29,
+              "y": 13,
+              "id": "calc-pipe-29-13",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 28,
+              "y": 13,
+              "id": "calc-pipe-28-13",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 27,
+              "y": 13,
+              "id": "calc-pipe-27-13",
+              "typeId": "pipe_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "E", "to": "S" }]
+            },
+            {
+              "id": "calc-0000067",
+              "typeId": "unloader_1",
+              "x": 26,
+              "y": 20,
+              "rotation": 270,
+              "config": { "portItems": { "S:1": "item_copper_bottle" } }
+            },
+            {
+              "id": "calc-belt-27-21",
+              "x": 27,
+              "y": 21,
+              "typeId": "log_admission",
+              "rotation": 270,
+              "config": {
+                "portItems": { "S:0": "item_copper_bottle" },
+                "portLimits": { "S:0": 10 }
+              }
+            },
+            {
+              "x": 28,
+              "y": 21,
+              "id": "calc-belt-28-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 29,
+              "y": 21,
+              "id": "calc-belt-29-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 30,
+              "y": 21,
+              "id": "calc-belt-30-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "W", "to": "N" }]
+            },
+            {
+              "x": 30,
+              "y": 20,
+              "id": "calc-belt-30-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 30,
+              "y": 19,
+              "id": "calc-belt-30-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 30,
+              "y": 18,
+              "id": "calc-belt-30-18",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 30,
+              "y": 17,
+              "id": "calc-belt-30-17",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 30,
+              "y": 16,
+              "id": "calc-belt-30-16",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 30,
+              "y": 15,
+              "id": "calc-belt-30-15",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 30,
+              "y": 14,
+              "id": "calc-belt-30-14",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "S", "to": "W" }]
+            },
+            {
+              "x": 29,
+              "y": 14,
+              "id": "calc-belt-29-14",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 24,
+              "y": 19,
+              "id": "calc-belt-24-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 23,
+              "y": 19,
+              "id": "calc-belt-23-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 21,
+              "y": 19,
+              "id": "calc-belt-21-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 20,
+              "y": 19,
+              "id": "calc-belt-20-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 19,
+              "y": 19,
+              "id": "calc-belt-19-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 18,
+              "y": 19,
+              "id": "calc-belt-18-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 90,
+              "lanes": [{ "from": "E", "to": "S" }]
+            },
+            {
+              "x": 18,
+              "y": 21,
+              "id": "calc-belt-18-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "N", "to": "W" }]
+            },
+            {
+              "x": 16,
+              "y": 21,
+              "id": "calc-belt-16-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 15,
+              "y": 21,
+              "id": "calc-belt-15-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "E", "to": "N" }]
+            },
+            {
+              "x": 15,
+              "y": 20,
+              "id": "calc-belt-15-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "id": "calc-0000020",
+              "typeId": "tools_asm_mc_1",
+              "x": 10,
+              "y": 33,
+              "rotation": 90,
+              "config": {
+                "recipeId": "r_packaging_bottled_food_5_from_copper_cmpt_and_copper_bottle_filled_grass_1_basic",
+                "portItems": { "S:0": "item_bottled_food_5" }
+              }
+            },
+            {
+              "id": "calc-0000021",
+              "typeId": "log_hongs_bus_source",
+              "x": 18,
+              "y": 32,
+              "rotation": 0
+            },
+            {
+              "id": "calc-0000022",
+              "typeId": "unloader_1",
+              "x": 17,
+              "y": 32,
+              "rotation": 90,
+              "config": {
+                "portItems": {
+                  "S:1": "item_copper_bottle_filled_liquid_plant_grass_1"
+                }
+              }
+            },
+            {
+              "id": "calc-belt-16-33",
+              "x": 16,
+              "y": 33,
+              "typeId": "log_admission",
+              "rotation": 90,
+              "config": {
+                "portItems": {
+                  "S:0": "item_copper_bottle_filled_liquid_plant_grass_1"
+                },
+                "portLimits": { "S:0": 10 }
+              }
+            },
+            {
+              "x": 15,
+              "y": 33,
+              "id": "calc-belt-15-33",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 14,
+              "y": 33,
+              "id": "calc-belt-14-33",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "id": "calc-0000023",
+              "typeId": "unloader_1",
+              "x": 17,
+              "y": 35,
+              "rotation": 90,
+              "config": { "portItems": { "S:1": "item_copper_cmpt" } }
+            },
+            {
+              "id": "calc-belt-16-36",
+              "x": 16,
+              "y": 36,
+              "typeId": "log_admission",
+              "rotation": 90,
+              "config": {
+                "portItems": { "S:0": "item_copper_cmpt" },
+                "portLimits": { "S:0": 20 }
+              }
+            },
+            {
+              "x": 15,
+              "y": 36,
+              "id": "calc-belt-15-36",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "E", "to": "N" }]
+            },
+            {
+              "x": 15,
+              "y": 35,
+              "id": "calc-belt-15-35",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 15,
+              "y": 34,
+              "id": "calc-belt-15-34",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "S", "to": "W" }]
+            },
+            {
+              "x": 14,
+              "y": 34,
+              "id": "calc-belt-14-34",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 9,
+              "y": 38,
+              "id": "calc-belt-9-38",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 8,
+              "y": 38,
+              "id": "calc-belt-8-38",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 7,
+              "y": 38,
+              "id": "calc-belt-7-38",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 6,
+              "y": 38,
+              "id": "calc-belt-6-38",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 5,
+              "y": 38,
+              "id": "calc-belt-5-38",
+              "typeId": "belt_straight_1x1",
+              "rotation": 180,
+              "lanes": [{ "from": "E", "to": "W" }]
+            },
+            {
+              "x": 4,
+              "y": 38,
+              "id": "calc-belt-4-38",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "E", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 37,
+              "id": "calc-belt-4-37",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 36,
+              "id": "calc-belt-4-36",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 35,
+              "id": "calc-belt-4-35",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 34,
+              "id": "calc-belt-4-34",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 33,
+              "id": "calc-belt-4-33",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 32,
+              "id": "calc-belt-4-32",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 31,
+              "id": "calc-belt-4-31",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 30,
+              "id": "calc-belt-4-30",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 29,
+              "id": "calc-belt-4-29",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 28,
+              "id": "calc-belt-4-28",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 27,
+              "id": "calc-belt-4-27",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 26,
+              "id": "calc-belt-4-26",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 25,
+              "id": "calc-belt-4-25",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 24,
+              "id": "calc-belt-4-24",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 23,
+              "id": "calc-belt-4-23",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 22,
+              "id": "calc-belt-4-22",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 21,
+              "id": "calc-belt-4-21",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 20,
+              "id": "calc-belt-4-20",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "S", "to": "N" }]
+            },
+            {
+              "x": 4,
+              "y": 19,
+              "id": "calc-belt-4-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "S", "to": "E" }]
+            },
+            {
+              "x": 6,
+              "y": 19,
+              "id": "calc-belt-6-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 7,
+              "y": 19,
+              "id": "calc-belt-7-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 8,
+              "y": 19,
+              "id": "calc-belt-8-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 10,
+              "y": 19,
+              "id": "calc-belt-10-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 0,
+              "lanes": [{ "from": "W", "to": "E" }]
+            },
+            {
+              "x": 11,
+              "y": 19,
+              "id": "calc-belt-11-19",
+              "typeId": "belt_straight_1x1",
+              "rotation": 270,
+              "lanes": [{ "from": "W", "to": "N" }]
+            }
+          ]
+        }
+      ],
+      "depot": {
+        "initialStock": {},
+        "inflowPerMinute": {
+          "item_copper_ore": 40,
+          "item_liquid_water": 50,
+          "item_plant_grass_1": 5
+        },
+        "cap": 100000
+      }
+    }
+  ],
+  "transfers": []
+}
