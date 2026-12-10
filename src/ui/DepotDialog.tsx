@@ -8,6 +8,7 @@ import {
 import type { PlannerFixture } from '../data/schema';
 import type { SimulationRunner } from '../sim/runner';
 import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
 import { formatDecimalInput } from './localization/locale';
 import type { PlanSession } from './planSession';
 
@@ -92,10 +93,10 @@ function DepotForm({
   const [item, setItem] = useState('');
   const [error, setError] = useState<string | null>(null);
   const names = new Map(items.map(({ id, name }) => [id, name]));
-  const label = (id: string) => names.get(id) ?? id;
+  const label = (id: string) => itemName(id, names.get(id) ?? id, language);
   const available = items
     .filter(({ id }) => !rows.includes(id))
-    .toSorted((a, b) => a.name.localeCompare(b.name, language));
+    .toSorted((a, b) => label(a.id).localeCompare(label(b.id), language));
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,9 +165,9 @@ function DepotForm({
           onChange={(event) => setItem(event.currentTarget.value)}
         >
           <option value="">{t.selectItem}</option>
-          {available.map(({ id, name }) => (
+          {available.map(({ id }) => (
             <option key={id} value={id}>
-              {name}
+              {label(id)}
             </option>
           ))}
         </select>

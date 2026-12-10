@@ -497,7 +497,7 @@ test('simulates a depot chain across two sites and jumps to a remote bottleneck'
   await depot.getByLabel('Item hinzufügen').selectOption(ore);
   await depot.getByRole('button', { name: 'Hinzufügen' }).click();
   await depot
-    .getByLabel('Zufluss Ferrium Ore (/min)', { exact: true })
+    .getByLabel('Zufluss Ferrium-Erz (/min)', { exact: true })
     .fill('30');
   await depot.getByRole('button', { name: 'Speichern' }).click();
   await page.evaluate(() => window.__planner!.simAdvance(60_000));
@@ -572,7 +572,7 @@ async function buildChain(page: Page) {
     .selectOption(ore);
   await dialog.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await dialog
-    .getByLabel('Zufluss Ferrium Ore (/min)', { exact: true })
+    .getByLabel('Zufluss Ferrium-Erz (/min)', { exact: true })
     .fill('30');
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -623,7 +623,7 @@ test('runs a depot–PAC–refinery chain and shows its live cargo and productio
     String(result.depot[ferrium]),
   );
   await dialog
-    .getByLabel('Zufluss Ferrium Ore (/min)', { exact: true })
+    .getByLabel('Zufluss Ferrium-Erz (/min)', { exact: true })
     .fill('30,5');
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.getByTestId('sim-time')).toHaveText('00:00:00');
@@ -632,7 +632,7 @@ test('runs a depot–PAC–refinery chain and shows its live cargo and productio
   await expect(page.getByTestId('planner-canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Depot', exact: true }).click();
   await expect(
-    dialog.getByLabel('Zufluss Ferrium Ore (/min)', { exact: true }),
+    dialog.getByLabel('Zufluss Ferrium-Erz (/min)', { exact: true }),
   ).toHaveValue('30,5');
 });
 

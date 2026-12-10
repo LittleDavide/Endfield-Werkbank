@@ -139,6 +139,50 @@ test('shows the depot and transfer form in English without changing rates', asyn
   ).toBeVisible();
 });
 
+test('uses sourced Ferrium names in the depot without changing saved IDs or rates', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('region-select').selectOption('wuling');
+  await page.getByRole('button', { name: 'Depot', exact: true }).click();
+  const depot = page.getByRole('dialog', { name: 'Depot' });
+  const dePicker = depot.getByLabel('Item hinzufügen');
+  const catalog = [
+    ['item_iron_nugget', 'Ferrium', 'Ferrium'],
+    ['item_iron_ore', 'Ferrium-Erz', 'Ferrium Ore'],
+    ['item_iron_powder', 'Ferrium-Pulver', 'Ferrium Powder'],
+  ] as const;
+  for (const [id, de] of catalog) {
+    await expect(dePicker.locator(`option[value="${id}"]`)).toHaveText(de);
+  }
+  await dePicker.selectOption('item_iron_ore');
+  await depot.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await depot.getByLabel('Zufluss Ferrium-Erz (/min)').fill('12,5');
+  await depot.getByRole('button', { name: 'Speichern', exact: true }).click();
+  const exportPlan = async (label: string) => {
+    await page.getByRole('button', { name: 'Plan', exact: true }).click();
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: label, exact: true }).click();
+    return readFile((await (await pending).path())!, 'utf8');
+  };
+  const before = await exportPlan('JSON exportieren');
+  await page.getByTestId('language-select').selectOption('en');
+  await page.getByRole('button', { name: 'Depot', exact: true }).click();
+  await expect(depot.getByLabel('Inflow Ferrium Ore (/min)')).toHaveValue(
+    '12.5',
+  );
+  for (const [id, , en] of catalog.filter(([id]) => id !== 'item_iron_ore')) {
+    await expect(
+      depot.getByLabel('Add item').locator(`option[value="${id}"]`),
+    ).toHaveText(en);
+  }
+  await expect(depot.locator('input[name="inflow:item_iron_ore"]')).toHaveValue(
+    '12.5',
+  );
+  await depot.getByRole('button', { name: 'Close', exact: true }).click();
+  expect(await exportPlan('Export JSON')).toBe(before);
+});
+
 test('translates the selected Wuling controller and its canvas rule in place', async ({
   page,
 }) => {
