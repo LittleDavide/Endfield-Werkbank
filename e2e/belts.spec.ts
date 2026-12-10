@@ -764,3 +764,60 @@ test('selects built band sections across a bridge and below a crossing pipe', as
     'Bandstrecke (37, 30) → (40, 30) · 4 Bandfelder · rechnerisch 8 s · Bandkapazität: 30 Einheiten/min · Start verbunden · Ende offen · Simuliert: Nicht gestartet',
   );
 });
+
+for (const [
+  controller,
+  category,
+  machine,
+  machineCategory,
+  x,
+  y,
+  wrong,
+  expected,
+] of [
+  [
+    'log_admission',
+    'beltLogistics',
+    'grinder_1',
+    'basicProduction',
+    35,
+    33,
+    2,
+    0,
+  ],
+  [
+    'pipe_admission',
+    'pipeLogistics',
+    'liquid_purifier_1',
+    'advancedManufacturing',
+    33,
+    37,
+    1,
+    270,
+  ],
+] as const) {
+  test(`snaps ${controller} directly to an isolated Wuling machine port`, async ({
+    page,
+  }) => {
+    await openPlanner(page);
+    await selectWuling(page);
+    await page.getByTestId(`category-${machineCategory}`).click();
+    await page.getByTestId(`tool-${machine}`).click();
+    const offset = controller === 'log_admission' ? 1 : 2;
+    await clickCell(page, 34 + offset, 34 + offset);
+    await expect
+      .poll(() => entityAt(page, 34, 34))
+      .toMatchObject({ typeId: machine, rotation: 0 });
+    await page.keyboard.press('Escape');
+    await page.getByTestId(`category-${category}`).click();
+    await page.getByTestId(`tool-${controller}`).click();
+    for (let turn = 0; turn < wrong; turn++) await page.keyboard.press('r');
+    await clickCell(page, x, y);
+    await expect
+      .poll(() => entityAt(page, x, y))
+      .toMatchObject({
+        typeId: controller,
+        rotation: expected,
+      });
+  });
+}
