@@ -14,6 +14,7 @@ import {
   updatePlanDepot,
 } from './plan';
 import { createEditor } from '../editor/editor';
+import { locatePort } from '../domain/ports';
 import { calculateFactory } from '../sim/calculator';
 
 it.each([
@@ -243,4 +244,61 @@ it('proposes only the six factory sites and preserves a saved agricultural layou
     'wuling_yuanyuan_zhuang',
   ]);
   expect(planSite(proposal.plan, farm)).toEqual(planSite(saved, farm));
+});
+
+it.each([
+  'liquid_purifier_1',
+  'liquid_purifier_1_gas',
+  'transmuter_1_gastrans',
+  'transmuter_1_liquidtrans',
+  'transmuter_2_gastrans',
+  'transmuter_2_solidtrans',
+])('preserves %s port geometry and media in all four rotations', (typeId) => {
+  const [main] = fromPackSites(wuling);
+  const building = packSchema
+    .parse(wuling)
+    .buildings.find(({ id }) => id === typeId)!;
+  const { width, height } = building;
+  expect(width).toBe(height);
+
+  for (const rotation of [0, 90, 180, 270] as const) {
+    const editor = createEditor(main).getState;
+    expect(
+      editor().execute({
+        kind: 'place',
+        typeId,
+        cell: { x: 34, y: 34 },
+        rotation,
+      }),
+    ).toBe(true);
+    const entity = editor().layout.entities.find(
+      (entry) => entry.typeId === typeId,
+    )!;
+    const inspected = editor().inspectPorts(entity);
+    expect(inspected).toHaveLength(building.ports.length);
+
+    for (const [index, sourcePort] of building.ports.entries()) {
+      const offset = sourcePort.index + 0.5;
+      // Pack indices follow the perimeter clockwise from each side's first corner.
+      const base = {
+        N: { x: offset, y: 0, dx: 0, dy: -1 },
+        E: { x: width, y: offset, dx: 1, dy: 0 },
+        S: { x: width - offset, y: height, dx: 0, dy: 1 },
+        W: { x: 0, y: height - offset, dx: -1, dy: 0 },
+      };
+      let { x, y, dx, dy } = base[sourcePort.side];
+      for (let turn = 0; turn < rotation / 90; turn++) {
+        [x, y, dx, dy] = [height - y, x, -dy || 0, dx];
+      }
+      const port = inspected[index]!;
+      expect(port.kind).toBe(sourcePort.kind);
+      expect(port.medium).toBe(sourcePort.medium);
+      expect(port.fluidDomain).toBe(sourcePort.fluidDomain);
+      const expectedLocation = { point: { x, y }, outward: { x: dx, y: dy } };
+      expect(locatePort(port, building, 0)).toEqual(expectedLocation);
+      expect(locatePort(sourcePort, building, rotation)).toEqual(
+        expectedLocation,
+      );
+    }
+  }
 });
