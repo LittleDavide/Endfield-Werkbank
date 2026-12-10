@@ -106,16 +106,6 @@ export function ReportDialog({
     maximumFractionDigits: 2,
     signDisplay: 'exceptZero',
   });
-  // Transfer report rows store labels, not IDs. Use the report's own
-  // region index rather than current editor state or text replacement.
-  const transferRegionName = (name: string) => {
-    const matching = report?.regions.filter(
-      ({ regionName }) => regionName === name,
-    );
-    return matching?.length === 1
-      ? displayRegionName(matching[0]!.regionId, name, language)
-      : name;
-  };
   return (
     <dialog
       ref={dialog}
@@ -288,9 +278,19 @@ export function ReportDialog({
                   <tbody>
                     {report.transfers.map((row) => (
                       <tr key={row.id}>
-                        <td>{transferRegionName(row.from)}</td>
-                        <td>{transferRegionName(row.to)}</td>
-                        <th scope="row">{row.item}</th>
+                        <td>
+                          {displayRegionName(
+                            row.fromRegion,
+                            row.from,
+                            language,
+                          )}
+                        </td>
+                        <td>
+                          {displayRegionName(row.toRegion, row.to, language)}
+                        </td>
+                        <th scope="row">
+                          {itemName(row.itemId, row.item, language)}
+                        </th>
                         <ReportRate value={row.planned} format={amount} />
                         <ReportRate value={row.actual} format={amount} />
                         <td className="report-warning">

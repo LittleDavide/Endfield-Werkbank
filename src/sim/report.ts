@@ -109,6 +109,9 @@ type RegionArea = Area & ReportRegion;
 
 interface TransferRow {
   id: string;
+  fromRegion: string;
+  toRegion: string;
+  itemId: string;
   from: string;
   to: string;
   item: string;
@@ -662,6 +665,9 @@ export function createPlanReport(
       )!;
       return {
         id,
+        fromRegion,
+        toRegion,
+        itemId,
         from: models.get(fromRegion)!.region.name,
         to: models.get(toRegion)!.region.name,
         item:

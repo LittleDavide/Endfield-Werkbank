@@ -307,6 +307,7 @@ test('reopens the same Wuling simulation report in English with localized rates 
     .getByRole('row')
     .filter({ hasText: /Wuling/ });
   await expect(row.getByRole('cell').nth(2)).toContainText('12,5 /min');
+  await expect(row.getByRole('rowheader')).toHaveText('Originium-Erz');
   await expect(row).toContainText('unterversorgt');
   const download = async (button: string) => {
     const pending = page.waitForEvent('download');
@@ -335,6 +336,7 @@ test('reopens the same Wuling simulation report in English with localized rates 
     english.getByRole('heading', { name: 'Bottlenecks' }),
   ).toBeVisible();
   await expect(row.getByRole('cell').nth(2)).toContainText('12.5 /min');
+  await expect(row.getByRole('rowheader')).toHaveText('Originium Ore');
   await expect(row).toContainText('insufficient supply');
   expect(await download('Transfers CSV')).toBe(csv);
   await english.getByRole('button', { name: 'Close' }).press('Enter');
