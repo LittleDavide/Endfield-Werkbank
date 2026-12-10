@@ -4,9 +4,11 @@
 
 ## GitHub-Checks
 
-Code-PRs und Release-Läufe führen die volle Chromium-Suite aus. Nach dem Merge auf `main` laufen Code-, CLI- und Build-Checks und ein Browser-Kurztest. Reine Markdown-PRs verwenden den Formatcheck. Zusätzliche Bilddateien können den vollständigen Lauf auslösen. Neue Commits brechen ältere Läufe desselben PRs ab.
+Entwurfs-PRs starten keine Testjobs. «Ready for review» löst die vorgesehenen Checks automatisch aus, auch ohne neuen Commit. Wird ein PR wieder zum Entwurf, endet ein noch laufender PR-Check. Lokale Vorabtests bleiben Pflicht.
+
+Code-PRs in Review und Release-Läufe führen die volle Chromium-Suite aus. Nach dem Merge auf `main` laufen Code-, CLI- und Build-Checks und ein Browser-Kurztest. Reine Markdown-PRs verwenden den Formatcheck. Zusätzliche Bilddateien können den vollständigen Lauf auslösen. Neue Commits brechen ältere Läufe desselben PRs ab.
 `Checks (Chromium)` ist der gemeinsame Abschlusscheck und wird nur grün,
-wenn beide Jobs bestanden sind. Bei Browsertest-Fehlern liegen die verfügbaren
+wenn die für diesen Lauf vorgesehenen Jobs bestanden sind. Bei Browsertest-Fehlern liegen die verfügbaren
 Testdetails für sieben Tage als Artefakt beim Lauf.
 
 Mit einer angemeldeten [GitHub CLI](https://cli.github.com/) aus dem Repo:
