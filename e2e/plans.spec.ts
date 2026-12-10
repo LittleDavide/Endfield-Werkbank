@@ -252,3 +252,38 @@ for (const { hasVisibleBelt, expectedRegion, expectedSite, name } of [
     expect(JSON.parse(await exportText(page))).toEqual(plan);
   });
 }
+
+test('imports and re-exports the native Jingyu Hetonite reference', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await plannerReady(page);
+  const buffer = await readFile(
+    new URL(
+      '../src/sim/fixtures/wuling-jingyu-hetonite.v2.json',
+      import.meta.url,
+    ),
+  );
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'Jingyu-Hetonit.json',
+    mimeType: 'application/json',
+    buffer,
+  });
+  await expect(page.getByTestId('active-plan')).toHaveText('Jingyu-Hetonit');
+  await expect(page.getByTestId('region-select')).toHaveValue('wuling');
+  await expect(page.getByTestId('site-select')).toHaveValue(
+    'wuling_tianwangping_aid',
+  );
+  await expect
+    .poll(async () =>
+      (await entities(page)).filter(({ config }) => config?.recipeId),
+    )
+    .toHaveLength(8);
+  const expected: Plan = JSON.parse(buffer.toString('utf8'));
+  const exported: Plan = JSON.parse(await exportText(page));
+  // The browser also initializes the default Tal IV region.
+  expect(exported.schemaVersion).toBe(2);
+  expect(exported.regions.find(({ id }) => id === 'wuling')).toEqual(
+    expected.regions.find(({ id }) => id === 'wuling'),
+  );
+});
