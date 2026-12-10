@@ -67,10 +67,21 @@ interface DepotRow extends ReportRegion {
   capReached: boolean;
   sites: SiteFlow[];
 }
+interface RecipeMaterial {
+  itemId: string;
+  name: string;
+  quantity: number;
+  fluid: boolean;
+}
+interface ReportRecipe {
+  inputs: RecipeMaterial[];
+  outputs: RecipeMaterial[];
+}
 interface Group extends ReportSite {
   key: string;
   typeName: string;
   recipeName: string;
+  recipe?: ReportRecipe;
   entityIds: string[];
   theoreticalPerMinute: number | null;
   cycles: number;
@@ -80,6 +91,7 @@ interface MachineRow extends ReportSite {
   key: string;
   typeName: string;
   recipeName: string;
+  recipe?: ReportRecipe;
   entityIds: string[];
   count: number;
   theoreticalPerMinute: number | null;
@@ -285,16 +297,28 @@ function emptyTimes(): StatusTimes {
   };
 }
 
-function recipeLabel(
+function reportRecipe(
   recipe: NonNullable<BuildingDefinition['recipes']>[number],
   fluidItems: ReadonlySet<string>,
-) {
-  const names = (entries: typeof recipe.inputs) =>
+): ReportRecipe {
+  const materials = (entries: typeof recipe.inputs) =>
+    entries.map(({ itemId, name, quantity }) => ({
+      itemId,
+      name,
+      quantity,
+      fluid: fluidItems.has(itemId),
+    }));
+  return {
+    inputs: materials(recipe.inputs),
+    outputs: materials(recipe.outputs),
+  };
+}
+
+function recipeLabel(recipe: ReportRecipe) {
+  const names = (entries: RecipeMaterial[]) =>
     entries
-      .map(({ itemId, name, quantity }) =>
-        fluidItems.has(itemId)
-          ? `${quantity} Einh. ${name}`
-          : `${quantity}× ${name}`,
+      .map(({ name, quantity, fluid }) =>
+        fluid ? `${quantity} Einh. ${name}` : `${quantity}× ${name}`,
       )
       .join(' + ');
   return `${names(recipe.inputs) || 'Ohne Eingabe'} → ${names(recipe.outputs) || 'Ohne Ausgabe'}`;
@@ -328,13 +352,13 @@ function machineRows(
     ]);
     let group = groups.get(key);
     if (!group) {
+      const materials = recipe && reportRecipe(recipe, end.topology.fluidItems);
       group = {
         ...site,
         key,
         typeName: building.name,
-        recipeName: recipe
-          ? recipeLabel(recipe, end.topology.fluidItems)
-          : 'Kein Rezept',
+        recipe: materials,
+        recipeName: materials ? recipeLabel(materials) : 'Kein Rezept',
         entityIds: [],
         theoreticalPerMinute: recipe ? 60 / recipe.duration : null,
         cycles: 0,

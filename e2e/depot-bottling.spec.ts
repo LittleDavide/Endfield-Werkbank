@@ -94,6 +94,9 @@ test('bottles depot water in Wuling without a pump and keeps the same flow after
     const report = page.getByRole('dialog', { name: 'Bericht' });
     await expect(report).toBeVisible();
     await expect(page.getByTestId('sim-time')).toHaveText('00:10:00');
+    await expect(
+      report.getByText(/1× Ferrium-Flasche \+ 1 Einh\. Sauberes Wasser →/),
+    ).toBeVisible();
     const waterRow = report
       .getByTestId('regional-depot')
       .getByRole('row', { name: /^Wuling Sauberes Wasser \(Einh\.\) / });
@@ -113,7 +116,7 @@ test('bottles depot water in Wuling without a pump and keeps the same flow after
     await page.getByRole('button', { name: 'Report', exact: true }).click();
     const english = page.getByRole('dialog', { name: 'Report' });
     await expect(
-      english.getByText(/units Clean Water.*Ferrium Bottle/),
+      english.getByText(/1× Ferrium Bottle \+ 1 units Clean Water →/),
     ).toBeVisible();
     await expect(
       english.getByText(

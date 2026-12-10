@@ -73,8 +73,8 @@ The current packs contain 266 distinct item IDs. The 50 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
 canvas controller rules, and report rows that carry an item ID.
-Unmapped items keep their pack label. Calculator diagnostics and the report's
-legacy ingredient strings do not carry consistently structured item IDs;
+Unmapped items keep their pack label. Calculator diagnostics do not
+consistently carry structured item IDs;
 do not infer IDs from name substrings. Map and factory-site names are a separate
 verification task and are not inferred from item, mission, or outpost names.
 

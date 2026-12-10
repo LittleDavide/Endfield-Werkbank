@@ -419,6 +419,9 @@ test('shows the same Ferrium proposal in English and German and exports identica
   await expect(
     report.getByRole('button', { name: /^Veredelungseinheit · X/ }).first(),
   ).toBeVisible();
+  await expect(
+    report.getByText('1× Ferrium-Erz → 1× Ferrium', { exact: true }),
+  ).toBeVisible();
   const germanCsv = await download('Maschinen als CSV');
   await report.getByRole('button', { name: 'Schließen' }).click();
 
@@ -435,6 +438,9 @@ test('shows the same Ferrium proposal in English and German and exports identica
       .getByRole('dialog', { name: 'Report' })
       .getByRole('button', { name: /^Refining Unit · X/ })
       .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText('1× Ferrium Ore → 1× Ferrium', { exact: true }),
   ).toBeVisible();
   expect(await download('Machines CSV')).toBe(germanCsv);
 });

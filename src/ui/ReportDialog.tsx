@@ -4,7 +4,6 @@ import type { Ref } from 'react';
 import {
   reportCsv,
   reportStatuses,
-  statusLabels,
   type SimulationReport,
 } from '../sim/report';
 import { formatSimulationTime } from './formatSimulationTime';
@@ -58,29 +57,19 @@ function ReportRate({
 }
 
 function localizedRecipeLabel(
-  label: string,
-  t: ReturnType<typeof useLocale>['t'],
+  recipe: SimulationReport['machines'][number]['recipe'],
+  { language, t }: ReturnType<typeof useLocale>,
   format: Intl.NumberFormat,
 ) {
-  if (label === statusLabels['no-recipe']) return t.noRecipe;
-  // The report also backs CSV export. Translate its display-only unit markers
-  // here, without altering the exported label or the source-data item names.
-  return label
-    .split(' → ')
-    .map((side) => {
-      if (side === 'Ohne Eingabe') return t.noRecipeInput;
-      if (side === 'Ohne Ausgabe') return t.noRecipeOutput;
-      return side
-        .split(' + ')
-        .map((entry) =>
-          entry.replace(/^(\d+(?:\.\d+)?)( Einh\. |× )/, (_, value, unit) => {
-            const count = format.format(Number(value));
-            return unit === '× ' ? `${count}× ` : `${count} ${t.shortUnits} `;
-          }),
-        )
-        .join(' + ');
-    })
-    .join(' → ');
+  if (!recipe) return t.noRecipe;
+  const materials = (entries: typeof recipe.inputs) =>
+    entries
+      .map(
+        ({ itemId, name, quantity, fluid }) =>
+          `${format.format(quantity)}${fluid ? ` ${t.shortUnits}` : '×'} ${itemName(itemId, name, language)}`,
+      )
+      .join(' + ');
+  return `${materials(recipe.inputs) || t.noRecipeInput} → ${materials(recipe.outputs) || t.noRecipeOutput}`;
 }
 
 export function ReportDialog({
@@ -92,7 +81,8 @@ export function ReportDialog({
   report: SimulationReport | null;
   selectEntities: SelectReportEntities;
 }) {
-  const { language, t } = useLocale();
+  const locale = useLocale();
+  const { language, t } = locale;
   // Match report rows by scoped entity ID, never by display name.
   const machineNames = new Map<string, string>();
   for (const row of report?.machines ?? []) {
@@ -443,7 +433,7 @@ export function ReportDialog({
                             {reportMachineName(row, language)}
                           </button>
                           <span className="report-recipe">
-                            {localizedRecipeLabel(row.recipeName, t, amount)}
+                            {localizedRecipeLabel(row.recipe, locale, amount)}
                           </span>
                         </th>
                         <td>{amount.format(row.count)}</td>
