@@ -1,0 +1,766 @@
+{
+  "item_Ingredient_flour_1": {
+    "de": "Mehl",
+    "en": "Flour"
+  },
+  "item_Ingredient_oil_1": {
+    "de": "Samenöl",
+    "en": "Seed Oil"
+  },
+  "item_Ingredient_paprika_1": {
+    "de": "Gemahlener Pfeffer",
+    "en": "Ground Pepper"
+  },
+  "item_Ingredient_starch_1": {
+    "de": "Stärke",
+    "en": "Starch"
+  },
+  "item_Ingredient_sugar_1": {
+    "de": "Zucker",
+    "en": "Sugar"
+  },
+  "item_activity_copper_poly": {
+    "de": "Proto-Xiran-Cuprium",
+    "en": "Proto Xiran-Cuprium"
+  },
+  "item_activity_copper_poly_cmpt": {
+    "de": "Proto-Xiran-Cuprium-Teil",
+    "en": "Proto Xiran-Cuprium Part"
+  },
+  "item_activity_copper_poly_gas": {
+    "de": "Proto-Xiran-Cuprium-Gas",
+    "en": "Proto Xiran-Cuprium Gas"
+  },
+  "item_activity_copper_poly_tool": {
+    "de": "Proto-Xiran-Cuprium-Rahmen",
+    "en": "Proto Xiran-Cuprium Frame"
+  },
+  "item_activity_copper_xiranite_tool": {
+    "de": "Proto-Cuprium-Rahmen",
+    "en": "Proto Cuprium Frame"
+  },
+  "item_activity_xiranite_bottle": {
+    "de": "Experimentelle Xiranit-Flasche",
+    "en": "Experimental Xiranite Bottle"
+  },
+  "item_activity_xiranite_box": {
+    "de": "Proto-Geschoss Chubby Lung",
+    "en": "Proto Chubby Lung Shell"
+  },
+  "item_activity_xiranite_cmpt": {
+    "de": "Experimentelles Xiranit-Teil",
+    "en": "Experimental Xiranite Part"
+  },
+  "item_activity_xiranite_enr_bottle": {
+    "de": "Experimentelle Schwere Xiranit-Flasche",
+    "en": "Experimental Heavy Xiranite Bottle"
+  },
+  "item_activity_xiranite_enr_box": {
+    "de": "Proto-Schweres-Geschoss Chubby Lung",
+    "en": "Proto Chubby Lung Heavy Shell"
+  },
+  "item_activity_xiranite_enr_cmpt": {
+    "de": "Experimentelles Schweres Xiranit-Teil",
+    "en": "Experimental Heavy Xiranite Part"
+  },
+  "item_activity_xiranite_enr_hulu": {
+    "de": "Xiranit-Jadekalebasse",
+    "en": "Xiranite Jade Gourd"
+  },
+  "item_activity_xiranite_enr_lung": {
+    "de": "Schweres-Xiranit-Chubby-Lung",
+    "en": "Heavy Xiranite Chubby Lung"
+  },
+  "item_activity_xiranite_enr_nugget": {
+    "de": "Proto-Schweres-Xiranit",
+    "en": "Proto Heavy Xiranite"
+  },
+  "item_activity_xiranite_enr_tool": {
+    "de": "Experimenteller Xiranit-farbener Zerstäuber",
+    "en": "Experimental Xiran-Hue Atomizer"
+  },
+  "item_activity_xiranite_hulu": {
+    "de": "Xiranit-Kalebasse",
+    "en": "Xiranite Gourd"
+  },
+  "item_activity_xiranite_lung": {
+    "de": "Xiranit-Chubby-Lung",
+    "en": "Xiranite Chubby Lung"
+  },
+  "item_activity_xiranite_nugget": {
+    "de": "Proto-Xiranit",
+    "en": "Proto Xiranite"
+  },
+  "item_bottled_food_1": {
+    "de": "Dosen-Zitromen [C]",
+    "en": "Canned Citrome [C]"
+  },
+  "item_bottled_food_2": {
+    "de": "Dosen-Zitromen [B]",
+    "en": "Canned Citrome [B]"
+  },
+  "item_bottled_food_3": {
+    "de": "Dosen-Zitromen [A]",
+    "en": "Canned Citrome [A]"
+  },
+  "item_bottled_food_4": {
+    "de": "Jincao-Limonade",
+    "en": "Jincao Drink"
+  },
+  "item_bottled_food_5": {
+    "de": "Jincao-Tee",
+    "en": "Jincao Tea"
+  },
+  "item_bottled_rec_hp_1": {
+    "de": "Buchweizen-Pille [C]",
+    "en": "Buck Capsule [C]"
+  },
+  "item_bottled_rec_hp_2": {
+    "de": "Buchweizen-Pille [B]",
+    "en": "Buck Capsule [B]"
+  },
+  "item_bottled_rec_hp_3": {
+    "de": "Buchweizen-Pille [A]",
+    "en": "Buck Capsule [A]"
+  },
+  "item_bottled_rec_hp_4": {
+    "de": "Yazhen-Spritze [C]",
+    "en": "Yazhen Syringe [C]"
+  },
+  "item_bottled_rec_hp_5": {
+    "de": "Yazhen-Spritze [A]",
+    "en": "Yazhen Syringe [A]"
+  },
+  "item_byproduct_bean_1": {
+    "de": "Ballerbsenkapsel",
+    "en": "Ballpea Pod"
+  },
+  "item_byproduct_bean_moss_1": {
+    "de": "Ballerbsenkapselpulver",
+    "en": "Ballpea Pod Powder"
+  },
+  "item_byproduct_potato_1": {
+    "de": "Pingknollenblatt",
+    "en": "Pingtuber Leaf"
+  },
+  "item_byproduct_potato_moss_1": {
+    "de": "Pingknollenblattpulver",
+    "en": "Pingtuber Leaf Powder"
+  },
+  "item_carbon_enr": {
+    "de": "Stabilisiertes Carbon",
+    "en": "Stabilized Carbon"
+  },
+  "item_carbon_enr_powder": {
+    "de": "Verdichtetes Carbon-Pulver",
+    "en": "Dense Carbon Powder"
+  },
+  "item_carbon_mtl": {
+    "de": "Carbon",
+    "en": "Carbon"
+  },
+  "item_carbon_powder": {
+    "de": "Carbon-Pulver",
+    "en": "Carbon Powder"
+  },
+  "item_copper_bottle": {
+    "de": "Cuprium-Flasche",
+    "en": "Cuprium Bottle"
+  },
+  "item_copper_bright": {
+    "de": "Luzidolit",
+    "en": "Lucidolite"
+  },
+  "item_copper_bright_cmpt": {
+    "de": "Luzidolit-Teil",
+    "en": "Lucidolite Part"
+  },
+  "item_copper_bright_cube": {
+    "de": "Luzidolit-Akkueinheit",
+    "en": "Lucidolite Energy Brick"
+  },
+  "item_copper_cmpt": {
+    "de": "Cuprium-Teil",
+    "en": "Cuprium Part"
+  },
+  "item_copper_enr": {
+    "de": "Hetonit",
+    "en": "Hetonite"
+  },
+  "item_copper_enr2": {
+    "de": "Pyrrolit",
+    "en": "Pyrrolite"
+  },
+  "item_copper_enr2_cmpt": {
+    "de": "Pyrrolit-Teil",
+    "en": "Pyrrolite Part"
+  },
+  "item_copper_enr_bottle": {
+    "de": "Hetonit-Flasche",
+    "en": "Hetonite Bottle"
+  },
+  "item_copper_enr_cmpt": {
+    "de": "Hetonit-Teil",
+    "en": "Hetonite Part"
+  },
+  "item_copper_enr_heng": {
+    "de": "Equprium",
+    "en": "Equprium"
+  },
+  "item_copper_hui": {
+    "de": "T-Cuprium",
+    "en": "T-Cuprium"
+  },
+  "item_copper_hui_cmpt": {
+    "de": "T-Cuprium-Teil",
+    "en": "T-Cuprium Part"
+  },
+  "item_copper_jar": {
+    "de": "Cuprium-Behälter",
+    "en": "Cuprium Canister"
+  },
+  "item_copper_ming": {
+    "de": "L-Cuprium",
+    "en": "L-Cuprium"
+  },
+  "item_copper_ming_cmpt": {
+    "de": "L-Cuprium-Teil",
+    "en": "L-Cuprium Part"
+  },
+  "item_copper_nugget": {
+    "de": "Cuprium",
+    "en": "Cuprium"
+  },
+  "item_copper_ore": {
+    "de": "Cuprium-Erz",
+    "en": "Cuprium Ore"
+  },
+  "item_copper_powder": {
+    "de": "Cuprium-Pulver",
+    "en": "Cuprium Powder"
+  },
+  "item_copper_xiranite_hui": {
+    "de": "Schwere CuPKT-IK",
+    "en": "CuPKG Heavy IC"
+  },
+  "item_copper_xiranite_ming": {
+    "de": "CuPKT-Luminarit-Komponente",
+    "en": "CuPKG Luminarite Component"
+  },
+  "item_corp_bean_1": {
+    "de": "Ballerbse",
+    "en": "Ballpea"
+  },
+  "item_corp_bean_seed_1": {
+    "de": "Ballerbsen-Saat",
+    "en": "Ballpea Seeds"
+  },
+  "item_corp_cabbage_1": {
+    "de": "Kohl",
+    "en": "Cabbage"
+  },
+  "item_corp_cabbage_2": {
+    "de": "Kohl [A]",
+    "en": "Cabbage [A]"
+  },
+  "item_corp_cabbage_seed_1": {
+    "de": "Kohl-Saat",
+    "en": "Cabbage Seeds"
+  },
+  "item_corp_canolaflower_1": {
+    "de": "Ölsamenblüte",
+    "en": "Oilseed Bloom"
+  },
+  "item_corp_canolaflower_seed_1": {
+    "de": "Ölsamen-Saat",
+    "en": "Oilseeds"
+  },
+  "item_corp_mushroom_1": {
+    "de": "Pikantpilz",
+    "en": "Relishroom"
+  },
+  "item_corp_mushroom_2": {
+    "de": "Pikantpilz [A]",
+    "en": "Relishroom [A]"
+  },
+  "item_corp_mushroom_seed_1": {
+    "de": "Pikantpilz-Sporen",
+    "en": "Relishroom Spores"
+  },
+  "item_corp_potato_1": {
+    "de": "Pingknolle",
+    "en": "Pingtuber"
+  },
+  "item_corp_potato_seed_1": {
+    "de": "Pingknollen-Steckling",
+    "en": "Pingtuber Cutting"
+  },
+  "item_corp_strawberry_1": {
+    "de": "Sauerbeere",
+    "en": "Sourberry"
+  },
+  "item_corp_strawberry_2": {
+    "de": "Sauerbeere [A]",
+    "en": "Sourberry [A]"
+  },
+  "item_corp_strawberry_seed_1": {
+    "de": "Sauerbeeren-Saat",
+    "en": "Sourberry Seeds"
+  },
+  "item_corp_sugarcane_1": {
+    "de": "Knusperschilf",
+    "en": "Crunchcane"
+  },
+  "item_corp_sugarcane_seed_1": {
+    "de": "Knusperschilf-Steckling",
+    "en": "Crunchcane Cutting"
+  },
+  "item_corp_tomato_1": {
+    "de": "Matenbeere",
+    "en": "Matoberry"
+  },
+  "item_corp_tomato_seed_1": {
+    "de": "Matenbeeren-Saat",
+    "en": "Matoberry Seeds"
+  },
+  "item_corp_whitegourd_1": {
+    "de": "Weißmelone",
+    "en": "Whitemelon"
+  },
+  "item_corp_whitegourd_seed_1": {
+    "de": "Weißmelonen-Saat",
+    "en": "Whitemelon Seeds"
+  },
+  "item_crystal_enr": {
+    "de": "Gepackte Origo-Kruste",
+    "en": "Packed Origocrust"
+  },
+  "item_crystal_enr_powder": {
+    "de": "Verdichtetes Origo-Krusten-Pulver",
+    "en": "Dense Origocrust Powder"
+  },
+  "item_crystal_powder": {
+    "de": "Origo-Krusten-Pulver",
+    "en": "Origocrust Powder"
+  },
+  "item_crystal_shell": {
+    "de": "Origo-Kruste",
+    "en": "Origocrust"
+  },
+  "item_equip_script_1": {
+    "de": "Amethyst-Komponente",
+    "en": "Amethyst Component"
+  },
+  "item_equip_script_2": {
+    "de": "Ferrium-Komponente",
+    "en": "Ferrium Component"
+  },
+  "item_equip_script_3": {
+    "de": "Cryston-Komponente",
+    "en": "Cryston Component"
+  },
+  "item_equip_script_4": {
+    "de": "Xiranit-Komponente",
+    "en": "Xiranite Component"
+  },
+  "item_equip_script_4_1": {
+    "de": "Cuprium-Komponente",
+    "en": "Cuprium Component"
+  },
+  "item_equip_script_4_2": {
+    "de": "Hetonit-Komponente",
+    "en": "Hetonite Component"
+  },
+  "item_equip_script_4_3": {
+    "de": "Pyrrolit-Komponente",
+    "en": "Pyrrolite Component"
+  },
+  "item_filter_core": {
+    "de": "Separatorkern",
+    "en": "Separator Core"
+  },
+  "item_gas_acid": {
+    "de": "Acridgen",
+    "en": "Acridgen"
+  },
+  "item_gas_copper": {
+    "de": "Cuprium-Gas",
+    "en": "Cuprium Gas"
+  },
+  "item_gas_copper_bright_clear": {
+    "de": "Klares Luzidolit-Gas",
+    "en": "Clean Lucidolite Gas"
+  },
+  "item_gas_copper_bright_turbid": {
+    "de": "Trübes Luzidolit-Gas",
+    "en": "Turbid Lucidolite Gas"
+  },
+  "item_gas_copper_enr": {
+    "de": "Hetonit-Gas",
+    "en": "Hetonite Gas"
+  },
+  "item_gas_copper_enr2": {
+    "de": "Pyrrolit-Gas",
+    "en": "Pyrrolite Gas"
+  },
+  "item_gas_copper_enr_heng": {
+    "de": "Equprium-Gas",
+    "en": "Equprium Gas"
+  },
+  "item_gas_inert": {
+    "de": "Inergen",
+    "en": "Inergen"
+  },
+  "item_gas_water": {
+    "de": "Aquagen",
+    "en": "Aquagen"
+  },
+  "item_gas_xiranite": {
+    "de": "Xiragen",
+    "en": "Xiragen"
+  },
+  "item_gas_xiranite_enr": {
+    "de": "Schweres Xiragen",
+    "en": "Heavy Xiragen"
+  },
+  "item_gas_xiranite_enr_heng": {
+    "de": "Equiragen",
+    "en": "Equiragen"
+  },
+  "item_glass_bottle": {
+    "de": "Amethyst-Flasche",
+    "en": "Amethyst Bottle"
+  },
+  "item_glass_cmpt": {
+    "de": "Amethyst-Teil",
+    "en": "Amethyst Part"
+  },
+  "item_glass_enr_bottle": {
+    "de": "Cryston-Flasche",
+    "en": "Cryston Bottle"
+  },
+  "item_glass_enr_cmpt": {
+    "de": "Cryston-Teil",
+    "en": "Cryston Part"
+  },
+  "item_inn_drink_10": {
+    "de": "Abgefüllter Dämmerbeerensaft",
+    "en": "Bottled Duskberry Juice"
+  },
+  "item_inn_drink_2": {
+    "de": "Abgefüllte Milch",
+    "en": "Bottled Milk"
+  },
+  "item_inn_drink_4": {
+    "de": "Abgefüllter Zuckerrohrsaft",
+    "en": "Bottled Canejuice"
+  },
+  "item_inn_drink_7": {
+    "de": "Abgefüllte Milch [A]",
+    "en": "Bottled Milk [A]"
+  },
+  "item_iron_bottle": {
+    "de": "Ferrium-Flasche",
+    "en": "Ferrium Bottle"
+  },
+  "item_iron_cmpt": {
+    "de": "Ferrium-Teil",
+    "en": "Ferrium Part"
+  },
+  "item_iron_enr": {
+    "de": "Stahl",
+    "en": "Steel"
+  },
+  "item_iron_enr_bottle": {
+    "de": "Stahl-Flasche",
+    "en": "Steel Bottle"
+  },
+  "item_iron_enr_cmpt": {
+    "de": "Stahl-Teil",
+    "en": "Steel Part"
+  },
+  "item_iron_enr_powder": {
+    "de": "Verdichtetes Ferrium-Pulver",
+    "en": "Dense Ferrium Powder"
+  },
+  "item_iron_nugget": {
+    "de": "Ferrium",
+    "en": "Ferrium"
+  },
+  "item_iron_ore": {
+    "de": "Ferrium-Erz",
+    "en": "Ferrium Ore"
+  },
+  "item_iron_powder": {
+    "de": "Ferrium-Pulver",
+    "en": "Ferrium Powder"
+  },
+  "item_liquid_acid": {
+    "de": "Niederschlagssäure",
+    "en": "Precipitation Acid"
+  },
+  "item_liquid_copper": {
+    "de": "Cuprium-Lösung",
+    "en": "Cuprium Solution"
+  },
+  "item_liquid_copper_enr": {
+    "de": "Hetonit-Lösung",
+    "en": "Hetonite Solution"
+  },
+  "item_liquid_plant_grass_1": {
+    "de": "Jincao-Lösung",
+    "en": "Jincao Solution"
+  },
+  "item_liquid_plant_grass_2": {
+    "de": "Yazhen-Lösung",
+    "en": "Yazhen Solution"
+  },
+  "item_liquid_sewage": {
+    "de": "Schmutzwasser",
+    "en": "Sewage"
+  },
+  "item_liquid_water": {
+    "de": "Sauberes Wasser",
+    "en": "Clean Water"
+  },
+  "item_liquid_xiranite": {
+    "de": "Flüssiges Xiranit",
+    "en": "Liquid Xiranite"
+  },
+  "item_liquid_xiranite_enr": {
+    "de": "Flüssiges Schweres Xiranit",
+    "en": "Liquid Heavy Xiranite"
+  },
+  "item_liquid_xiranite_lowpoly": {
+    "de": "Inaktives Xircon-Abwasser",
+    "en": "Inert Xircon Effluent"
+  },
+  "item_liquid_xiranite_poly": {
+    "de": "Xircon-Abwasser",
+    "en": "Xircon Effluent"
+  },
+  "item_muck_feces_1": {
+    "de": "Monsterbestien-Dung",
+    "en": "Burdo-Muck"
+  },
+  "item_muck_xiranite_1": {
+    "de": "Erntesegen",
+    "en": "Bumper-Rich"
+  },
+  "item_originium_enr_powder": {
+    "de": "Verdichtetes Originium-Pulver",
+    "en": "Dense Originium Powder"
+  },
+  "item_originium_ore": {
+    "de": "Originium-Erz",
+    "en": "Originium Ore"
+  },
+  "item_originium_powder": {
+    "de": "Originium-Pulver",
+    "en": "Originium Powder"
+  },
+  "item_plant_bbflower_1": {
+    "de": "Aketin",
+    "en": "Aketine"
+  },
+  "item_plant_bbflower_powder_1": {
+    "de": "Aketin-Pulver",
+    "en": "Aketine Powder"
+  },
+  "item_plant_bbflower_seed_1": {
+    "de": "Aketin-Saat",
+    "en": "Aketine Seed"
+  },
+  "item_plant_grass_1": {
+    "de": "Jincao",
+    "en": "Jincao"
+  },
+  "item_plant_grass_2": {
+    "de": "Yazhen",
+    "en": "Yazhen"
+  },
+  "item_plant_grass_powder_1": {
+    "de": "Jincao-Pulver",
+    "en": "Jincao Powder"
+  },
+  "item_plant_grass_powder_2": {
+    "de": "Yazhen-Pulver",
+    "en": "Yazhen Powder"
+  },
+  "item_plant_grass_seed_1": {
+    "de": "Jincao-Saat",
+    "en": "Jincao Seed"
+  },
+  "item_plant_grass_seed_2": {
+    "de": "Yazhen-Saat",
+    "en": "Yazhen Seeds"
+  },
+  "item_plant_moss_1": {
+    "de": "Buchweizenblume",
+    "en": "Buckflower"
+  },
+  "item_plant_moss_2": {
+    "de": "Zitrome",
+    "en": "Citrome"
+  },
+  "item_plant_moss_3": {
+    "de": "Sandblatt",
+    "en": "Sandleaf"
+  },
+  "item_plant_moss_enr_powder_1": {
+    "de": "Gemahlenes Buchweizenblumen-Pulver",
+    "en": "Ground Buckflower Powder"
+  },
+  "item_plant_moss_enr_powder_2": {
+    "de": "Gemahlenes Zitromen-Pulver",
+    "en": "Ground Citrome Powder"
+  },
+  "item_plant_moss_powder_1": {
+    "de": "Buchweizenblumen-Pulver",
+    "en": "Buckflower Powder"
+  },
+  "item_plant_moss_powder_2": {
+    "de": "Zitromen-Pulver",
+    "en": "Citrome Powder"
+  },
+  "item_plant_moss_powder_3": {
+    "de": "Sandblatt-Pulver",
+    "en": "Sandleaf Powder"
+  },
+  "item_plant_moss_seed_1": {
+    "de": "Buchweizenblumen-Saat",
+    "en": "Buckflower Seed"
+  },
+  "item_plant_moss_seed_2": {
+    "de": "Zitromen-Saat",
+    "en": "Citrome Seed"
+  },
+  "item_plant_moss_seed_3": {
+    "de": "Sandblatt-Saat",
+    "en": "Sandleaf Seed"
+  },
+  "item_plant_sp_1": {
+    "de": "Schilfroggen",
+    "en": "Reed Rye"
+  },
+  "item_plant_sp_2": {
+    "de": "Scharfpaprika",
+    "en": "Tartpepper"
+  },
+  "item_plant_sp_3": {
+    "de": "Rotjade-Ginseng",
+    "en": "Redjade Ginseng"
+  },
+  "item_plant_sp_4": {
+    "de": "Bernsteinreis",
+    "en": "Amber Rice"
+  },
+  "item_plant_sp_seed_1": {
+    "de": "Schilfroggen-Saat",
+    "en": "Reed Rye Seeds"
+  },
+  "item_plant_sp_seed_2": {
+    "de": "Scharfpaprika-Saat",
+    "en": "Tartpepper Seeds"
+  },
+  "item_plant_sp_seed_3": {
+    "de": "Rotjade-Ginseng-Saat",
+    "en": "Redjade Ginseng Seeds"
+  },
+  "item_plant_sp_seed_4": {
+    "de": "Bernsteinreis-Saat",
+    "en": "Amber Rice Seeds"
+  },
+  "item_plant_tundra_wood": {
+    "de": "Holz",
+    "en": "Wood"
+  },
+  "item_proc_battery_1": {
+    "de": "Tal-LC-Batterie",
+    "en": "LC Valley Battery"
+  },
+  "item_proc_battery_2": {
+    "de": "Tal-SC-Batterie",
+    "en": "SC Valley Battery"
+  },
+  "item_proc_battery_3": {
+    "de": "Tal-HC-Batterie",
+    "en": "HC Valley Battery"
+  },
+  "item_proc_battery_4": {
+    "de": "Wuling-LC-Batterie",
+    "en": "LC Wuling Battery"
+  },
+  "item_proc_battery_5": {
+    "de": "Wuling-SC-Batterie",
+    "en": "SC Wuling Battery"
+  },
+  "item_proc_battery_6": {
+    "de": "Wuling-HC-Batterie",
+    "en": "HC Wuling Battery"
+  },
+  "item_proc_bomb_1": {
+    "de": "Industriesprengstoff",
+    "en": "Industrial Explosive"
+  },
+  "item_quartz_enr": {
+    "de": "Cryston-Fasern",
+    "en": "Cryston Fiber"
+  },
+  "item_quartz_enr_powder": {
+    "de": "Cryston-Pulver",
+    "en": "Cryston Powder"
+  },
+  "item_quartz_glass": {
+    "de": "Amethyst-Fasern",
+    "en": "Amethyst Fiber"
+  },
+  "item_quartz_powder": {
+    "de": "Amethyst-Pulver",
+    "en": "Amethyst Powder"
+  },
+  "item_quartz_sand": {
+    "de": "Amethyst-Erz",
+    "en": "Amethyst Ore"
+  },
+  "item_ranch_fodder_1": {
+    "de": "Leckeres Futter",
+    "en": "Yummy Feed"
+  },
+  "item_ranch_fodder_2": {
+    "de": "Besonders Leckeres Futter",
+    "en": "Double-Yummy Feed"
+  },
+  "item_ranch_milk_1": {
+    "de": "Milch",
+    "en": "Milk"
+  },
+  "item_ranch_milk_2": {
+    "de": "Milch [A]",
+    "en": "Milk [A]"
+  },
+  "item_xiranite_enr_heng": {
+    "de": "Equiranit",
+    "en": "Equiranite"
+  },
+  "item_xiranite_enr_powder": {
+    "de": "Schweres Xiranit",
+    "en": "Heavy Xiranite"
+  },
+  "item_xiranite_hui": {
+    "de": "Turbidarit",
+    "en": "Turbidarite"
+  },
+  "item_xiranite_ming": {
+    "de": "Luminarit",
+    "en": "Luminarite"
+  },
+  "item_xiranite_poly": {
+    "de": "Xircon",
+    "en": "Xircon"
+  },
+  "item_xiranite_powder": {
+    "de": "Xiranit",
+    "en": "Xiranite"
+  }
+}

@@ -1,16 +1,11 @@
+import { localizedPlanMessage } from './localization/appDiagnostic';
+import { useLocale } from './localization/LocaleProvider';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useStore } from 'zustand';
 import type { PlanSummary } from '../data/planStore';
 import type { PlanSession } from './planSession';
 
 type Action = 'create' | 'rename' | 'duplicate' | 'delete';
-
-const actions = {
-  create: { title: 'Neuer Plan', submit: 'Erstellen' },
-  rename: { title: 'Plan umbenennen', submit: 'Umbenennen' },
-  duplicate: { title: 'Plan als Variante duplizieren', submit: 'Duplizieren' },
-  delete: { title: 'Plan löschen', submit: 'Löschen' },
-} satisfies Record<Action, { title: string; submit: string }>;
 
 function planLabel(plan: PlanSummary, plans: readonly PlanSummary[]) {
   const matches = plans.filter(
@@ -26,6 +21,13 @@ function planLabel(plan: PlanSummary, plans: readonly PlanSummary[]) {
 }
 
 export function PlanMenu({ session }: { session: PlanSession }) {
+  const { language, t } = useLocale();
+  const actions = {
+    create: { title: t.newPlan, submit: t.create },
+    rename: { title: t.renamePlan, submit: t.rename },
+    duplicate: { title: t.duplicatePlan, submit: t.duplicate },
+    delete: { title: t.deletePlan, submit: t.delete },
+  } satisfies Record<Action, { title: string; submit: string }>;
   const { active, plans, busy, error, notice } = useStore(session);
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
@@ -79,8 +81,8 @@ export function PlanMenu({ session }: { session: PlanSession }) {
     action === 'rename'
       ? active?.name
       : action === 'duplicate'
-        ? `${active?.name} (Variante)`
-        : 'Neuer Plan';
+        ? `${active?.name} (${t.variant})`
+        : t.newPlan;
 
   return (
     <div
@@ -111,33 +113,33 @@ export function PlanMenu({ session }: { session: PlanSession }) {
       </button>
       {open && (
         <div id="plan-menu" className="plan-dropdown">
-          <div role="group" aria-label="Planaktionen">
+          <div role="group" aria-label={t.planActions}>
             <button type="button" onClick={() => choose('create')}>
-              Neu
+              {t.newAction}
             </button>
             <button
               type="button"
               disabled={!active}
               onClick={() => choose('rename')}
             >
-              Umbenennen
+              {t.rename}
             </button>
             <button
               type="button"
               disabled={!active}
               onClick={() => choose('duplicate')}
             >
-              Als Variante duplizieren
+              {t.duplicateAction}
             </button>
             <button
               type="button"
               disabled={!active}
               onClick={() => choose('delete')}
             >
-              Löschen
+              {t.delete}
             </button>
             <button type="button" disabled={!active} onClick={download}>
-              JSON exportieren
+              {t.exportJson}
             </button>
             <button
               type="button"
@@ -147,15 +149,11 @@ export function PlanMenu({ session }: { session: PlanSession }) {
                 button.current?.focus();
               }}
             >
-              JSON importieren
+              {t.importJson}
             </button>
           </div>
           {plans.length > 0 && (
-            <div
-              className="plan-list"
-              role="group"
-              aria-label="Gespeicherte Pläne"
-            >
+            <div className="plan-list" role="group" aria-label={t.savedPlans}>
               {plans.map((plan) => (
                 <button
                   type="button"
@@ -200,11 +198,13 @@ export function PlanMenu({ session }: { session: PlanSession }) {
             </header>
             {action === 'delete' ? (
               <p>
-                „{active ? planLabel(active, plans) : ''}“ endgültig löschen?
+                {t.deletePrefix}
+                {active ? planLabel(active, plans) : ''}
+                {t.deleteSuffix}
               </p>
             ) : (
               <label>
-                Planname{' '}
+                {t.planName}{' '}
                 <input
                   name="name"
                   type="text"
@@ -220,7 +220,7 @@ export function PlanMenu({ session }: { session: PlanSession }) {
                 className="panel-button"
                 onClick={() => dialog.current?.close()}
               >
-                Abbrechen
+                {t.cancel}
               </button>
               <button type="submit" className="panel-button">
                 {actions[action].submit}
@@ -231,11 +231,11 @@ export function PlanMenu({ session }: { session: PlanSession }) {
       </dialog>
       {notice && !error && (
         <div className="plan-notice" role="status" data-testid="plan-notice">
-          <span>{notice}</span>
+          <span>{localizedPlanMessage(notice, language)}</span>
           <button
             className="panel-button"
             type="button"
-            aria-label="Hinweis schließen"
+            aria-label={t.dismissNotice}
             onClick={session.clearNotice}
           >
             ×
@@ -244,11 +244,11 @@ export function PlanMenu({ session }: { session: PlanSession }) {
       )}
       {error && (
         <div className="plan-error" role="alert">
-          <span>{error}</span>
+          <span>{localizedPlanMessage(error, language)}</span>
           <button
             className="panel-button"
             type="button"
-            aria-label="Meldung schließen"
+            aria-label={t.dismissError}
             onClick={session.clearError}
           >
             ×
@@ -260,6 +260,7 @@ export function PlanMenu({ session }: { session: PlanSession }) {
 }
 
 export function PlanStatus({ session }: { session: PlanSession }) {
+  const { t } = useLocale();
   const active = useStore(session, (state) => state.active);
   const plans = useStore(session, (state) => state.plans);
   const dirty = useStore(session, (state) => state.dirty);
@@ -277,11 +278,7 @@ export function PlanStatus({ session }: { session: PlanSession }) {
         {label}
       </span>
       <span className="plan-save-status" data-testid="plan-save-status">
-        {saveConflict
-          ? 'Speicherkonflikt'
-          : dirty
-            ? 'Speichert …'
-            : 'Gespeichert'}
+        {saveConflict ? t.saveConflict : dirty ? t.saving : t.saved}
       </span>
     </div>
   );

@@ -18,14 +18,14 @@ test('shows the two Wuling machine illustrations and their modes before and afte
   for (const [id, label, art, extension, x] of [
     [
       'filling_pd_mc_1_liquid',
-      'Abfüllung (Flüssigkeit & Gas)',
+      'Fülleinheit (Flüssigkeit & Gas)',
       'filler',
       'webp',
       30,
     ],
     [
       'transmuter_2_gastrans',
-      'Feststoff-Gas-Transmuter (Gasausgabe)',
+      'Feststoff-Gas-Transmutationseinheit (Gasausgabe)',
       'wuling-transmuter_2',
       'webp',
       40,
@@ -61,11 +61,13 @@ test('shows the two Wuling machine illustrations and their modes before and afte
       .toEqual([0, 90]);
   }
   await expect(page.getByTestId('tool-filling_pd_mc_1')).toHaveAccessibleName(
-    'Abfüllung (Bandzufuhr)',
+    'Fülleinheit (Bandzufuhr)',
   );
   await expect(
     page.getByTestId('tool-transmuter_2_solidtrans'),
-  ).toHaveAccessibleName('Feststoff-Gas-Transmuter (Feststoffausgabe)');
+  ).toHaveAccessibleName(
+    'Feststoff-Gas-Transmutationseinheit (Feststoffausgabe)',
+  );
   await page.mouse.move(0, 0);
   const tl = await point(24, 24);
   const br = await point(46, 46);
@@ -120,7 +122,7 @@ test('shows the two Wuling machine illustrations and their modes before and afte
   await page.mouse.click(rotated.x, rotated.y);
   const inspector = page.getByRole('complementary', { name: 'Inspektor' });
   await expect(inspector).toContainText(
-    'Feststoff-Gas-Transmuter (Gasausgabe)',
+    'Feststoff-Gas-Transmutationseinheit (Gasausgabe)',
   );
   await inspector.locator('summary').filter({ hasText: 'Ports' }).click();
   await expect(inspector).toContainText('Ausgang Süden 2 · Rohr');
@@ -146,16 +148,11 @@ test('uses both original purifier mode images and preserves their rotated ports'
   for (const [typeId, label, art, x] of [
     [
       'liquid_purifier_1',
-      'Reinigungsanlage (Flüssigkeit)',
+      'Kläreinheit (Flüssigkeit)',
       'wuling-purifier-liquid',
       30,
     ],
-    [
-      'liquid_purifier_1_gas',
-      'Reinigungsanlage (Gas)',
-      'wuling-purifier-gas',
-      40,
-    ],
+    ['liquid_purifier_1_gas', 'Kläreinheit (Gas)', 'wuling-purifier-gas', 40],
   ] as const) {
     const tool = page.getByTestId('tool-' + typeId);
     await expect(tool).toHaveAccessibleName(label);

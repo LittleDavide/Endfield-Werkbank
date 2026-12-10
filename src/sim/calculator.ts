@@ -216,11 +216,25 @@ function siteFlows(
   });
 }
 
+export type FactoryMachineCount = {
+  typeId: string;
+  name: string;
+  count: number;
+};
+
+// IDs for the workbench only, in the same order as the proposal detail rows.
+export type FactoryDetailItems = {
+  gasBySite: Record<string, string[]>;
+  optimizationInputs: string[][];
+};
+
 export function calculateFactory(
   source: Plan,
   fixtures: readonly PlannerFixture[],
   request: FactoryRequest,
   progress?: (done: number, total: number) => void,
+  onMachineCounts?: (siteId: string, counts: FactoryMachineCount[]) => void,
+  onDetailItems?: (items: FactoryDetailItems) => void,
 ) {
   const region = source.regions.find(({ id }) => id === request.regionId);
   const models = fixtures.filter(
@@ -695,6 +709,9 @@ export function calculateFactory(
     }
     return undefined;
   }
+  const detailItems: FactoryDetailItems | undefined = onDetailItems
+    ? { gasBySite: Object.create(null), optimizationInputs: [] }
+    : undefined;
   const optimizations: {
     siteId: string;
     machineId: string;
@@ -766,6 +783,9 @@ export function calculateFactory(
       sustainable = hasStartupStock
         ? simulate(layouts, false, undefined, undefined, true)
         : study;
+      detailItems?.optimizationInputs.push(
+        compact.original.map(({ itemId }) => itemId),
+      );
       optimizations.push({
         siteId: site.id,
         machineId: id,
@@ -970,11 +990,15 @@ export function calculateFactory(
       unknown,
       createSiteInfrastructure(model.infrastructure ?? [], definitions),
     ).issues;
+    const gasItems: string[] | undefined = detailItems
+      ? (detailItems.gasBySite[id] = [])
+      : undefined;
     const gas = machines.flatMap((machine) => {
       if (!machine.recipe) return [];
       return machine.recipe.inputs
         .filter(({ item }) => items.get(item)?.fluidDomain === 'gas')
         .map(({ item, quantity }) => {
+          gasItems?.push(item);
           const limits = routes.filter(
             (route) =>
               route.machineId === machine.id &&
@@ -1032,6 +1056,22 @@ export function calculateFactory(
           };
         });
     });
+    const machineCounts = new Map<string, number>();
+    const byType = new Map<string, FactoryMachineCount>();
+    for (const { id } of machines) {
+      const { typeId } = current.topology.layout.find(
+        (entity) => entity.id === id,
+      )!;
+      const name =
+        model.buildings.find(({ id }) => id === typeId)?.name ?? typeId;
+      machineCounts.set(name, (machineCounts.get(name) ?? 0) + 1);
+      if (onMachineCounts) {
+        const previous = byType.get(typeId);
+        if (previous) previous.count++;
+        else byType.set(typeId, { typeId, name, count: 1 });
+      }
+    }
+    onMachineCounts?.(id, [...byType.values()]);
     return {
       id,
       name: model.site.name,
@@ -1039,19 +1079,7 @@ export function calculateFactory(
       entities,
       priorIds: [...baseIds],
       addedMachines: machines.filter(({ id }) => !baseIds.has(id)).length,
-      machines: Array.from(
-        machines.reduce((counts, { id }) => {
-          const entity = current.topology.layout.find(
-            (entity) => entity.id === id,
-          )!;
-          const type =
-            model.buildings.find(({ id }) => id === entity.typeId)?.name ??
-            entity.typeId;
-          counts.set(type, (counts.get(type) ?? 0) + 1);
-          return counts;
-        }, new Map<string, number>()),
-        ([name, count]) => ({ name, count }),
-      ),
+      machines: Array.from(machineCounts, ([name, count]) => ({ name, count })),
       paths: siteFlows(current, middle, routes, name, study.minutes),
       gas,
       formationRows: groupFormationRows(entities, definitions),
@@ -1093,6 +1121,7 @@ export function calculateFactory(
       ),
     };
   });
+  if (detailItems) onDetailItems?.(detailItems);
   progress?.(goals.length + 1, goals.length + 1);
   return {
     plan: proposal,

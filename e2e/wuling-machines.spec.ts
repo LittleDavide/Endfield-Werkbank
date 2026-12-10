@@ -5,6 +5,13 @@ const pack = JSON.parse(
   readFileSync(new URL('../data/packs/wuling.json', import.meta.url), 'utf8'),
 ) as typeof import('../data/packs/wuling.json');
 
+const germanNames = JSON.parse(
+  readFileSync(
+    new URL('../data/names/core.buildings.de.json', import.meta.url),
+    'utf8',
+  ),
+) as Record<string, string>;
+
 const sharedOverhead: Readonly<Record<string, string>> = {
   'wuling-filling_pd_mc_1': 'filler',
   'wuling-furnance_1': 'refiner',
@@ -32,7 +39,10 @@ test('loads every Wuling overhead image in the palette', async ({ page }) => {
       (entry) => entry.category === category,
     )) {
       const tool = page.getByTestId('tool-' + building.id);
-      await expect(tool).toHaveAccessibleName(building.name);
+      const mode = modes.find(([id]) => id === building.id);
+      await expect(tool).toHaveAccessibleName(
+        mode?.[1] ?? germanNames[building.id] ?? building.name,
+      );
       const art = tool.locator('img');
       const existing = sharedOverhead[building.icon.name];
       await expect(art).toHaveAttribute(
@@ -49,37 +59,37 @@ test('loads every Wuling overhead image in the palette', async ({ page }) => {
 });
 
 const modes = [
-  ['filling_pd_mc_1', 'Abfüllung (Bandzufuhr)', [6, 0, 6, 0]],
-  ['filling_pd_mc_1_liquid', 'Abfüllung (Flüssigkeit & Gas)', [6, 1, 6, 0]],
-  ['dismantler_1', 'Trennanlage (Flüssigkeit & Gas)', [6, 0, 6, 1]],
-  ['liquid_purifier_1', 'Reinigungsanlage (Flüssigkeit)', [0, 2, 0, 2]],
-  ['liquid_purifier_1_gas', 'Reinigungsanlage (Gas)', [5, 1, 0, 2]],
+  ['filling_pd_mc_1', 'Fülleinheit (Bandzufuhr)', [6, 0, 6, 0]],
+  ['filling_pd_mc_1_liquid', 'Fülleinheit (Flüssigkeit & Gas)', [6, 1, 6, 0]],
+  ['dismantler_1', 'Zerlegeeinheit', [6, 0, 6, 1]],
+  ['liquid_purifier_1', 'Kläreinheit (Flüssigkeit)', [0, 2, 0, 2]],
+  ['liquid_purifier_1_gas', 'Kläreinheit (Gas)', [5, 1, 0, 2]],
   [
     'transmuter_1_gastrans',
-    'Flüssig-Gas-Transmuter (Gasausgabe)',
+    'Flüssigkeit-Gas-Transmutationseinheit (Gasausgabe)',
     [0, 3, 0, 2],
   ],
   [
     'transmuter_1_liquidtrans',
-    'Flüssig-Gas-Transmuter (Flüssigkeitsausgabe)',
+    'Flüssigkeit-Gas-Transmutationseinheit (Flüssigkeitsausgabe)',
     [0, 3, 0, 2],
   ],
   [
     'transmuter_2_gastrans',
-    'Feststoff-Gas-Transmuter (Gasausgabe)',
+    'Feststoff-Gas-Transmutationseinheit (Gasausgabe)',
     [2, 1, 0, 2],
   ],
   [
     'transmuter_2_solidtrans',
-    'Feststoff-Gas-Transmuter (Feststoffausgabe)',
+    'Feststoff-Gas-Transmutationseinheit (Feststoffausgabe)',
     [0, 3, 2, 0],
   ],
-  ['furnance_1', 'Raffinerie', [3, 0, 3, 0]],
-  ['furnance_1_liquid', 'Raffinerie (Flüssigkeit)', [3, 1, 3, 1]],
-  ['planter_1', 'Pflanzanlage', [5, 0, 5, 0]],
-  ['planter_1_liquid', 'Pflanzanlage (Flüssigkeit)', [5, 1, 5, 0]],
-  ['shaper_1', 'Formung', [3, 0, 3, 0]],
-  ['shaper_1_gas', 'Formung (Gas)', [3, 1, 3, 0]],
+  ['furnance_1', 'Veredelungseinheit', [3, 0, 3, 0]],
+  ['furnance_1_liquid', 'Veredelungseinheit (Flüssigkeit)', [3, 1, 3, 1]],
+  ['planter_1', 'Pflanzeinheit', [5, 0, 5, 0]],
+  ['planter_1_liquid', 'Pflanzeinheit (Flüssigkeit)', [5, 1, 5, 0]],
+  ['shaper_1', 'Formungseinheit', [3, 0, 3, 0]],
+  ['shaper_1_gas', 'Formungseinheit (Gas)', [3, 1, 3, 0]],
 ] as const;
 
 test('shows correct port sides and media after rotating Wuling machine modes', async ({
@@ -147,6 +157,16 @@ test('shows correct port sides and media after rotating Wuling machine modes', a
     await expect(
       list.filter({ hasText: /^Ausgang Süden \d+ · Rohr/ }),
     ).toHaveCount(counts[3]);
+    if (typeId === 'transmuter_1_gastrans') {
+      await expect(
+        list.filter({ hasText: 'Flüssiges Xiranit (6/min)' }),
+      ).toBeVisible();
+      await page.getByTestId('language-select').selectOption('en');
+      await expect(
+        page.getByTestId('inspector').getByText(/Liquid Xiranite \(6\/min\)/),
+      ).toBeVisible();
+      await page.getByTestId('language-select').selectOption('de');
+    }
     const recipePicker = inspector.getByRole('combobox', {
       name: 'Rezept',
       exact: true,

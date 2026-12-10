@@ -18,7 +18,7 @@ test('shows the Tal IV palette and connects the gearing unit through its sixth o
 }) => {
   await page.goto('/');
   await ready(page);
-  const palette = page.getByRole('region', { name: 'Palette' });
+  const palette = page.getByRole('region', { name: 'Werkzeuge' });
   const names: string[] = [];
   const toolIds: string[] = [];
   for (const tab of await palette.getByRole('tab').all()) {
@@ -34,8 +34,8 @@ test('shows the Tal IV palette and connects the gearing unit through its sixth o
   expect(names).toEqual(
     expect.arrayContaining([
       expect.stringContaining('Band'),
-      expect.stringContaining('Zahnradanlage'),
-      expect.stringContaining('Pflanzanlage'),
+      expect.stringContaining('Ausrüstungseinheit'),
+      expect.stringContaining('Pflanzeinheit'),
     ]),
   );
   for (const id of [
@@ -111,7 +111,9 @@ test('shows inspection reasons for off-map and unavailable legacy entities', asy
   });
   await expect(page.getByTestId('active-plan')).toHaveText('Markierungen');
   const inspector = page.getByRole('complementary', { name: 'Inspektor' });
-  await inspector.getByRole('button', { name: /Raffinerie.*93/ }).click();
+  await inspector
+    .getByRole('button', { name: /Veredelungseinheit.*93/ })
+    .click();
   await expect(inspector.getByTestId('entity-issue')).toHaveText(
     'Ausserhalb der Baufläche',
   );
@@ -123,6 +125,16 @@ test('shows inspection reasons for off-map and unavailable legacy entities', asy
     'In dieser Region nicht verfügbar (Wuling)',
   );
   await expect(inspector.getByText(/^Rezepte/)).toHaveCount(0);
+  const before = await page.evaluate(() => window.__planner!.getState().layout);
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Inspector' })
+      .getByTestId('entity-issue'),
+  ).toHaveText('Not available in this region (Wuling)');
+  expect(
+    await page.evaluate(() => window.__planner!.getState().layout),
+  ).toEqual(before);
 });
 
 test('rejects v1 plan imports without replacing the active v2 plan', async ({
@@ -202,6 +214,14 @@ test('reopens an autosaved layout when a larger footprint makes two buildings ov
   await expect(inspector.getByTestId('entity-issue')).toHaveText(
     'Überlappt Strommast',
   );
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Inspector' })
+      .getByTestId('entity-issue'),
+  ).toHaveText('Overlaps Electric Pylon');
+  expect(await entities()).toEqual(before);
+  await page.getByTestId('language-select').selectOption('de');
 
   await page.reload();
   await ready(page);

@@ -1158,6 +1158,14 @@ h1 {
   background: var(--panel-rail);
   color: var(--surface);
 }
+.workbench-language {
+  margin-inline-start: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--text-muted);
+  background: var(--panel-rail);
+  color: var(--surface);
+  font: inherit;
+}
 .workbench-brand {
   display: inline-flex;
   align-items: center;
@@ -1314,6 +1322,7 @@ dialog:is(.plan-dialog, .depot-dialog, .shortcut-help) {
   }
   .workbench-nav {
     padding-block: var(--space-1);
+    flex-wrap: wrap;
   }
 }
 

@@ -8,11 +8,14 @@ import '@fontsource/jetbrains-mono/400.css';
 import { createIndexedDbPlanStore } from './data/indexedDbPlanStore';
 import { applyTheme } from './theme/tokens';
 import { App } from './ui/App';
+import { LocaleProvider } from './ui/localization/LocaleProvider';
 import './ui/app.css';
 
 applyTheme(document.documentElement);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App planStore={createIndexedDbPlanStore()} />
+    <LocaleProvider>
+      <App planStore={createIndexedDbPlanStore()} />
+    </LocaleProvider>
   </StrictMode>,
 );

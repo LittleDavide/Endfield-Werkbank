@@ -28,7 +28,14 @@ import {
 } from '../render/camera';
 import type { PlannerScene } from '../render/scene';
 import type { SimulationRunner, SimulationSnapshot } from '../sim/runner';
+import { itemName } from './localization/itemName';
+import { buildingName } from './localization/buildingName';
 import { issueMessage } from './issueMessage';
+import {
+  makeNumberFormatter,
+  messages,
+  type Language,
+} from './localization/locale';
 
 export interface ControllerRuleMarker {
   point: Point;
@@ -116,6 +123,7 @@ export function attachCanvasControls(
   canEdit: () => boolean,
   savedView: CanvasView | undefined,
   saveView: (view: CanvasView) => void,
+  language: Language,
 ) {
   const options = { signal };
   const providerTypes = new Set(
@@ -131,12 +139,17 @@ export function attachCanvasControls(
   const itemNames = new Map(
     (fixture.items ?? []).map(({ id, name }) => [id, name]),
   );
-  const formatNumber = new Intl.NumberFormat('de-CH', {
-    maximumSignificantDigits: 15,
-  });
-  const formatRate = new Intl.NumberFormat('de-CH', {
-    maximumSignificantDigits: 3,
-  });
+  function formatters(language: Language) {
+    return {
+      formatNumber: makeNumberFormatter(language, {
+        maximumSignificantDigits: 15,
+      }),
+      formatRate: makeNumberFormatter(language, {
+        maximumSignificantDigits: 3,
+      }),
+    };
+  }
+  let { formatNumber, formatRate } = formatters(language);
   let viewport = readViewport(host);
   let fitted = savedView?.fitted ?? true;
   let camera =
@@ -189,9 +202,19 @@ export function attachCanvasControls(
     invalidate();
   }
 
-  function showSelectionNotice(typeId: string, reason: string) {
+  function showSelectionNotice(typeId: string, kind: 'unique' | 'locked') {
     const building = fixture.buildings.find(({ id }) => id === typeId);
-    if (building) showNotice(`${building.name} ${reason}`);
+    if (!building) return;
+    showNotice(
+      kind === 'unique'
+        ? issueMessage(
+            { kind: 'unique', name: building.name, typeId },
+            language,
+          )
+        : language === 'de'
+          ? `${buildingName(building, language)} kann nicht gelöscht werden`
+          : `${buildingName(building, language)} cannot be deleted`,
+    );
   }
 
   function controllerRuleMarker(
@@ -217,15 +240,18 @@ export function attachCanvasControls(
     const key = portKey(output);
     const filter = entity.config?.portItems?.[key];
     const limit = entity.config?.portLimits?.[key];
+    const t = messages[language];
     const material = filter
-      ? `Nur ${itemNames.get(filter) ?? filter}`
-      : 'Kein Filter';
+      ? `${language === 'de' ? 'Nur' : 'Only'} ${itemName(filter, itemNames.get(filter) ?? filter, language)}`
+      : t.noFilter;
     const rate =
       limit !== undefined
         ? `Limit: ${formatNumber.format(limit)}/min`
         : preview
-          ? 'Kein eingestelltes Limit'
-          : 'Ohne Limit';
+          ? language === 'de'
+            ? 'Kein eingestelltes Limit'
+            : 'No configured limit'
+          : t.unlimited;
     return {
       point: screen,
       side: rotatePort(output, entity.rotation).side,
@@ -262,6 +288,7 @@ export function attachCanvasControls(
         ? null
         : selectedControllerRule(state);
 
+    const de = language === 'de';
     const medium = activeMedium(state);
     if (medium) {
       const tiles = state.previewBelt(beltRoute(cell), medium);
@@ -286,7 +313,8 @@ export function attachCanvasControls(
         tiles.find(
           ({ result }) => result.kind === 'belt-connection-occupied',
         ) ?? tiles.find(({ result }) => result.kind !== 'valid');
-      const message = invalid && placementMessage(invalid.result, medium);
+      const message =
+        invalid && placementMessage(invalid.result, language, medium);
       if (point && message) {
         hint = { point, message };
       } else {
@@ -314,13 +342,13 @@ export function attachCanvasControls(
           // Count the drawn tracks, not the junctions or connected equipment.
           const count = travelTiles.length;
           const seconds = formatNumber.format(count * secondsPerCell);
-          const name = pipe ? 'Rohr' : 'Band';
-          const fields = count === 1 ? 'feld' : 'felder';
-          const end = tiles.at(-1)?.endsAtPort ? 'verbunden' : 'offen';
+          const fields = transportTiles(pipe, count, language);
+          const connected = Boolean(tiles.at(-1)?.endsAtPort);
+          const end = connectionState(connected, language);
           hint = {
             point,
             kind: pipe ? 'pipe-travel' : 'belt-travel',
-            message: `Rechnerisch ${seconds} s · ${count} ${name}${fields} (${first.x}, ${first.y}) → (${last.x}, ${last.y}) · Ende ${end}`,
+            message: `${de ? 'Rechnerisch' : 'Estimated'} ${seconds} s · ${fields} (${first.x}, ${first.y}) → (${last.x}, ${last.y}) · ${de ? 'Ende' : 'End'} ${end}`,
           };
         }
       }
@@ -334,7 +362,7 @@ export function attachCanvasControls(
           rotation,
           valid: result.kind === 'valid',
         });
-        const message = placementMessage(result);
+        const message = placementMessage(result, language);
         if (message) hint = { point, message };
         if (result.kind === 'valid' && controllers.has(state.tool.typeId)) {
           controllerRule = controllerRuleMarker(
@@ -360,7 +388,7 @@ export function attachCanvasControls(
       for (const { x, y, typeId, rotation, lanes } of tiles) {
         ghosts.push({ x, y, typeId, rotation, lanes, valid: !invalid });
       }
-      const message = invalid && placementMessage(invalid.result);
+      const message = invalid && placementMessage(invalid.result, language);
       if (message) hint = { point, message };
     }
 
@@ -392,12 +420,12 @@ export function attachCanvasControls(
     let transportSectionSummary: string | null = null;
     if (transportSection) {
       const pipe = transportSection.medium === 'pipe';
-      const mediumName = pipe ? 'Rohr' : 'Band';
+      const mediumName = de ? (pipe ? 'Rohr' : 'Band') : pipe ? 'Pipe' : 'Belt';
       const { closed, tracks } = transportSection;
       const [first] = tracks;
       const last = tracks.at(-1);
       if (closed) {
-        transportSectionSummary = `${mediumName}kreis · kein eindeutiger Start oder Endpunkt`;
+        transportSectionSummary = `${mediumName}${de ? 'kreis · kein eindeutiger Start oder Endpunkt' : ' loop · no distinct start or end'}`;
       } else if (first && last) {
         const logistics = fixture.logistics;
         const perCell = pipe
@@ -409,33 +437,43 @@ export function attachCanvasControls(
         const time =
           perCell === undefined
             ? ''
-            : ` · rechnerisch ${formatNumber.format(tracks.length * perCell)} s`;
+            : ` · ${de ? 'rechnerisch' : 'estimated'} ${formatNumber.format(tracks.length * perCell)} s`;
         const capacity =
           perMinute === undefined
             ? ''
-            : ` · ${mediumName}kapazität: ${formatNumber.format(perMinute)} Einheiten/min`;
-        const fields = tracks.length === 1 ? 'feld' : 'felder';
-        const startStatus = transportSection.startConnected
-          ? 'verbunden'
-          : 'offen';
-        const endStatus = transportSection.endConnected ? 'verbunden' : 'offen';
+            : ` · ${mediumName}${de ? 'kapazität' : ' capacity'}: ${formatNumber.format(perMinute)} ${de ? 'Einheiten' : 'units'}/min`;
+        const fields = transportTiles(pipe, tracks.length, language);
+        const startStatus = connectionState(
+          transportSection.startConnected,
+          language,
+        );
+        const endStatus = connectionState(
+          transportSection.endConnected,
+          language,
+        );
         const measurement = runner.transportThroughput(
           transportSection.medium,
           last,
         );
         const measurementStatus =
           playback.running || playback.fastForward
-            ? 'Messung läuft'
+            ? de
+              ? 'Messung läuft'
+              : 'Measuring'
             : playback.started
-              ? 'Messung pausiert'
-              : 'Nicht gestartet';
+              ? de
+                ? 'Messung pausiert'
+                : 'Measurement paused'
+              : de
+                ? 'Nicht gestartet'
+                : 'Not started';
         const simulated =
           measurement?.kind === 'measured'
-            ? ` · Simuliert: ${formatRate.format(measurement.perMinute)} Einheiten/min im Schnitt seit Start`
+            ? ` · ${de ? 'Simuliert' : 'Simulated'}: ${formatRate.format(measurement.perMinute)} ${de ? 'Einheiten/min im Schnitt seit Start' : 'units/min on average since start'}`
             : measurement?.kind === 'measuring'
-              ? ` · Simuliert: ${measurementStatus}`
+              ? ` · ${de ? 'Simuliert' : 'Simulated'}: ${measurementStatus}`
               : '';
-        transportSectionSummary = `${mediumName}strecke (${first.x}, ${first.y}) → (${last.x}, ${last.y}) · ${tracks.length} ${mediumName}${fields}${time}${capacity} · Start ${startStatus} · Ende ${endStatus}${simulated}`;
+        transportSectionSummary = `${mediumName}${de ? 'strecke' : ' section'} (${first.x}, ${first.y}) → (${last.x}, ${last.y}) · ${fields}${time}${capacity} · Start ${startStatus} · ${de ? 'Ende' : 'End'} ${endStatus}${simulated}`;
       }
     }
     onFeedback({
@@ -593,8 +631,11 @@ export function attachCanvasControls(
       const invalid = state
         .previewMove(delta, rotation)
         .find(({ result }) => result.kind !== 'valid');
-      const reason = invalid && placementMessage(invalid.result);
-      if (reason) showNotice(`Drehen nicht möglich: ${reason}`);
+      const reason = invalid && placementMessage(invalid.result, language);
+      if (reason)
+        showNotice(
+          `${language === 'de' ? 'Drehen nicht möglich' : 'Cannot rotate'}: ${reason}`,
+        );
     }
     return applied;
   }
@@ -859,8 +900,7 @@ export function attachCanvasControls(
           event.preventDefault();
           if (!state.copySelection() && state.selectedIds.length === 1) {
             const entity = firstSelected();
-            if (entity)
-              showSelectionNotice(entity.typeId, 'gibt es nur einmal');
+            if (entity) showSelectionNotice(entity.typeId, 'unique');
           }
         } else if (
           !event.shiftKey &&
@@ -872,7 +912,11 @@ export function attachCanvasControls(
         ) {
           event.preventDefault();
           if (state.clipboard.regionId !== fixture.region.id) {
-            showNotice('Gebäude stammen aus einer anderen Region');
+            showNotice(
+              language === 'de'
+                ? 'Gebäude stammen aus einer anderen Region'
+                : 'Buildings are from a different region',
+            );
             return;
           }
           state.cancelTool();
@@ -957,8 +1001,7 @@ export function attachCanvasControls(
           groupTool = null;
         } else if (state.selectedIds.length === 1) {
           const entity = firstSelected();
-          if (entity)
-            showSelectionNotice(entity.typeId, 'kann nicht gelöscht werden');
+          if (entity) showSelectionNotice(entity.typeId, 'locked');
         }
       } else if (key === 'f' && !drag && !editPress) {
         camera = fitCamera(viewport, fixture.site);
@@ -1092,6 +1135,31 @@ export function attachCanvasControls(
     { once: true },
   );
   invalidate();
+  return (next: Language) => {
+    if (next === language) return;
+    language = next;
+    ({ formatNumber, formatRate } = formatters(language));
+    notice = null;
+    window.clearTimeout(noticeTimer);
+    invalidate();
+  };
+}
+
+function transportTiles(pipe: boolean, count: number, language: Language) {
+  const plural = count !== 1;
+  return language === 'de'
+    ? `${count} ${pipe ? 'Rohr' : 'Band'}${plural ? 'felder' : 'feld'}`
+    : `${count} ${pipe ? 'pipe' : 'belt'} ${plural ? 'tiles' : 'tile'}`;
+}
+
+function connectionState(connected: boolean, language: Language) {
+  return language === 'de'
+    ? connected
+      ? 'verbunden'
+      : 'offen'
+    : connected
+      ? 'connected'
+      : 'open';
 }
 
 function cellDelta(from: Cell, to: Cell): Cell {
@@ -1112,8 +1180,10 @@ function readViewport(host: HTMLDivElement): Viewport {
 
 function placementMessage(
   result: BeltPlacementResult,
+  language: Language,
   medium: TransportMedium = 'belt',
 ): string | null {
+  const de = language === 'de';
   switch (result.kind) {
     case 'outside':
     case 'border':
@@ -1124,23 +1194,41 @@ function placementMessage(
     case 'overlap':
     case 'unique':
     case 'unavailable':
-      return issueMessage(result);
+      return issueMessage(result, language);
     case 'bridge-needs-straight':
       return medium === 'pipe'
-        ? 'Rohrbrücke nur über gerade Rohre'
-        : 'Brücke nur über gerade Bänder';
+        ? de
+          ? 'Rohrbrücke nur über gerade Rohre'
+          : 'Pipe bridges require straight pipes'
+        : de
+          ? 'Brücke nur über gerade Bänder'
+          : 'Belt bridges require straight belts';
     case 'parallel-belt':
-      return medium === 'pipe' ? 'Paralleles Rohr' : 'Paralleles Band';
+      return medium === 'pipe'
+        ? de
+          ? 'Paralleles Rohr'
+          : 'Parallel pipe'
+        : de
+          ? 'Paralleles Band'
+          : 'Parallel belt';
     case 'belt-connection-occupied':
       return medium === 'pipe'
-        ? 'Rohranschluss bereits belegt'
-        : 'Bandanschluss bereits belegt';
+        ? de
+          ? 'Rohranschluss bereits belegt'
+          : 'Pipe connection is already occupied'
+        : de
+          ? 'Bandanschluss bereits belegt'
+          : 'Belt connection is already occupied';
     case 'junction-side-only':
-      return 'Einmünden nur von der Seite';
+      return de ? 'Einmünden nur von der Seite' : 'Join from the side';
     case 'missing-port':
       return result.portKind === 'in'
-        ? 'Kein passender Eingang'
-        : 'Kein passender Ausgang';
+        ? de
+          ? 'Kein passender Eingang'
+          : 'No matching input'
+        : de
+          ? 'Kein passender Ausgang'
+          : 'No matching output';
     case 'awaiting-direction':
     case 'valid':
       return null;

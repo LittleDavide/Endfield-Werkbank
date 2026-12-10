@@ -7,6 +7,9 @@ import {
 } from '../data/depotSettings';
 import type { PlannerFixture } from '../data/schema';
 import type { SimulationRunner } from '../sim/runner';
+import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
+import { formatDecimalInput } from './localization/locale';
 import type { PlanSession } from './planSession';
 
 type Items = NonNullable<PlannerFixture['items']>;
@@ -22,6 +25,7 @@ export function DepotDialog({
   runner: SimulationRunner;
   disabled: boolean;
 }) {
+  const { t } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const settings =
@@ -38,7 +42,7 @@ export function DepotDialog({
           dialog.current?.showModal();
         }}
       >
-        Depot
+        {t.depot}
       </button>
       <dialog
         className="depot-dialog"
@@ -79,6 +83,7 @@ function DepotForm({
   onClose(): void;
   disabled: boolean;
 }) {
+  const { language, t } = useLocale();
   const [rows, setRows] = useState(() => [
     ...new Set([
       ...Object.keys(settings.initialStock),
@@ -88,10 +93,10 @@ function DepotForm({
   const [item, setItem] = useState('');
   const [error, setError] = useState<string | null>(null);
   const names = new Map(items.map(({ id, name }) => [id, name]));
-  const label = (id: string) => names.get(id) ?? id;
+  const label = (id: string) => itemName(id, names.get(id) ?? id, language);
   const available = items
     .filter(({ id }) => !rows.includes(id))
-    .toSorted((a, b) => a.name.localeCompare(b.name, 'de'));
+    .toSorted((a, b) => label(a.id).localeCompare(label(b.id), language));
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,9 +125,9 @@ function DepotForm({
     if (!result.success) {
       const issue = result.error.issues[0];
       setError(
-        issue?.code === 'custom'
-          ? issue.message
-          : 'Gib einen gültigen Startbestand, Zufluss und eine gültige Grenze ein.',
+        issue?.code === 'custom' && issue.path[0] === 'initialStock'
+          ? t.depotStockAboveCap
+          : t.depotInvalid,
       );
       return;
     }
@@ -132,18 +137,18 @@ function DepotForm({
   return (
     <form onSubmit={submit}>
       <header className="panel-header">
-        <h2 id="depot-title">Depot</h2>
+        <h2 id="depot-title">{t.depot}</h2>
         <button
           className="panel-button"
           type="button"
-          aria-label="Schließen"
+          aria-label={t.close}
           onClick={onClose}
         >
           ×
         </button>
       </header>
       <label className="inspector-choice">
-        Depot-Grenze je Item
+        {t.depotItemCap}
         <input
           type="number"
           name="cap"
@@ -155,14 +160,14 @@ function DepotForm({
       </label>
       <div className="depot-add">
         <select
-          aria-label="Item hinzufügen"
+          aria-label={t.addItem}
           value={item}
           onChange={(event) => setItem(event.currentTarget.value)}
         >
-          <option value="">Item auswählen</option>
-          {available.map(({ id, name }) => (
+          <option value="">{t.selectItem}</option>
+          {available.map(({ id }) => (
             <option key={id} value={id}>
-              {name}
+              {label(id)}
             </option>
           ))}
         </select>
@@ -175,16 +180,16 @@ function DepotForm({
             setItem('');
           }}
         >
-          Hinzufügen
+          {t.add}
         </button>
       </div>
       {!!rows.length && (
         <table className="depot-table">
           <thead>
             <tr>
-              <th>Item</th>
-              <th>Startbestand</th>
-              <th>Zufluss (/min)</th>
+              <th>{t.item}</th>
+              <th>{t.initialStock}</th>
+              <th>{t.inflow} (/min)</th>
             </tr>
           </thead>
           <tbody>
@@ -197,7 +202,7 @@ function DepotForm({
                     min="0"
                     step="1"
                     name={`stock:${id}`}
-                    aria-label={`Startbestand ${label(id)}`}
+                    aria-label={`${t.initialStock} ${label(id)}`}
                     defaultValue={settings.initialStock[id] ?? 0}
                   />
                 </td>
@@ -206,10 +211,11 @@ function DepotForm({
                     type="text"
                     inputMode="decimal"
                     name={`inflow:${id}`}
-                    aria-label={`Zufluss ${label(id)} (/min)`}
-                    defaultValue={String(
+                    aria-label={`${t.inflow} ${label(id)} (/min)`}
+                    defaultValue={formatDecimalInput(
                       settings.inflowPerMinute[id] ?? 0,
-                    ).replace('.', ',')}
+                      language,
+                    )}
                   />
                 </td>
               </tr>
@@ -221,10 +227,10 @@ function DepotForm({
       {error && <p role="alert">{error}</p>}
       <div className="plan-dialog-actions">
         <button type="button" className="panel-button" onClick={onClose}>
-          Abbrechen
+          {t.cancel}
         </button>
         <button type="submit" className="panel-button" disabled={disabled}>
-          Speichern
+          {t.save}
         </button>
       </div>
     </form>
@@ -238,16 +244,17 @@ function DepotInventory({
   runner: SimulationRunner;
   label(id: string): string;
 }) {
+  const { language, t } = useLocale();
   const depot = useSyncExternalStore(
     runner.subscribe,
     () => runner.snapshot().depot,
   );
   const current = Object.entries(depot)
     .filter(([, count]) => count > 0)
-    .sort(([a], [b]) => label(a).localeCompare(label(b), 'de'));
+    .sort(([a], [b]) => label(a).localeCompare(label(b), language));
   return (
-    <section className="depot-stock" aria-label="Aktueller Bestand">
-      <h3>Aktueller Bestand</h3>
+    <section className="depot-stock" aria-label={t.currentStock}>
+      <h3>{t.currentStock}</h3>
       {current.length ? (
         <dl>
           {current.map(([id, count]) => (
@@ -258,7 +265,7 @@ function DepotInventory({
           ))}
         </dl>
       ) : (
-        <p>Depot leer</p>
+        <p>{t.emptyDepot}</p>
       )}
     </section>
   );

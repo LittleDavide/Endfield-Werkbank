@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod';
@@ -619,6 +619,17 @@ async function importData(regionId: string) {
   await writeFile(
     join(projectRoot, 'data', 'packs', `${regionId}.json`),
     result,
+    'utf8',
+  );
+  const englishBuildingNames = Object.fromEntries(
+    allowed.flatMap(({ id, nameKey }) =>
+      names[nameKey] ? [[id, names[nameKey]]] : [],
+    ),
+  );
+  await mkdir(join(projectRoot, 'data', 'names'), { recursive: true });
+  await writeFile(
+    join(projectRoot, 'data', 'names', `${regionId}.buildings.en.json`),
+    `${JSON.stringify(englishBuildingNames, null, 2)}\n`,
     'utf8',
   );
   console.log(

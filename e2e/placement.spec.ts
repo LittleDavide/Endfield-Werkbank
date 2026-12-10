@@ -198,10 +198,18 @@ test('places a refinery, rotates the active tool, rejects overlap and supports u
 
   await page.mouse.move(first.x, first.y);
   await expect(page.getByTestId('placement-hint')).toHaveText(
-    'Überlappt Raffinerie',
+    'Überlappt Veredelungseinheit',
   );
-  await page.mouse.click(first.x, first.y);
-  await expect.poll(() => buildings(page)).toHaveLength(3);
+  const placed = await buildings(page);
+  await page.getByTestId('language-select').selectOption('en');
+  const occupied = await cellPoint(page, 16, 14);
+  await page.mouse.move(occupied.x, occupied.y);
+  await expect(page.getByTestId('placement-hint')).toHaveText(
+    'Overlaps Refining Unit',
+  );
+  await page.mouse.click(occupied.x, occupied.y);
+  await expect.poll(() => buildings(page)).toEqual(placed);
+  await page.getByTestId('language-select').selectOption('de');
 
   await page.keyboard.press('Control+z');
   await expect.poll(() => buildings(page)).toHaveLength(2);
@@ -334,7 +342,7 @@ test('keeps site layouts, selections and cameras separate when switching', async
   await page.mouse.click(point.x, point.y);
   const inspector = page.getByRole('complementary', { name: 'Inspektor' });
   await expect(
-    inspector.getByRole('heading', { name: 'Raffinerie' }),
+    inspector.getByRole('heading', { name: 'Veredelungseinheit' }),
   ).toBeVisible();
   await page.mouse.wheel(0, -500);
   await expect
@@ -353,7 +361,7 @@ test('keeps site layouts, selections and cameras separate when switching', async
   );
   await expect.poll(() => buildings(page)).toHaveLength(2);
   await expect(
-    inspector.getByRole('heading', { name: 'Raffinerie' }),
+    inspector.getByRole('heading', { name: 'Veredelungseinheit' }),
   ).toBeVisible();
   expect((await cellPoint(page, 21, 20)).x).toBeCloseTo(zoomed.x);
 });

@@ -1,13 +1,12 @@
+import { regionName as displayRegionName } from './localization/regionName';
 import { useRef, useState, type FormEvent } from 'react';
 import { useStore } from 'zustand';
 import type { PlanTransfer } from '../data/transfers';
+import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
+import { makeNumberFormatter } from './localization/locale';
 import type { PlanSession } from './planSession';
 
-const rate = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 16 });
-const inputRate = new Intl.NumberFormat('de-DE', {
-  maximumSignificantDigits: 21,
-  useGrouping: false,
-});
 type Draft = Omit<PlanTransfer, 'perMinute'> & { perMinute: string };
 
 export function TransfersDialog({
@@ -19,17 +18,27 @@ export function TransfersDialog({
   regions: readonly { id: string; name: string }[];
   disabled: boolean;
 }) {
+  const { language, t } = useLocale();
+  const rate = makeNumberFormatter(language, { maximumSignificantDigits: 16 });
+  const inputRate = makeNumberFormatter(language, {
+    maximumSignificantDigits: 21,
+    useGrouping: false,
+  });
   const transfers = useStore(plans, (state) => state.transfers);
   const canUndo = useStore(plans, (state) => state.canUndoTransfer);
   const canRedo = useStore(plans, (state) => state.canRedoTransfer);
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const names = new Map(regions.map(({ id, name }) => [id, name]));
+  const names = new Map(
+    regions.map(({ id, name }) => [id, displayRegionName(id, name, language)]),
+  );
+  const label = ({ id, name }: { id: string; name: string }) =>
+    itemName(id, name, language);
   const items = draft
     ? plans
         .getTransferItems(draft.fromRegion, draft.toRegion)
-        .toSorted((a, b) => a.name.localeCompare(b.name, 'de'))
+        .toSorted((a, b) => label(a).localeCompare(label(b), language))
     : [];
   const perMinute = draft?.perMinute.trim() ?? '';
   const parsed = /^\d+(?:[,.]\d+)?$/.test(perMinute)
@@ -59,7 +68,7 @@ export function TransfersDialog({
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft || !validRate) {
-      setError('Gib eine positive Menge pro Minute ein.');
+      setError(t.positiveTransferRate);
       return;
     }
     try {
@@ -67,9 +76,9 @@ export function TransfersDialog({
       edit(null);
     } catch (reason) {
       setError(
-        reason instanceof Error
+        reason instanceof Error && language === 'de'
           ? reason.message
-          : 'Transfer konnte nicht gespeichert werden.',
+          : t.transferSaveFailed,
       );
     }
   }
@@ -83,7 +92,7 @@ export function TransfersDialog({
         disabled={disabled || regions.length < 2}
         onClick={() => dialog.current?.showModal()}
       >
-        Transfers
+        {t.transfers}
       </button>
       <dialog
         className="plan-dialog report-dialog depot-dialog"
@@ -92,13 +101,13 @@ export function TransfersDialog({
         onClose={() => edit(null)}
       >
         <div className="report-heading">
-          <h2 id="transfers-title">Transfers</h2>
+          <h2 id="transfers-title">{t.transfers}</h2>
           <button
             type="button"
             className="panel-button"
             onClick={() => dialog.current?.close()}
           >
-            Schließen
+            {t.close}
           </button>
         </div>
         <div className="plan-dialog-actions">
@@ -108,7 +117,7 @@ export function TransfersDialog({
             disabled={disabled || !!draft}
             onClick={add}
           >
-            Hinzufügen
+            {t.add}
           </button>
           <button
             type="button"
@@ -116,7 +125,7 @@ export function TransfersDialog({
             disabled={disabled || !canUndo || !!draft}
             onClick={() => plans.undoTransfer()}
           >
-            Rückgängig
+            {t.undo}
           </button>
           <button
             type="button"
@@ -124,7 +133,7 @@ export function TransfersDialog({
             disabled={disabled || !canRedo || !!draft}
             onClick={() => plans.redoTransfer()}
           >
-            Wiederholen
+            {t.redo}
           </button>
         </div>
         {transfers.length ? (
@@ -132,12 +141,12 @@ export function TransfersDialog({
             <table className="report-table">
               <thead>
                 <tr>
-                  <th>Von</th>
-                  <th>Nach</th>
-                  <th>Item</th>
-                  <th>Menge /min</th>
-                  <th>Menge /h</th>
-                  <th>Aktionen</th>
+                  <th>{t.from}</th>
+                  <th>{t.to}</th>
+                  <th>{t.item}</th>
+                  <th>{t.amountPerMinuteShort}</th>
+                  <th>{t.amountPerHourShort}</th>
+                  <th>{t.actions}</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,10 +155,14 @@ export function TransfersDialog({
                     <td>{names.get(row.fromRegion)}</td>
                     <td>{names.get(row.toRegion)}</td>
                     <th scope="row">
-                      {plans
-                        .getTransferItems(row.fromRegion, row.toRegion)
-                        .find(({ id }) => id === row.itemId)?.name ??
-                        row.itemId}
+                      {itemName(
+                        row.itemId,
+                        plans
+                          .getTransferItems(row.fromRegion, row.toRegion)
+                          .find(({ id }) => id === row.itemId)?.name ??
+                          row.itemId,
+                        language,
+                      )}
                     </th>
                     <td>{rate.format(row.perMinute)}</td>
                     <td>{rate.format(row.perMinute * 60)}</td>
@@ -166,7 +179,7 @@ export function TransfersDialog({
                             })
                           }
                         >
-                          Bearbeiten
+                          {t.edit}
                         </button>
                         <button
                           type="button"
@@ -174,7 +187,7 @@ export function TransfersDialog({
                           disabled={disabled || !!draft}
                           onClick={() => plans.deleteTransfer(row.id)}
                         >
-                          Löschen
+                          {t.delete}
                         </button>
                       </div>
                     </td>
@@ -184,12 +197,12 @@ export function TransfersDialog({
             </table>
           </div>
         ) : (
-          <p>Keine Transfers eingerichtet.</p>
+          <p>{t.emptyTransfers}</p>
         )}
         {draft && (
           <form className="transfer-form" onSubmit={save}>
             <label className="inspector-choice">
-              Von
+              {t.from}
               <select
                 value={draft.fromRegion}
                 onChange={(event) => {
@@ -205,15 +218,15 @@ export function TransfersDialog({
                   });
                 }}
               >
-                {regions.map(({ id, name }) => (
+                {regions.map(({ id }) => (
                   <option key={id} value={id}>
-                    {name}
+                    {names.get(id)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="inspector-choice">
-              Nach
+              {t.to}
               <select
                 value={draft.toRegion}
                 onChange={(event) =>
@@ -226,15 +239,15 @@ export function TransfersDialog({
               >
                 {regions
                   .filter(({ id }) => id !== draft.fromRegion)
-                  .map(({ id, name }) => (
+                  .map(({ id }) => (
                     <option key={id} value={id}>
-                      {name}
+                      {names.get(id)}
                     </option>
                   ))}
               </select>
             </label>
             <label className="inspector-choice">
-              Item
+              {t.item}
               <select
                 required
                 value={draft.itemId}
@@ -242,16 +255,16 @@ export function TransfersDialog({
                   edit({ ...draft, itemId: event.currentTarget.value })
                 }
               >
-                <option value="">Item wählen</option>
-                {items.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
+                <option value="">{t.chooseItem}</option>
+                {items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {label(item)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="inspector-choice">
-              Menge pro Minute
+              {t.amountPerMinute}
               <input
                 required
                 inputMode="decimal"
@@ -261,7 +274,9 @@ export function TransfersDialog({
                 }
               />
             </label>
-            <p>{validRate ? rate.format(parsed * 60) : '–'} pro Stunde</p>
+            <p>
+              {validRate ? rate.format(parsed * 60) : '–'} {t.perHour}
+            </p>
             {error && <p role="alert">{error}</p>}
             <div className="plan-dialog-actions">
               <button
@@ -269,14 +284,14 @@ export function TransfersDialog({
                 className="panel-button"
                 onClick={() => edit(null)}
               >
-                Abbrechen
+                {t.cancel}
               </button>
               <button
                 type="submit"
                 className="panel-button"
                 disabled={disabled}
               >
-                Speichern
+                {t.save}
               </button>
             </div>
           </form>

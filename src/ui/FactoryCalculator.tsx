@@ -1,9 +1,17 @@
+import { regionName as displayRegionName } from './localization/regionName';
+import { siteName as displaySiteName } from './localization/siteName';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { exportPlan } from '../data/plan';
 import type { StoredPlan } from '../data/planStore';
 import type { PlannerFixture } from '../data/schema';
 import { rotateFootprint } from '../domain/geometry';
-import type { FactoryGoal, FactoryProposal, GoalKind } from '../sim/calculator';
+import type {
+  FactoryDetailItems,
+  FactoryGoal,
+  FactoryMachineCount,
+  FactoryProposal,
+  GoalKind,
+} from '../sim/calculator';
 import type {
   CalculatorInput,
   CalculatorOutput,
@@ -11,21 +19,32 @@ import type {
 import { tokens } from '../theme/tokens';
 import type { PlanSession } from './planSession';
 
-const staleProposal =
-  'Der Ausgangsplan hat sich geändert. Berechne den Vorschlag erneut.';
+import { buildingName } from './localization/buildingName';
+import { localizedCalculatorDiagnostic } from './localization/calculatorDiagnostic';
+import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
+import { makeNumberFormatter } from './localization/locale';
 
-const goalNames: Record<GoalKind, string> = {
-  production: 'Produktion',
-  repair: 'Reparatur',
-  event: 'Event',
-  battery: 'Batterieüberschuss',
-  equipment: 'Ausrüstung (eine Linie)',
-  stock: 'Vorrat',
-  sale: 'Verkauf',
-};
-const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
-const format = (value: number | null | undefined) =>
-  value == null ? '–' : number.format(value);
+const goalLabelKeys = {
+  production: 'calcProduction',
+  repair: 'calcRepair',
+  event: 'calcEvent',
+  battery: 'calcBattery',
+  equipment: 'calcEquipment',
+  stock: 'calcStock',
+  sale: 'calcSale',
+} as const satisfies Record<GoalKind, string>;
+
+function useCalculatorLocale() {
+  const { language, t } = useLocale();
+  const number = makeNumberFormatter(language, { maximumFractionDigits: 2 });
+  return {
+    language,
+    t,
+    format: (value: number | null | undefined) =>
+      value == null ? '–' : number.format(value),
+  };
+}
 
 function download(proposal: FactoryProposal) {
   const url = URL.createObjectURL(
@@ -47,6 +66,7 @@ export function FactoryCalculator({
   fixture: PlannerFixture;
   disabled: boolean;
 }) {
+  const { language, t, format } = useCalculatorLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const worker = useRef<Worker | null>(null);
   const calculatorPlanId = useRef<string | undefined>(undefined);
@@ -66,19 +86,24 @@ export function FactoryCalculator({
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const [result, setResult] = useState<{
     proposal: FactoryProposal;
+    machinesBySite: Record<string, FactoryMachineCount[]>;
+    detailItems?: FactoryDetailItems;
     source: StoredPlan;
   }>();
   const [adopted, setAdopted] = useState(false);
   const [stale, setStale] = useState(false);
   const models = plans.getFactorySites(regionId).map(({ fixture }) => fixture);
-  const items = (models[0]?.items ?? []).toSorted((a, b) =>
-    a.name.localeCompare(b.name, 'de'),
-  );
+  const items = (models[0]?.items ?? [])
+    .map(({ id, name }) => ({ id, name: itemName(id, name, language) }))
+    .toSorted((a, b) => a.name.localeCompare(b.name, language));
   const recipes =
-    models[0]?.buildings.flatMap(({ name, recipes }) =>
-      (recipes ?? [])
+    models[0]?.buildings.flatMap((building) =>
+      (building.recipes ?? [])
         .filter(({ outputs }) => outputs.some(({ itemId }) => itemId === item))
-        .map((recipe) => ({ ...recipe, machine: name })),
+        .map((recipe) => ({
+          ...recipe,
+          machine: buildingName(building, language),
+        })),
     ) ?? [];
   const visible = result?.proposal.sites.find(({ id }) => id === selectedSite);
   const model = models.find(({ site }) => site.id === selectedSite);
@@ -146,9 +171,7 @@ export function FactoryCalculator({
           value !== undefined && (!Number.isFinite(value) || value < 0),
       )
     ) {
-      setError(
-        'Prüfe Item, Mindestmenge und Priorität. Ein Vorratsziel benötigt eine ganze Stückzahl.',
-      );
+      setError(t.calcInvalidGoal);
       return;
     }
     setGoals([
@@ -186,7 +209,7 @@ export function FactoryCalculator({
     worker.current = task;
     task.onerror = () => {
       stop();
-      setError('Die Berechnung konnte nicht ausgeführt werden.');
+      setError(t.calcFailed);
     };
     task.onmessage = ({ data }: MessageEvent<CalculatorOutput>) => {
       if (worker.current !== task) return;
@@ -195,8 +218,17 @@ export function FactoryCalculator({
         return;
       }
       stop();
-      if (data.type === 'error') setError(data.message);
-      else setResult({ proposal: data.proposal, source });
+      if (data.type === 'error')
+        setError(
+          localizedCalculatorDiagnostic(data.message, language, t.calcFailed),
+        );
+      else
+        setResult({
+          proposal: data.proposal,
+          machinesBySite: data.machinesBySite,
+          detailItems: data.detailItems,
+          source,
+        });
     };
     const input: CalculatorInput = {
       plan: source.plan,
@@ -218,8 +250,8 @@ export function FactoryCalculator({
       if (!isCurrentSource(result.source)) setStale(true);
       else
         setError(
-          plans.getState().error ??
-            'Der Vorschlag konnte nicht übernommen werden.',
+          (language === 'de' ? plans.getState().error : undefined) ??
+            t.calcAdoptionFailed,
         );
       return;
     }
@@ -256,7 +288,7 @@ export function FactoryCalculator({
         aria-haspopup="dialog"
         onClick={open}
       >
-        Fabrikrechner
+        {t.calculator}
       </button>
       <dialog
         ref={dialog}
@@ -266,44 +298,52 @@ export function FactoryCalculator({
       >
         <div className="report-heading">
           <h2 id="factory-calculator-title">
-            Fabrikrechner · {models[0]?.region.name}
+            {t.calculator} ·{' '}
+            {displayRegionName(
+              regionId,
+              models[0]?.region.name ?? '',
+              language,
+            )}
           </h2>
           <button
             type="button"
             className="panel-button"
             onClick={() => dialog.current?.close()}
           >
-            Schließen
+            {t.close}
           </button>
         </div>
         {result && (
-          <nav aria-label="Rechnerbereiche" className="calculator-sections">
-            <a href="#factory-goals">Ziele</a>
-            <a href="#factory-results">Zielergebnisse</a>
-            <a href="#factory-layout">Layout</a>
+          <nav
+            aria-label={t.calculatorSections}
+            className="calculator-sections"
+          >
+            <a href="#factory-goals">{t.calcGoals}</a>
+            <a href="#factory-results">{t.calcResults}</a>
+            <a href="#factory-layout">{t.calcLayout}</a>
           </nav>
         )}
-        <section aria-label="Ziele und gesperrte Bauflächen" id="factory-goals">
+        <section aria-label={t.calcGoalsAndLocks} id="factory-goals">
           <form onSubmit={addGoal} className="factory-goal-form">
             <label className="inspector-choice">
-              Zielart
+              {t.calcGoalType}
               <select
                 value={kind}
                 onChange={(event) =>
                   setKind(event.currentTarget.value as GoalKind)
                 }
               >
-                {Object.entries(goalNames).map(([id, label]) => (
+                {Object.entries(goalLabelKeys).map(([id, key]) => (
                   <option key={id} value={id}>
-                    {label}
+                    {t[key]}
                   </option>
                 ))}
               </select>
             </label>
             <label className="inspector-choice">
-              Item
+              {t.item}
               <select
-                aria-label="Item"
+                aria-label={t.item}
                 value={item}
                 required
                 onChange={(event) => {
@@ -311,7 +351,7 @@ export function FactoryCalculator({
                   setRecipeId('');
                 }}
               >
-                <option value="">Item wählen</option>
+                <option value="">{t.chooseItem}</option>
                 {items.map(({ id, name }) => (
                   <option value={id} key={id}>
                     {name}
@@ -321,43 +361,46 @@ export function FactoryCalculator({
             </label>
             {recipes.length > 1 && (
               <label className="inspector-choice">
-                Rezept
+                {t.recipe}
                 <select
                   value={recipeId}
                   onChange={(event) => setRecipeId(event.currentTarget.value)}
                 >
-                  <option value="">Automatisch</option>
+                  <option value="">{t.automatic}</option>
                   {recipes.map((recipe) => (
                     <option value={recipe.id} key={recipe.id}>
                       {recipe.machine} ·{' '}
-                      {recipe.inputs.map(({ name }) => name).join(' + ') ||
-                        'Ohne Eingabe'}
+                      {recipe.inputs
+                        .map(({ itemId, name }) =>
+                          itemName(itemId, name, language),
+                        )
+                        .join(' + ') || t.noRecipeInput}
                     </option>
                   ))}
                 </select>
               </label>
             )}
             <label className="inspector-choice">
-              Baufläche
+              {t.site}
               <select
                 value={goalSite}
-                aria-label="Ziel-Baufläche"
+                aria-label={t.calcGoalSite}
                 onChange={(event) => setGoalSite(event.currentTarget.value)}
               >
-                <option value="">Alle Bauflächen</option>
+                <option value="">{t.calcAllSites}</option>
                 {models.map(({ site }) => (
                   <option value={site.id} key={site.id}>
-                    {site.name}
+                    {displaySiteName(site.id, site.name, language)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="inspector-choice">
               {kind === 'stock'
-                ? 'Mindestmenge (Stück)'
+                ? t.calcMinUnits
                 : kind === 'sale'
-                  ? 'Zielrate /min (optional)'
-                  : 'Mindestmenge /min'}
+                  ? t.calcOptionalRate
+                  : t.calcMinRate}
               <input
                 required={kind !== 'sale'}
                 inputMode="decimal"
@@ -366,7 +409,7 @@ export function FactoryCalculator({
               />
             </label>
             <label className="inspector-choice">
-              Priorität (1 zuerst)
+              {t.calcPriorityInput}
               <input
                 required
                 inputMode="numeric"
@@ -376,7 +419,7 @@ export function FactoryCalculator({
             </label>
             {(kind === 'battery' || kind === 'sale') && (
               <label className="inspector-choice">
-                Eigenbedarf /min
+                {t.calcInternalUse}
                 <input
                   inputMode="decimal"
                   value={reserve}
@@ -386,7 +429,7 @@ export function FactoryCalculator({
             )}
             {kind === 'sale' && (
               <label className="inspector-choice">
-                Belegter Preis pro Item
+                {t.calcUnitPrice}
                 <input
                   inputMode="decimal"
                   value={price}
@@ -399,39 +442,46 @@ export function FactoryCalculator({
               className="panel-button"
               disabled={!!progress || adopted}
             >
-              Ziel hinzufügen
+              {t.calcAddGoal}
             </button>
           </form>
           {goals.length > 0 && (
             <ul className="report-belts">
-              {goals.map((goal) => (
-                <li key={goal.id}>
-                  {goalNames[goal.kind]} ·{' '}
-                  {items.find(({ id }) => id === goal.itemId)?.name} ·{' '}
-                  {goal.amount
-                    ? `${format(goal.amount)}${goal.kind !== 'stock' ? ' /min' : ' Stück'}`
-                    : 'Verkaufsrest'}
-                  {' · '}
-                  {models.find(({ site }) => site.id === goal.siteId)?.site
-                    .name ?? 'Region'}
-                  {' · '}Priorität {goal.priority}{' '}
-                  <button
-                    type="button"
-                    className="panel-button"
-                    disabled={!!progress || adopted}
-                    onClick={() => {
-                      setGoals(goals.filter(({ id }) => id !== goal.id));
-                      setResult(undefined);
-                    }}
-                  >
-                    Entfernen
-                  </button>
-                </li>
-              ))}
+              {goals.map((goal) => {
+                const site = models.find(
+                  ({ site }) => site.id === goal.siteId,
+                )?.site;
+                return (
+                  <li key={goal.id}>
+                    {t[goalLabelKeys[goal.kind]]} ·{' '}
+                    {items.find(({ id }) => id === goal.itemId)?.name} ·{' '}
+                    {goal.amount
+                      ? `${format(goal.amount)}${goal.kind !== 'stock' ? ' /min' : ` ${t.calcUnits}`}`
+                      : t.calcSaleSurplus}
+                    {' · '}
+                    {site
+                      ? displaySiteName(site.id, site.name, language)
+                      : t.region}
+                    {' · '}
+                    {t.calcPriority} {format(goal.priority)}{' '}
+                    <button
+                      type="button"
+                      className="panel-button"
+                      disabled={!!progress || adopted}
+                      onClick={() => {
+                        setGoals(goals.filter(({ id }) => id !== goal.id));
+                        setResult(undefined);
+                      }}
+                    >
+                      {t.calcRemove}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
           <fieldset disabled={!!progress || adopted} className="factory-locks">
-            <legend>Fertig gebaute Standorte sperren</legend>
+            <legend>{t.calcLockSites}</legend>
             {models.map(({ site }) => (
               <label key={site.id}>
                 <input
@@ -446,14 +496,14 @@ export function FactoryCalculator({
                     setResult(undefined);
                   }}
                 />
-                {site.name}
+                {displaySiteName(site.id, site.name, language)}
               </label>
             ))}
           </fieldset>
           <div className="plan-dialog-actions">
             {progress && (
               <button type="button" className="panel-button" onClick={stop}>
-                Berechnung abbrechen
+                {t.calcCancel}
               </button>
             )}
             <button
@@ -462,7 +512,7 @@ export function FactoryCalculator({
               onClick={calculate}
               disabled={!goals.length || !!progress || disabled || adopted}
             >
-              Berechnen
+              {t.calcCalculate}
             </button>
           </div>
           {progress && (
@@ -470,9 +520,9 @@ export function FactoryCalculator({
               <progress
                 max={progress.total}
                 value={progress.done}
-                aria-label="Berechnung"
+                aria-label={t.calcCalculating}
               />{' '}
-              Ziele und Layout werden geprüft …
+              {t.calcChecking}
             </p>
           )}
           {error && <p role="alert">{error}</p>}
@@ -481,48 +531,51 @@ export function FactoryCalculator({
           <>
             <section
               id="factory-results"
-              aria-label="Zielergebnisse"
+              aria-label={t.calcResults}
               data-testid="goal-result"
             >
-              <h3>Zielergebnisse</h3>
+              <h3>{t.calcResults}</h3>
               <p>
-                {result.proposal.warmupMinutes} min Anlauf, danach{' '}
-                {result.proposal.measurementMinutes} min Messfenster.
+                {language === 'de'
+                  ? `${format(result.proposal.warmupMinutes)} min Anlauf, danach ${format(result.proposal.measurementMinutes)} min Messfenster.`
+                  : `${format(result.proposal.warmupMinutes)} min warm-up, then a ${format(result.proposal.measurementMinutes)} min measurement window.`}
               </p>
               <div className="report-table-scroll" tabIndex={0}>
                 <table className="report-table">
                   <thead>
                     <tr>
-                      <th>Ziel</th>
-                      <th>Erreicht</th>
-                      <th>Bei vollem Vorrat</th>
-                      <th>Ohne Startbestand</th>
-                      <th>Netto pro Stunde</th>
-                      <th>Depotbestand</th>
-                      <th>Engpässe</th>
+                      <th>{t.calcGoal}</th>
+                      <th>{t.calcMet}</th>
+                      <th>{t.calcWhenFull}</th>
+                      <th>{t.calcWithoutStart}</th>
+                      <th>{t.calcNetHour}</th>
+                      <th>{t.calcDepotStock}</th>
+                      <th>{t.bottlenecks}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {result.proposal.goals.map((goal) => (
                       <tr key={goal.id}>
                         <th scope="row">
-                          {goal.item} · {goalNames[goal.kind]}
+                          {itemName(goal.itemId, goal.item, language)} ·{' '}
+                          {t[goalLabelKeys[goal.kind]]}
                           <br />
                           {goal.amount
-                            ? `${format(goal.amount)} ${goal.kind === 'stock' ? 'Stück' : '/min'}`
-                            : 'Verkaufsrest'}
+                            ? `${format(goal.amount)} ${goal.kind === 'stock' ? t.calcUnits : '/min'}`
+                            : t.calcSaleSurplus}
                         </th>
                         <td>
                           <strong>
-                            {goal.status === 'met' ? 'Erreicht' : 'Begrenzt'}
+                            {goal.status === 'met' ? t.calcMet : t.calcLimited}
                           </strong>
                           <br />
                           {format(goal.actual)}{' '}
-                          {goal.kind === 'stock' ? 'Stück' : '/min'}
+                          {goal.kind === 'stock' ? t.calcUnits : '/min'}
                           <br />
                           {goal.kind !== 'stock' && (
                             <span>
-                              Brutto {format(goal.producedPerMinute)} /min
+                              {t.calcGross} {format(goal.producedPerMinute)}{' '}
+                              /min
                             </span>
                           )}
                         </td>
@@ -537,7 +590,7 @@ export function FactoryCalculator({
                           {goal.revenuePerHour !== undefined && (
                             <>
                               <br />
-                              {format(goal.revenuePerHour)} Verkaufserlös
+                              {format(goal.revenuePerHour)} {t.calcRevenue}
                             </>
                           )}
                         </td>
@@ -546,7 +599,12 @@ export function FactoryCalculator({
                           {goal.reasons.length ? (
                             <ul>
                               {goal.reasons.map((reason) => (
-                                <li key={reason}>{reason}</li>
+                                <li key={reason}>
+                                  {localizedCalculatorDiagnostic(
+                                    reason,
+                                    language,
+                                  )}
+                                </li>
                               ))}
                             </ul>
                           ) : (
@@ -560,24 +618,24 @@ export function FactoryCalculator({
               </div>
               {result.proposal.branchChecks.length > 0 && (
                 <details>
-                  <summary>Zufallsausgänge bei vollem Depot</summary>
+                  <summary>{t.calcRandomOutputs}</summary>
                   <ul>
                     {result.proposal.branchChecks.map((branch) => (
                       <li key={branch.itemId}>
-                        {branch.item} ·{' '}
+                        {itemName(branch.itemId, branch.item, language)} ·{' '}
                         {branch.blocked.length
-                          ? `Ausgang blockiert in ${[...new Set(branch.blocked.map(({ site }) => site))].join(', ')}`
-                          : 'keine Blockade im Messfenster beobachtet'}
+                          ? `${language === 'de' ? 'Ausgang blockiert in' : 'Output blocked in'} ${[...new Set(branch.blocked.map(({ site }) => site))].join(', ')}`
+                          : t.calcNoBlockage}
                       </li>
                     ))}
                   </ul>
                 </details>
               )}
             </section>
-            <section id="factory-layout" aria-label="Layoutvorschlag">
-              <h3>Layout je Baufläche</h3>
+            <section id="factory-layout" aria-label={t.calcLayoutProposal}>
+              <h3>{t.calcLayouts}</h3>
               <label className="inspector-choice">
-                Vorschau-Baufläche
+                {t.calcPreviewSite}
                 <select
                   value={selectedSite}
                   onChange={(event) =>
@@ -586,41 +644,49 @@ export function FactoryCalculator({
                 >
                   {result.proposal.sites.map((site) => (
                     <option value={site.id} key={site.id}>
-                      {site.name} ·{' '}
+                      {displaySiteName(site.id, site.name, language)} ·{' '}
                       {site.locked
-                        ? 'gesperrt'
+                        ? t.calcLocked
                         : site.addedMachines
-                          ? `+${site.addedMachines} Maschinen`
-                          : 'unverändert'}
+                          ? `+${format(site.addedMachines)} ${t.machines}`
+                          : t.calcUnchanged}
                     </option>
                   ))}
                 </select>
               </label>
-              {visible && model && <SitePreview site={visible} model={model} />}
+              {visible && model && (
+                <SitePreview
+                  site={visible}
+                  model={model}
+                  machineCounts={result.machinesBySite[visible.id]}
+                  gasItems={result.detailItems?.gasBySite[visible.id]}
+                />
+              )}
               {result.proposal.optimizations
-                .filter(({ siteId }) => siteId === selectedSite)
-                .map((entry) => (
+                .map((entry, index) => ({ entry, index }))
+                .filter(({ entry }) => entry.siteId === selectedSite)
+                .map(({ entry, index }) => (
                   <p key={entry.machineId}>
-                    Zuläufe an {entry.machineId}: {entry.before.cells} →{' '}
-                    {entry.after.cells} Felder und {entry.before.bends} →{' '}
-                    {entry.after.bends} Knicke.{' '}
+                    {language === 'de'
+                      ? `Zuläufe an ${entry.machineId}: ${entry.before.cells} → ${entry.after.cells} Felder und ${entry.before.bends} → ${entry.after.bends} Knicke.`
+                      : `Inputs to ${entry.machineId}: ${entry.before.cells} → ${entry.after.cells} tiles and ${entry.before.bends} → ${entry.after.bends} turns.`}{' '}
                     {entry.inputs
                       .map(
-                        (line) =>
-                          `${line.item} ${format(line.before)} → ${format(line.after)} /min`,
+                        (line, input) =>
+                          `${itemName(result.detailItems?.optimizationInputs[index]?.[input] ?? '', line.item, language)} ${format(line.before)} → ${format(line.after)} /min`,
                       )
                       .join(' · ')}
                   </p>
                 ))}
             </section>
-            {stale && <p role="alert">{staleProposal}</p>}
+            {stale && <p role="alert">{t.calcStale}</p>}
             <div className="plan-dialog-actions">
               <button
                 type="button"
                 className="panel-button"
                 onClick={() => download(result.proposal)}
               >
-                Vorschlag als JSON
+                {t.calcExport}
               </button>
               {adopted ? (
                 <button
@@ -629,7 +695,7 @@ export function FactoryCalculator({
                   disabled={disabled}
                   onClick={() => void undo()}
                 >
-                  Übernahme rückgängig
+                  {t.calcUndoAdoption}
                 </button>
               ) : (
                 <button
@@ -638,7 +704,7 @@ export function FactoryCalculator({
                   disabled={disabled || stale}
                   onClick={() => void adopt()}
                 >
-                  Als Planvariante übernehmen
+                  {t.calcAdopt}
                 </button>
               )}
             </div>
@@ -652,10 +718,15 @@ export function FactoryCalculator({
 function SitePreview({
   site,
   model,
+  machineCounts,
+  gasItems,
 }: {
   site: FactoryProposal['sites'][number];
   model: PlannerFixture;
+  machineCounts?: FactoryMachineCount[];
+  gasItems?: string[];
 }) {
+  const { language, t, format } = useCalculatorLocale();
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const context = canvas.current?.getContext('2d');
@@ -712,6 +783,17 @@ function SitePreview({
       );
     }
   }, [model, site]);
+  const entityTypes = new Map(
+    [...(model.infrastructure ?? []), ...site.entities].map(
+      ({ id, typeId }) => [id, typeId],
+    ),
+  );
+  const proposalMachineName = (id: string, fallback: string) => {
+    const typeId = entityTypes.get(id);
+    return typeId === undefined
+      ? fallback
+      : buildingName({ id: typeId, name: fallback }, language);
+  };
   const scale = 7;
   return (
     <>
@@ -719,42 +801,61 @@ function SitePreview({
         ref={canvas}
         className="factory-preview"
         role="img"
-        aria-label={`Layoutvorschlag für ${site.name}`}
+        aria-label={
+          language === 'de'
+            ? `Layoutvorschlag für ${displaySiteName(site.id, site.name, language)}`
+            : `Proposed layout for ${displaySiteName(site.id, site.name, language)}`
+        }
         width={model.site.width * scale}
         height={model.site.height * scale}
       />
       <p>
-        {site.locked ? 'Gesperrt · ' : ''}
-        {site.addedMachines} neue Maschinen. Bestand grau, Ergänzungen grün,
-        Rohre türkis.
+        {site.locked && (language === 'de' ? 'Gesperrt · ' : 'Locked · ')}
+        {language === 'de'
+          ? `${format(site.addedMachines)} neue Maschinen. Bestand grau, Ergänzungen grün, Rohre türkis.`
+          : `${format(site.addedMachines)} new machines. Existing entities are grey, additions green and pipes teal.`}
       </p>
       {Object.values(site.issues).some((count) => count > 0) && (
         <p>
           {Object.values(site.issues).reduce((sum, count) => sum + count, 0)}{' '}
-          ungültig platzierte oder nicht zugeordnete Entitäten im
-          Ausgangslayout.
+          {language === 'de'
+            ? 'ungültig platzierte oder nicht zugeordnete Entitäten im Ausgangslayout.'
+            : 'invalidly placed or unassigned entities in the source layout.'}
         </p>
       )}
       {site.machines.length > 0 && (
-        <p>
-          {site.machines
-            .map((machine) => `${machine.name} × ${machine.count}`)
+        <p data-testid="proposal-machine-counts">
+          {(machineCounts ?? site.machines)
+            .map((machine) => {
+              const name =
+                'typeId' in machine && typeof machine.typeId === 'string'
+                  ? buildingName(
+                      { id: machine.typeId, name: machine.name },
+                      language,
+                    )
+                  : machine.name;
+              return `${name} × ${format(machine.count)}`;
+            })
             .join(' · ')}
         </p>
       )}
       <p>
-        Bekannte L/T/E-Projektoren:{' '}
+        {language === 'de'
+          ? 'Bekannte L/T/E-Projektoren:'
+          : 'Known L/T/E projectors:'}{' '}
         {site.formations
           .map(({ kind, projectors }) => `${kind} ${projectors}`)
           .join(' · ')}
-        . Die Wirkung der Reihen wird im Simulator noch nicht ausgewertet.
+        {language === 'de'
+          ? '. Die Wirkung der Reihen wird im Simulator noch nicht ausgewertet.'
+          : '. The simulator does not yet model the effects of these rows.'}
       </p>
       {site.formationRows.length > 0 && (
         <ul>
           {site.formationRows.map(({ kind, area, layers }) => (
             <li key={JSON.stringify(area)}>
-              {kind} · {area.x},{area.y} · {area.width} × {area.height} Felder ·
-              L {layers.L}, T {layers.T}, E {layers.E}
+              {kind} · {area.x},{area.y} · {area.width} × {area.height}{' '}
+              {t.tiles} · L {layers.L}, T {layers.T}, E {layers.E}
             </li>
           ))}
         </ul>
@@ -764,19 +865,20 @@ function SitePreview({
           <table className="report-table">
             <thead>
               <tr>
-                <th>Strecke</th>
-                <th>Koordinaten</th>
-                <th>Geplant /min</th>
-                <th>Gemessen /min</th>
-                <th>Kapazität /min</th>
+                <th>{t.calcRoute}</th>
+                <th>{t.calcCoordinates}</th>
+                <th>{t.calcPlannedRate}</th>
+                <th>{t.calcMeasuredRate}</th>
+                <th>{t.calcCapacityRate}</th>
               </tr>
             </thead>
             <tbody>
               {site.paths.map((route) => (
                 <tr key={route.ids[0]}>
                   <th scope="row">
-                    {route.medium === 'pipe' ? 'Rohr' : 'Band'} · {route.item} ·{' '}
-                    {route.machine}
+                    {route.medium === 'pipe' ? t.pipe : t.calcBelt} ·{' '}
+                    {itemName(route.itemId, route.item, language)} ·{' '}
+                    {proposalMachineName(route.machineId, route.machine)}
                   </th>
                   <td>
                     {route.from.x},{route.from.y} → {route.to.x},{route.to.y}
@@ -790,7 +892,7 @@ function SitePreview({
           </table>
           {site.paths.flatMap(({ crossings }) => crossings).length > 0 && (
             <p>
-              Querspuren der Brücken:{' '}
+              {t.calcBridgeTracks}{' '}
               {site.paths
                 .flatMap(({ crossings }) => crossings)
                 .map(
@@ -804,15 +906,17 @@ function SitePreview({
       )}
       {site.gas.length > 0 && (
         <details>
-          <summary>Gasversorgung je Verbraucher</summary>
+          <summary>{t.calcGasSupply}</summary>
           <ul>
-            {site.gas.map((entry) => (
-              <li key={`${entry.id}-${entry.item}`}>
-                {entry.machine} bei {entry.x},{entry.y} · {entry.item} ·
-                Mindestbedarf {format(entry.minimumPerMinute)} /min · geplant{' '}
-                {format(entry.plannedPerMinute)} /min · gemessen{' '}
-                {format(entry.actualPerMinute)} /min · Puffer nach Anlauf{' '}
-                {format(entry.filledDuringWarmup)}
+            {site.gas.map((entry, index) => (
+              <li key={`${entry.id}-${gasItems?.[index] ?? entry.item}`}>
+                {proposalMachineName(entry.id, entry.machine)}{' '}
+                {language === 'de' ? 'bei' : 'at'} {entry.x},{entry.y} ·{' '}
+                {itemName(gasItems?.[index] ?? '', entry.item, language)} ·{' '}
+                {t.calcMinimumDemand} {format(entry.minimumPerMinute)} /min ·{' '}
+                {t.calcPlanned} {format(entry.plannedPerMinute)} /min ·{' '}
+                {t.calcMeasured} {format(entry.actualPerMinute)} /min ·{' '}
+                {t.calcBufferAfterWarmup} {format(entry.filledDuringWarmup)}
               </li>
             ))}
           </ul>

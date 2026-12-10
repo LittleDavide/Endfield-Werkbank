@@ -11,12 +11,10 @@ import {
   type ControllerRuleMarker,
 } from './canvasControls';
 
-const outletArrows = {
-  N: ['↑', 'Norden'],
-  E: ['→', 'Osten'],
-  S: ['↓', 'Süden'],
-  W: ['←', 'Westen'],
-} as const;
+import { useLocale } from './localization/LocaleProvider';
+import { sideLabelKeys, type Language } from './localization/locale';
+
+const outletArrows = { N: '↑', E: '→', S: '↓', W: '←' } as const;
 
 function sameControllerRule(
   previous: ControllerRuleMarker | null,
@@ -54,6 +52,15 @@ export function PlannerCanvas({
   views,
   viewId,
 }: Props) {
+  const { language, t } = useLocale();
+  const currentLanguage = useRef(language);
+  const applyLanguage = useRef<((language: Language) => void) | null>(null);
+
+  useEffect(() => {
+    currentLanguage.current = language;
+    applyLanguage.current?.(language);
+  }, [language]);
+
   const hostRef = useRef<HTMLDivElement>(null);
   const [gridFailed, setGridFailed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -73,7 +80,7 @@ export function PlannerCanvas({
     void createPlannerScene(host, fixture, signal)
       .then((scene) => {
         if (!scene || signal.aborted) return;
-        attachCanvasControls(
+        applyLanguage.current = attachCanvasControls(
           host,
           scene,
           fixture,
@@ -101,6 +108,7 @@ export function PlannerCanvas({
           canEdit,
           views.get(viewId),
           (view) => views.set(viewId, view),
+          currentLanguage.current,
         );
       })
       .catch((error: unknown) => {
@@ -109,7 +117,10 @@ export function PlannerCanvas({
           setGridFailed(true);
         }
       });
-    return () => controller.abort();
+    return () => {
+      applyLanguage.current = null;
+      controller.abort();
+    };
   }, [fixture, editor, runner, onCursorCell, canEdit, views, viewId]);
 
   return (
@@ -118,7 +129,7 @@ export function PlannerCanvas({
         className="canvas-host"
         ref={hostRef}
         tabIndex={0}
-        aria-label="Rastersteuerung"
+        aria-label={t.canvasControls}
       >
         {transportSectionSummary && (
           <p
@@ -143,9 +154,9 @@ export function PlannerCanvas({
             <span
               className="controller-rule-arrow"
               role="img"
-              aria-label={`${controllerRule.medium === 'pipe' ? 'Rohrausgang' : 'Bandausgang'} ${outletArrows[controllerRule.side][1]}`}
+              aria-label={`${controllerRule.medium === 'pipe' ? t.pipeOutlet : t.beltOutlet} ${t[sideLabelKeys[controllerRule.side]]}`}
             >
-              {outletArrows[controllerRule.side][0]}
+              {outletArrows[controllerRule.side]}
             </span>
             <span className="controller-rule-label">
               {controllerRule.label}
@@ -171,7 +182,7 @@ export function PlannerCanvas({
       </div>
       {gridFailed && (
         <p className="stage-error" role="alert">
-          Das Raster konnte nicht geladen werden.
+          {t.canvasFailed}
         </p>
       )}
     </div>

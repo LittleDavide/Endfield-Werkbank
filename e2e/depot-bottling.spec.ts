@@ -80,9 +80,9 @@ test('bottles depot water in Wuling without a pump and keeps the same flow after
     await depot.getByLabel('Item hinzufügen').selectOption(item);
     await depot.getByRole('button', { name: 'Hinzufügen' }).click();
   }
-  await depot.getByLabel('Zufluss Clean Water (/min)').fill('30');
+  await depot.getByLabel('Zufluss Sauberes Wasser (/min)').fill('30');
   await depot
-    .getByLabel('Startbestand Ferrium Bottle', { exact: true })
+    .getByLabel('Startbestand Ferrium-Flasche', { exact: true })
     .fill('500');
   await depot.getByRole('button', { name: 'Speichern' }).click();
 
@@ -94,20 +94,37 @@ test('bottles depot water in Wuling without a pump and keeps the same flow after
     const report = page.getByRole('dialog', { name: 'Bericht' });
     await expect(report).toBeVisible();
     await expect(page.getByTestId('sim-time')).toHaveText('00:10:00');
+    await expect(
+      report.getByText(/1× Ferrium-Flasche \+ 1 Einh\. Sauberes Wasser →/),
+    ).toBeVisible();
     const waterRow = report
       .getByTestId('regional-depot')
-      .getByRole('row', { name: /^Wuling Clean Water \(Einh\.\) / });
+      .getByRole('row', { name: /^Wuling Sauberes Wasser \(Einh\.\) / });
     await expect(waterRow.getByRole('cell').nth(1)).toContainText('30 /min');
     await expect(waterRow.getByRole('cell').nth(2)).toContainText('30 /min');
     await expect(
       report.getByText(
-        'Wuling · Clean Water · erzeugt 0 Einh./min · verbraucht 30 Einh./min',
+        'Wuling · Sauberes Wasser · erzeugt 0 Einh./min · verbraucht 30 Einh./min',
       ),
     ).toBeVisible();
     const snapshot = await page.evaluate(() => window.__planner!.simSnapshot());
     expect(snapshot.machines.bottler?.completedCycles).toBeGreaterThan(0);
     expect(snapshot.depot[filled]).toBeGreaterThan(0);
     await report.getByRole('button', { name: 'Schließen' }).click();
+    const language = page.getByTestId('language-select');
+    await language.selectOption('en');
+    await page.getByRole('button', { name: 'Report', exact: true }).click();
+    const english = page.getByRole('dialog', { name: 'Report' });
+    await expect(
+      english.getByText(/1× Ferrium Bottle \+ 1 units Clean Water →/),
+    ).toBeVisible();
+    await expect(
+      english.getByText(
+        'Wuling · Clean Water · produced 0 units/min · consumed 30 units/min',
+      ),
+    ).toBeVisible();
+    await english.getByRole('button', { name: 'Close' }).click();
+    await language.selectOption('de');
     return {
       cycles: snapshot.machines.bottler!.completedCycles,
       stored: snapshot.depot[filled],

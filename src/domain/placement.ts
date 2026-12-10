@@ -97,8 +97,8 @@ export type PlacementResult =
   | { kind: 'same-type-spacing'; distance: number }
   | { kind: 'pipe-limit'; limit: number }
   | { kind: 'depot-bus' }
-  | { kind: 'overlap'; name: string }
-  | { kind: 'unique'; name: string }
+  | { kind: 'overlap'; name: string; typeId: string }
+  | { kind: 'unique'; name: string; typeId: string }
   | { kind: 'unavailable'; reason: string };
 
 export type EntityIssue =
@@ -135,7 +135,11 @@ export function inspectLayout(
         reason: building.unavailable,
       });
     else if (unique.has(entity.typeId))
-      issues.set(entity.id, { kind: 'unique', name: building.name });
+      issues.set(entity.id, {
+        kind: 'unique',
+        name: building.name,
+        typeId: entity.typeId,
+      });
     else if (placement.kind !== 'valid') issues.set(entity.id, placement);
     else if (
       isPipeDevice(building) &&
@@ -405,7 +409,11 @@ export function classifyPlacement(
         !ignoredIds?.has(occupant.entity.id) &&
         !canOverlap(building, occupant.building)
       )
-        return { kind: 'overlap', name: occupant.name };
+        return {
+          kind: 'overlap',
+          name: occupant.name,
+          typeId: occupant.entity.typeId,
+        };
     }
   }
 

@@ -146,7 +146,7 @@ it('rejects rotation into another building without changing the layout or histor
   const before = state().layout;
   const delta = { x: 0, y: 0 };
   expect(state().previewMove(delta, 90)).toMatchObject([
-    { result: { kind: 'overlap', name: 'Raffinerie' } },
+    { result: { kind: 'overlap', name: 'Raffinerie', typeId: 'refiner' } },
   ]);
   expect(state().execute({ kind: 'move-selection', delta, rotation: 90 })).toBe(
     false,
@@ -225,7 +225,7 @@ it('moves the selected PAC with a mixed group, rejects collisions atomically, an
   expect(state().previewMove({ x: 6, y: 0 })).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
-        result: { kind: 'overlap', name: 'Raffinerie' },
+        result: { kind: 'overlap', name: 'Raffinerie', typeId: 'refiner' },
       }),
     ]),
   );
@@ -264,7 +264,10 @@ it('moves the PAC alone with collision checks and Undo while leaving its connect
   const before = state().layout;
   expect(state().getConnectedPorts().get('hub-pac')).toHaveLength(1);
   expect(state().previewMove({ x: 1, y: 0 })).toMatchObject([
-    { typeId: 'pac', result: { kind: 'overlap', name: 'Band' } },
+    {
+      typeId: 'pac',
+      result: { kind: 'overlap', name: 'Band', typeId: 'belt' },
+    },
   ]);
   expect(
     state().execute({ kind: 'move-selection', delta: { x: 1, y: 0 } }),

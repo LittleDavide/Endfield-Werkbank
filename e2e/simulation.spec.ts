@@ -497,7 +497,7 @@ test('simulates a depot chain across two sites and jumps to a remote bottleneck'
   await depot.getByLabel('Item hinzufügen').selectOption(ore);
   await depot.getByRole('button', { name: 'Hinzufügen' }).click();
   await depot
-    .getByLabel('Zufluss Ferrium Ore (/min)', { exact: true })
+    .getByLabel('Zufluss Ferrium-Erz (/min)', { exact: true })
     .fill('30');
   await depot.getByRole('button', { name: 'Speichern' }).click();
   await page.evaluate(() => window.__planner!.simAdvance(60_000));
@@ -527,13 +527,15 @@ test('simulates a depot chain across two sites and jumps to a remote bottleneck'
   await expect(
     report
       .getByRole('row')
-      .filter({ hasText: 'Zerkleinerer' })
+      .filter({ hasText: 'Zerkleinerungseinheit' })
       .filter({ hasText: 'Haupt-AIC' }),
   ).toHaveCount(1);
-  await report.getByRole('button', { name: /Raffinerie.*25.*10/ }).click();
+  await report
+    .getByRole('button', { name: /Veredelungseinheit.*25.*10/ })
+    .click();
   await expect(site).toHaveValue('valley4_infra_outpost');
   await expect(
-    inspector.getByRole('heading', { name: 'Raffinerie' }),
+    inspector.getByRole('heading', { name: 'Veredelungseinheit' }),
   ).toBeVisible();
   await expect(page.getByTestId('sim-time')).toHaveText('01:01:00');
 });
@@ -570,7 +572,7 @@ async function buildChain(page: Page) {
     .selectOption(ore);
   await dialog.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await dialog
-    .getByLabel('Zufluss Ferrium Ore (/min)', { exact: true })
+    .getByLabel('Zufluss Ferrium-Erz (/min)', { exact: true })
     .fill('30');
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -621,7 +623,7 @@ test('runs a depot–PAC–refinery chain and shows its live cargo and productio
     String(result.depot[ferrium]),
   );
   await dialog
-    .getByLabel('Zufluss Ferrium Ore (/min)', { exact: true })
+    .getByLabel('Zufluss Ferrium-Erz (/min)', { exact: true })
     .fill('30,5');
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.getByTestId('sim-time')).toHaveText('00:00:00');
@@ -630,7 +632,7 @@ test('runs a depot–PAC–refinery chain and shows its live cargo and productio
   await expect(page.getByTestId('planner-canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Depot', exact: true }).click();
   await expect(
-    dialog.getByLabel('Zufluss Ferrium Ore (/min)', { exact: true }),
+    dialog.getByLabel('Zufluss Ferrium-Erz (/min)', { exact: true }),
   ).toHaveValue('30,5');
 });
 
@@ -681,12 +683,16 @@ test('fast-forwards from the live state and opens an actionable second-half repo
   ).toHaveCount(1);
   await expect(page.getByTestId('sim-time')).toHaveText('01:01:00');
   await expect(report.getByText('Volllast', { exact: true })).toHaveCount(2);
-  await report.getByRole('button', { name: 'Raffinerie', exact: true }).click();
+  await report
+    .getByRole('button', { name: 'Veredelungseinheit', exact: true })
+    .click();
   expect(
     await page.evaluate(() => window.__planner!.getState().selectedIds),
   ).toHaveLength(2);
   await page.getByRole('button', { name: 'Bericht', exact: true }).click();
-  await report.getByRole('button', { name: /Raffinerie.*26.*19/ }).click();
+  await report
+    .getByRole('button', { name: /Veredelungseinheit.*26.*19/ })
+    .click();
   await expect(report).toBeHidden();
   expect(
     await page.evaluate(() => {
@@ -776,6 +782,41 @@ test('shows the product icon but not the ingredient icon in the recipe picker', 
   await expect(recipe).toHaveValue(id);
 });
 
+test('keeps the same Wuling recipe while displaying sourced material names', async ({
+  page,
+}) => {
+  await openPlanner(page);
+  await page.getByTestId('region-select').selectOption('wuling');
+  await place(page, 'basicProduction', 'furnance_1', [30, 30]);
+  await click(page, [30, 30]);
+  const recipeId = 'r_furnace_iron_nugget_from_iron_ore_basic';
+  const recipe = page.getByRole('combobox', { name: 'Rezept', exact: true });
+  await expect(recipe.locator(`option[value="${recipeId}"]`)).toContainText(
+    'Ferrium-Erz',
+  );
+  await recipe.selectOption(recipeId);
+  await page
+    .getByRole('button', { name: 'Rezeptdetails', exact: true })
+    .click();
+  const de = page.getByRole('dialog', { name: 'Rezept wählen' });
+  await expect(de.getByLabel('Rezeptvorschau')).toHaveValue(recipeId);
+  await expect(de.getByText('1 × Ferrium-Erz', { exact: true })).toBeVisible();
+  await expect(de.getByText('1 × Ferrium', { exact: true })).toBeVisible();
+  await de.getByRole('button', { name: 'Schließen', exact: true }).click();
+
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(
+    page.getByRole('combobox', { name: 'Recipe', exact: true }),
+  ).toHaveValue(recipeId);
+  await page
+    .getByRole('button', { name: 'Recipe details', exact: true })
+    .click();
+  const en = page.getByRole('dialog', { name: 'Select recipe' });
+  await expect(en.getByLabel('Recipe preview')).toHaveValue(recipeId);
+  await expect(en.getByText('1 × Ferrium Ore', { exact: true })).toBeVisible();
+  await expect(en.getByText('1 × Ferrium', { exact: true })).toBeVisible();
+});
+
 test('shows all four original bottle icons in the Wuling shaper', async ({
   page,
 }) => {
@@ -840,6 +881,6 @@ test('switches product art in Wuling recipe details and keeps unillustrated prod
   await expect(
     dialog
       .getByRole('listitem')
-      .filter({ hasText: '1 × Proto Chubby Lung Shell' }),
+      .filter({ hasText: '1 × Proto-Geschoss Chubby Lung' }),
   ).toBeVisible();
 });

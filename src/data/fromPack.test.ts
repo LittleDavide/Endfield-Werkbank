@@ -116,9 +116,9 @@ it('loads invalid positions, duplicates and Wuling devices and recalculates issu
   expect([...editor.getIssues()]).toEqual([
     ['border', { kind: 'border' }],
     ['outside', { kind: 'outside' }],
-    ['overlap', { kind: 'overlap', name: 'Raffinerie' }],
+    ['overlap', { kind: 'overlap', name: 'Raffinerie', typeId: 'furnance_1' }],
     ['wuling', { kind: 'unavailable', reason: 'Wuling' }],
-    ['duplicate', { kind: 'unique', name: 'Haupt-PAC' }],
+    ['duplicate', { kind: 'unique', name: 'Haupt-PAC', typeId: 'sp_hub_1' }],
   ]);
   editor.selectEntity('border');
   expect(

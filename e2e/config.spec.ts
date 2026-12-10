@@ -49,7 +49,7 @@ for (const controller of [
     outlet: 'Rohrausgang',
     filterLabel: 'Erlaubter Stoff',
     itemId: 'item_liquid_water',
-    itemName: 'Clean Water',
+    itemName: 'Sauberes Wasser',
     wrongMedium: 'item_iron_ore',
   },
   {
@@ -58,7 +58,7 @@ for (const controller of [
     outlet: 'Bandausgang',
     filterLabel: 'Erlaubtes Item',
     itemId: 'item_iron_ore',
-    itemName: 'Ferrium Ore',
+    itemName: 'Ferrium-Erz',
     wrongMedium: 'item_liquid_water',
   },
 ]) {
@@ -123,7 +123,7 @@ for (const controller of [
     await limit.fill('12.5');
     await limit.press('Enter');
     await expect(rule).toContainText(
-      `Nur ${controller.itemName} · Limit: 12.5/min`,
+      `Nur ${controller.itemName} · Limit: 12,5/min`,
     );
     await expect(page.getByTestId('plan-save-status')).toHaveText(
       'Gespeichert',
@@ -177,7 +177,7 @@ test('assigns both products on the rotated Reactor Crucible and clears incompati
   await page.mouse.click(cell.x, cell.y);
   const inspector = page.getByRole('complementary', { name: 'Inspektor' });
   await expect(
-    inspector.getByRole('heading', { name: 'Reactor Crucible' }),
+    inspector.getByRole('heading', { name: 'Reaktortiegel' }),
   ).toBeVisible();
   const recipe = inspector.getByRole('combobox', {
     name: 'Rezept',

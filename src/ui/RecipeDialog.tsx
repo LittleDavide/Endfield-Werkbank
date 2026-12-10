@@ -1,3 +1,5 @@
+import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
 import { useRef, useState } from 'react';
 import type { BuildingDefinition } from '../data/schema';
 import { itemIconUrl } from '../render/icons';
@@ -15,6 +17,9 @@ export function RecipeDialog({
   disabled: boolean;
   onApply: (id: string) => void;
 }) {
+  const { language, t } = useLocale();
+  const materialLabel = ({ itemId, name }: Recipe['inputs'][number]) =>
+    itemName(itemId, name, language);
   const dialog = useRef<HTMLDialogElement>(null);
   const [choice, setChoice] = useState('');
   const recipe = recipes.find(({ id }) => id === choice);
@@ -33,25 +38,25 @@ export function RecipeDialog({
           dialog.current?.showModal();
         }}
       >
-        Rezeptdetails
+        {t.recipeDetails}
       </button>
       <dialog
         ref={dialog}
         className="plan-dialog recipe-dialog"
-        aria-label="Rezept wählen"
+        aria-label={t.selectRecipe}
       >
-        <h2>Rezept wählen</h2>
+        <h2>{t.selectRecipe}</h2>
         <div className="recipe-columns">
           <label>
-            Rezeptvorschau
+            {t.previewRecipe}
             <select
               value={choice}
               onChange={(event) => setChoice(event.target.value)}
             >
               {recipes.map((item) => (
                 <option value={item.id} key={item.id}>
-                  {item.outputs.map((output) => output.name).join(' + ') ||
-                    item.inputs.map((input) => input.name).join(' + ')}{' '}
+                  {item.outputs.map(materialLabel).join(' + ') ||
+                    item.inputs.map(materialLabel).join(' + ')}{' '}
                   · {item.duration} s
                 </option>
               ))}
@@ -59,11 +64,13 @@ export function RecipeDialog({
           </label>
           {recipe && (
             <section>
-              <strong>Zyklus · {recipe.duration} s</strong>
+              <strong>
+                {t.cycle} · {recipe.duration} s
+              </strong>
               {(
                 [
-                  ['Eingabe', recipe.inputs, false],
-                  ['Ausgabe', recipe.outputs, true],
+                  [t.inputs, recipe.inputs, false],
+                  [t.outputs, recipe.outputs, true],
                 ] as const
               ).map(([label, materials, showProductIcons]) => (
                 <div key={label}>
@@ -82,13 +89,13 @@ export function RecipeDialog({
                                 alt=""
                               />
                             )}
-                            {material.quantity} × {material.name}
+                            {material.quantity} × {materialLabel(material)}
                           </li>
                         );
                       })}
                     </ul>
                   ) : (
-                    'Keine'
+                    t.none
                   )}
                 </div>
               ))}
@@ -101,7 +108,7 @@ export function RecipeDialog({
             className="panel-button"
             onClick={() => dialog.current?.close()}
           >
-            Schließen
+            {t.close}
           </button>
           <button
             type="button"
@@ -112,7 +119,7 @@ export function RecipeDialog({
               dialog.current?.close();
             }}
           >
-            Rezept übernehmen
+            {t.applyRecipe}
           </button>
         </div>
       </dialog>
