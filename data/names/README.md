@@ -112,9 +112,53 @@ individual German and English entries by ID, not by translated prose:
 - `item_xiranite_enr_heng`: [DE](https://warfarin.wiki/de/items/item_xiranite_enr_heng) · [EN](https://warfarin.wiki/en/items/item_xiranite_enr_heng)
 - `item_xiranite_poly`: [DE](https://warfarin.wiki/de/items/item_xiranite_poly) · [EN](https://warfarin.wiki/en/items/item_xiranite_poly)
 
+### Finished goods and recipe components
+
+- `item_Ingredient_flour_1`: [DE](https://warfarin.wiki/de/items/item_Ingredient_flour_1) · [EN](https://warfarin.wiki/en/items/item_Ingredient_flour_1)
+- `item_Ingredient_oil_1`: [DE](https://warfarin.wiki/de/items/item_Ingredient_oil_1) · [EN](https://warfarin.wiki/en/items/item_Ingredient_oil_1)
+- `item_Ingredient_paprika_1`: [DE](https://warfarin.wiki/de/items/item_Ingredient_paprika_1) · [EN](https://warfarin.wiki/en/items/item_Ingredient_paprika_1)
+- `item_Ingredient_starch_1`: [DE](https://warfarin.wiki/de/items/item_Ingredient_starch_1) · [EN](https://warfarin.wiki/en/items/item_Ingredient_starch_1)
+- `item_Ingredient_sugar_1`: [DE](https://warfarin.wiki/de/items/item_Ingredient_sugar_1) · [EN](https://warfarin.wiki/en/items/item_Ingredient_sugar_1)
+- `item_bottled_food_1`: [DE](https://warfarin.wiki/de/items/item_bottled_food_1) · [EN](https://warfarin.wiki/en/items/item_bottled_food_1)
+- `item_bottled_food_2`: [DE](https://warfarin.wiki/de/items/item_bottled_food_2) · [EN](https://warfarin.wiki/en/items/item_bottled_food_2)
+- `item_bottled_food_3`: [DE](https://warfarin.wiki/de/items/item_bottled_food_3) · [EN](https://warfarin.wiki/en/items/item_bottled_food_3)
+- `item_bottled_food_4`: [DE](https://warfarin.wiki/de/items/item_bottled_food_4) · [EN](https://warfarin.wiki/en/items/item_bottled_food_4)
+- `item_bottled_food_5`: [DE](https://warfarin.wiki/de/items/item_bottled_food_5) · [EN](https://warfarin.wiki/en/items/item_bottled_food_5)
+- `item_bottled_rec_hp_1`: [DE](https://warfarin.wiki/de/items/item_bottled_rec_hp_1) · [EN](https://warfarin.wiki/en/items/item_bottled_rec_hp_1)
+- `item_bottled_rec_hp_2`: [DE](https://warfarin.wiki/de/items/item_bottled_rec_hp_2) · [EN](https://warfarin.wiki/en/items/item_bottled_rec_hp_2)
+- `item_bottled_rec_hp_3`: [DE](https://warfarin.wiki/de/items/item_bottled_rec_hp_3) · [EN](https://warfarin.wiki/en/items/item_bottled_rec_hp_3)
+- `item_bottled_rec_hp_4`: [DE](https://warfarin.wiki/de/items/item_bottled_rec_hp_4) · [EN](https://warfarin.wiki/en/items/item_bottled_rec_hp_4)
+- `item_bottled_rec_hp_5`: [DE](https://warfarin.wiki/de/items/item_bottled_rec_hp_5) · [EN](https://warfarin.wiki/en/items/item_bottled_rec_hp_5)
+- `item_copper_bright_cube`: [DE](https://warfarin.wiki/de/items/item_copper_bright_cube) · [EN](https://warfarin.wiki/en/items/item_copper_bright_cube)
+- `item_copper_xiranite_hui`: [DE](https://warfarin.wiki/de/items/item_copper_xiranite_hui) · [EN](https://warfarin.wiki/en/items/item_copper_xiranite_hui)
+- `item_copper_xiranite_ming`: [DE](https://warfarin.wiki/de/items/item_copper_xiranite_ming) · [EN](https://warfarin.wiki/en/items/item_copper_xiranite_ming)
+- `item_equip_script_1`: [DE](https://warfarin.wiki/de/items/item_equip_script_1) · [EN](https://warfarin.wiki/en/items/item_equip_script_1)
+- `item_equip_script_2`: [DE](https://warfarin.wiki/de/items/item_equip_script_2) · [EN](https://warfarin.wiki/en/items/item_equip_script_2)
+- `item_equip_script_3`: [DE](https://warfarin.wiki/de/items/item_equip_script_3) · [EN](https://warfarin.wiki/en/items/item_equip_script_3)
+- `item_equip_script_4`: [DE](https://warfarin.wiki/de/items/item_equip_script_4) · [EN](https://warfarin.wiki/en/items/item_equip_script_4)
+- `item_equip_script_4_1`: [DE](https://warfarin.wiki/de/items/item_equip_script_4_1) · [EN](https://warfarin.wiki/en/items/item_equip_script_4_1)
+- `item_equip_script_4_2`: [DE](https://warfarin.wiki/de/items/item_equip_script_4_2) · [EN](https://warfarin.wiki/en/items/item_equip_script_4_2)
+- `item_equip_script_4_3`: [DE](https://warfarin.wiki/de/items/item_equip_script_4_3) · [EN](https://warfarin.wiki/en/items/item_equip_script_4_3)
+- `item_inn_drink_10`: [DE](https://warfarin.wiki/de/items/item_inn_drink_10) · [EN](https://warfarin.wiki/en/items/item_inn_drink_10)
+- `item_inn_drink_2`: [DE](https://warfarin.wiki/de/items/item_inn_drink_2) · [EN](https://warfarin.wiki/en/items/item_inn_drink_2)
+- `item_inn_drink_4`: [DE](https://warfarin.wiki/de/items/item_inn_drink_4) · [EN](https://warfarin.wiki/en/items/item_inn_drink_4)
+- `item_inn_drink_7`: [DE](https://warfarin.wiki/de/items/item_inn_drink_7) · [EN](https://warfarin.wiki/en/items/item_inn_drink_7)
+- `item_plant_sp_3`: [DE](https://warfarin.wiki/de/items/item_plant_sp_3) · [EN](https://warfarin.wiki/en/items/item_plant_sp_3)
+- `item_plant_sp_4`: [DE](https://warfarin.wiki/de/items/item_plant_sp_4) · [EN](https://warfarin.wiki/en/items/item_plant_sp_4)
+- `item_proc_battery_1`: [DE](https://warfarin.wiki/de/items/item_proc_battery_1) · [EN](https://warfarin.wiki/en/items/item_proc_battery_1)
+- `item_proc_battery_2`: [DE](https://warfarin.wiki/de/items/item_proc_battery_2) · [EN](https://warfarin.wiki/en/items/item_proc_battery_2)
+- `item_proc_battery_3`: [DE](https://warfarin.wiki/de/items/item_proc_battery_3) · [EN](https://warfarin.wiki/en/items/item_proc_battery_3)
+- `item_proc_battery_4`: [DE](https://warfarin.wiki/de/items/item_proc_battery_4) · [EN](https://warfarin.wiki/en/items/item_proc_battery_4)
+- `item_proc_battery_5`: [DE](https://warfarin.wiki/de/items/item_proc_battery_5) · [EN](https://warfarin.wiki/en/items/item_proc_battery_5)
+- `item_proc_battery_6`: [DE](https://warfarin.wiki/de/items/item_proc_battery_6) · [EN](https://warfarin.wiki/en/items/item_proc_battery_6)
+- `item_ranch_fodder_1`: [DE](https://warfarin.wiki/de/items/item_ranch_fodder_1) · [EN](https://warfarin.wiki/en/items/item_ranch_fodder_1)
+- `item_ranch_fodder_2`: [DE](https://warfarin.wiki/de/items/item_ranch_fodder_2) · [EN](https://warfarin.wiki/en/items/item_ranch_fodder_2)
+- `item_ranch_milk_1`: [DE](https://warfarin.wiki/de/items/item_ranch_milk_1) · [EN](https://warfarin.wiki/en/items/item_ranch_milk_1)
+- `item_ranch_milk_2`: [DE](https://warfarin.wiki/de/items/item_ranch_milk_2) · [EN](https://warfarin.wiki/en/items/item_ranch_milk_2)
+
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 89 verified entries
+The current packs contain 266 distinct item IDs. The 130 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
 canvas controller rules, live machine buffers, and report rows with an item ID.
@@ -125,3 +169,21 @@ ID. Map and factory-site names require their own evidence.
 Prioritize names by how often their IDs appear as recipe inputs or outputs,
 excluding activity-only recipes. A name used by multiple forms still needs its
 own ID evidence; for example, an empty bottle and a filled bottle are distinct.
+
+### Remaining pack names
+
+136 distinct item IDs still use their pack labels.
+
+| Group | IDs |
+| --- | ---: |
+| Filled liquid bottles | 67 |
+| Filled gas canisters | 8 |
+| Crops, seeds, byproducts, wood, and fertilizer | 32 |
+| Activity items | 18 |
+| Other industrial solids | 7 |
+| Process gases outside filled canisters and activity items | 4 |
+
+Filled containers need evidence for the exact filled variant. The direct DE
+and EN item URLs for all six filled-water bottle IDs returned HTTP 404. Most
+other IDs in the table still await source review. The German `item_proc_bomb_1` heading contains a hyphen and
+line break. Its display spelling awaits clarification.

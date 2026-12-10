@@ -548,7 +548,8 @@ export function FactoryCalculator({
                     {result.proposal.goals.map((goal) => (
                       <tr key={goal.id}>
                         <th scope="row">
-                          {goal.item} · {t[goalLabelKeys[goal.kind]]}
+                          {itemName(goal.itemId, goal.item, language)} ·{' '}
+                          {t[goalLabelKeys[goal.kind]]}
                           <br />
                           {goal.amount
                             ? `${format(goal.amount)} ${goal.kind === 'stock' ? t.calcUnits : '/min'}`

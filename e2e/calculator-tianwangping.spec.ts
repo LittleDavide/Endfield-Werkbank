@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('proposes a supplied Tianwangping tea line alongside Hetonite parts', async ({
@@ -37,8 +38,8 @@ test('proposes a supplied Tianwangping tea line alongside Hetonite parts', async
   await calculator.getByRole('button', { name: 'Berechnen' }).click();
   const results = calculator.getByTestId('goal-result');
   for (const [name, rate] of [
-    ['Jincao Tea', '2'],
-    ['Hetonite Part', '3'],
+    ['Jincao-Tee', '2'],
+    ['Hetonit-Teil', '3'],
   ] as const) {
     const row = results.getByRole('row').filter({ hasText: name });
     await expect(row.getByRole('cell').first()).toContainText(
@@ -49,4 +50,33 @@ test('proposes a supplied Tianwangping tea line alongside Hetonite parts', async
   await expect(
     calculator.getByRole('button', { name: 'Als Planvariante übernehmen' }),
   ).toBeEnabled();
+
+  const downloadProposal = async (label: string) => {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: label, exact: true }).click();
+    return readFile((await (await pending).path())!);
+  };
+  const german = await downloadProposal('Vorschlag als JSON');
+  await calculator.getByRole('button', { name: 'Schließen' }).click();
+  await page.setViewportSize({ width: 960, height: 720 });
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(page.getByTestId('site-select')).toHaveValue(
+    'wuling_tianwangping_aid',
+  );
+  await page
+    .getByRole('button', { name: 'Factory calculator', exact: true })
+    .press('Enter');
+  const englishResults = page
+    .getByRole('dialog', { name: /Factory calculator/ })
+    .getByTestId('goal-result');
+  for (const [name, rate] of [
+    ['Jincao Tea', '2'],
+    ['Hetonite Part', '3'],
+  ] as const) {
+    const row = englishResults.getByRole('row').filter({ hasText: name });
+    await expect(row.getByRole('cell').first()).toContainText(
+      `Met${rate} /min`,
+    );
+  }
+  expect(await downloadProposal('Proposal JSON')).toEqual(german);
 });

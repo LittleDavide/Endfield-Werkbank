@@ -1,4 +1,64 @@
 {
+  "item_Ingredient_flour_1": {
+    "de": "Mehl",
+    "en": "Flour"
+  },
+  "item_Ingredient_oil_1": {
+    "de": "Samenöl",
+    "en": "Seed Oil"
+  },
+  "item_Ingredient_paprika_1": {
+    "de": "Gemahlener Pfeffer",
+    "en": "Ground Pepper"
+  },
+  "item_Ingredient_starch_1": {
+    "de": "Stärke",
+    "en": "Starch"
+  },
+  "item_Ingredient_sugar_1": {
+    "de": "Zucker",
+    "en": "Sugar"
+  },
+  "item_bottled_food_1": {
+    "de": "Dosen-Zitromen [C]",
+    "en": "Canned Citrome [C]"
+  },
+  "item_bottled_food_2": {
+    "de": "Dosen-Zitromen [B]",
+    "en": "Canned Citrome [B]"
+  },
+  "item_bottled_food_3": {
+    "de": "Dosen-Zitromen [A]",
+    "en": "Canned Citrome [A]"
+  },
+  "item_bottled_food_4": {
+    "de": "Jincao-Limonade",
+    "en": "Jincao Drink"
+  },
+  "item_bottled_food_5": {
+    "de": "Jincao-Tee",
+    "en": "Jincao Tea"
+  },
+  "item_bottled_rec_hp_1": {
+    "de": "Buchweizen-Pille [C]",
+    "en": "Buck Capsule [C]"
+  },
+  "item_bottled_rec_hp_2": {
+    "de": "Buchweizen-Pille [B]",
+    "en": "Buck Capsule [B]"
+  },
+  "item_bottled_rec_hp_3": {
+    "de": "Buchweizen-Pille [A]",
+    "en": "Buck Capsule [A]"
+  },
+  "item_bottled_rec_hp_4": {
+    "de": "Yazhen-Spritze [C]",
+    "en": "Yazhen Syringe [C]"
+  },
+  "item_bottled_rec_hp_5": {
+    "de": "Yazhen-Spritze [A]",
+    "en": "Yazhen Syringe [A]"
+  },
   "item_carbon_enr": {
     "de": "Stabilisiertes Carbon",
     "en": "Stabilized Carbon"
@@ -26,6 +86,10 @@
   "item_copper_bright_cmpt": {
     "de": "Luzidolit-Teil",
     "en": "Lucidolite Part"
+  },
+  "item_copper_bright_cube": {
+    "de": "Luzidolit-Akkueinheit",
+    "en": "Lucidolite Energy Brick"
   },
   "item_copper_cmpt": {
     "de": "Cuprium-Teil",
@@ -71,6 +135,14 @@
     "de": "Cuprium-Pulver",
     "en": "Cuprium Powder"
   },
+  "item_copper_xiranite_hui": {
+    "de": "Schwere CuPKT-IK",
+    "en": "CuPKG Heavy IC"
+  },
+  "item_copper_xiranite_ming": {
+    "de": "CuPKT-Luminarit-Komponente",
+    "en": "CuPKG Luminarite Component"
+  },
   "item_crystal_enr": {
     "de": "Gepackte Origo-Kruste",
     "en": "Packed Origocrust"
@@ -86,6 +158,34 @@
   "item_crystal_shell": {
     "de": "Origo-Kruste",
     "en": "Origocrust"
+  },
+  "item_equip_script_1": {
+    "de": "Amethyst-Komponente",
+    "en": "Amethyst Component"
+  },
+  "item_equip_script_2": {
+    "de": "Ferrium-Komponente",
+    "en": "Ferrium Component"
+  },
+  "item_equip_script_3": {
+    "de": "Cryston-Komponente",
+    "en": "Cryston Component"
+  },
+  "item_equip_script_4": {
+    "de": "Xiranit-Komponente",
+    "en": "Xiranite Component"
+  },
+  "item_equip_script_4_1": {
+    "de": "Cuprium-Komponente",
+    "en": "Cuprium Component"
+  },
+  "item_equip_script_4_2": {
+    "de": "Hetonit-Komponente",
+    "en": "Hetonite Component"
+  },
+  "item_equip_script_4_3": {
+    "de": "Pyrrolit-Komponente",
+    "en": "Pyrrolite Component"
   },
   "item_filter_core": {
     "de": "Separatorkern",
@@ -138,6 +238,22 @@
   "item_glass_enr_cmpt": {
     "de": "Cryston-Teil",
     "en": "Cryston Part"
+  },
+  "item_inn_drink_10": {
+    "de": "Abgefüllter Dämmerbeerensaft",
+    "en": "Bottled Duskberry Juice"
+  },
+  "item_inn_drink_2": {
+    "de": "Abgefüllte Milch",
+    "en": "Bottled Milk"
+  },
+  "item_inn_drink_4": {
+    "de": "Abgefüllter Zuckerrohrsaft",
+    "en": "Bottled Canejuice"
+  },
+  "item_inn_drink_7": {
+    "de": "Abgefüllte Milch [A]",
+    "en": "Bottled Milk [A]"
   },
   "item_iron_bottle": {
     "de": "Ferrium-Flasche",
@@ -319,6 +435,38 @@
     "de": "Scharfpaprika",
     "en": "Tartpepper"
   },
+  "item_plant_sp_3": {
+    "de": "Rotjade-Ginseng",
+    "en": "Redjade Ginseng"
+  },
+  "item_plant_sp_4": {
+    "de": "Bernsteinreis",
+    "en": "Amber Rice"
+  },
+  "item_proc_battery_1": {
+    "de": "Tal-LC-Batterie",
+    "en": "LC Valley Battery"
+  },
+  "item_proc_battery_2": {
+    "de": "Tal-SC-Batterie",
+    "en": "SC Valley Battery"
+  },
+  "item_proc_battery_3": {
+    "de": "Tal-HC-Batterie",
+    "en": "HC Valley Battery"
+  },
+  "item_proc_battery_4": {
+    "de": "Wuling-LC-Batterie",
+    "en": "LC Wuling Battery"
+  },
+  "item_proc_battery_5": {
+    "de": "Wuling-SC-Batterie",
+    "en": "SC Wuling Battery"
+  },
+  "item_proc_battery_6": {
+    "de": "Wuling-HC-Batterie",
+    "en": "HC Wuling Battery"
+  },
   "item_quartz_enr": {
     "de": "Cryston-Fasern",
     "en": "Cryston Fiber"
@@ -338,6 +486,22 @@
   "item_quartz_sand": {
     "de": "Amethyst-Erz",
     "en": "Amethyst Ore"
+  },
+  "item_ranch_fodder_1": {
+    "de": "Leckeres Futter",
+    "en": "Yummy Feed"
+  },
+  "item_ranch_fodder_2": {
+    "de": "Besonders Leckeres Futter",
+    "en": "Double-Yummy Feed"
+  },
+  "item_ranch_milk_1": {
+    "de": "Milch",
+    "en": "Milk"
+  },
+  "item_ranch_milk_2": {
+    "de": "Milch [A]",
+    "en": "Milk [A]"
   },
   "item_xiranite_enr_heng": {
     "de": "Equiranit",

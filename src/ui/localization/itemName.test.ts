@@ -3,6 +3,10 @@ import { itemName } from './itemName';
 
 describe('item display names', () => {
   it.each([
+    ['item_bottled_food_1', 'Dosen-Zitromen [C]', 'Canned Citrome [C]'],
+    ['item_bottled_food_3', 'Dosen-Zitromen [A]', 'Canned Citrome [A]'],
+    ['item_proc_battery_4', 'Wuling-LC-Batterie', 'LC Wuling Battery'],
+    ['item_equip_script_3', 'Cryston-Komponente', 'Cryston Component'],
     ['item_iron_nugget', 'Ferrium', 'Ferrium'],
     ['item_iron_ore', 'Ferrium-Erz', 'Ferrium Ore'],
     ['item_iron_powder', 'Ferrium-Pulver', 'Ferrium Powder'],
