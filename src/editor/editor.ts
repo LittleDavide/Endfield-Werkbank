@@ -608,7 +608,7 @@ export function createEditor(fixture: PlannerFixture) {
         building.unique &&
         get().layout.entities.some(({ typeId }) => typeId === building.id)
       )
-        return { kind: 'unique', name: building.name };
+        return { kind: 'unique', name: building.name, typeId: building.id };
       return classifyPlacement(
         fixture.site,
         getDerived().occupied,
@@ -742,7 +742,7 @@ export function createEditor(fixture: PlannerFixture) {
           const result: BeltPlacementResult = missingPort
             ? { kind: 'missing-port', portKind: missingPort }
             : repeated.has(key) || from === to
-              ? { kind: 'overlap', name: segment.name }
+              ? { kind: 'overlap', name: segment.name, typeId: segment.id }
               : classifyPlacement(site, occupied, segment, cell, rotation);
           const tile: BeltTile = {
             ...cell,

@@ -29,6 +29,7 @@ import {
 import type { PlannerScene } from '../render/scene';
 import type { SimulationRunner, SimulationSnapshot } from '../sim/runner';
 import { itemName } from './localization/itemName';
+import { buildingName } from './localization/buildingName';
 import { issueMessage } from './issueMessage';
 import { messages, type Language } from './localization/locale';
 
@@ -201,10 +202,13 @@ export function attachCanvasControls(
     if (!building) return;
     showNotice(
       kind === 'unique'
-        ? issueMessage({ kind: 'unique', name: building.name }, language)
+        ? issueMessage(
+            { kind: 'unique', name: building.name, typeId },
+            language,
+          )
         : language === 'de'
-          ? `${building.name} kann nicht gelöscht werden`
-          : `${building.name} cannot be deleted`,
+          ? `${buildingName(building, language)} kann nicht gelöscht werden`
+          : `${buildingName(building, language)} cannot be deleted`,
     );
   }
 

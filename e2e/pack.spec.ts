@@ -204,6 +204,14 @@ test('reopens an autosaved layout when a larger footprint makes two buildings ov
   await expect(inspector.getByTestId('entity-issue')).toHaveText(
     'Überlappt Strommast',
   );
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Inspector' })
+      .getByTestId('entity-issue'),
+  ).toHaveText('Overlaps Electric Pylon');
+  expect(await entities()).toEqual(before);
+  await page.getByTestId('language-select').selectOption('de');
 
   await page.reload();
   await ready(page);

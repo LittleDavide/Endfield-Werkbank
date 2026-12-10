@@ -60,6 +60,7 @@ describe('classifyPlacement', () => {
     ).toEqual({
       kind: 'overlap',
       name: 'Raffinerie',
+      typeId: 'refiner',
     });
   });
 

@@ -1,4 +1,5 @@
 import type { EntityIssue } from '../domain/placement';
+import { buildingName } from './localization/buildingName';
 import type { Language } from './localization/locale';
 
 export function issueMessage(issue: EntityIssue, language: Language): string {
@@ -24,12 +25,20 @@ export function issueMessage(issue: EntityIssue, language: Language): string {
         : `Pipe limit of ${issue.limit} reached`;
     case 'depot-bus':
       return de ? 'Nur am Depot-Bus' : 'Must be placed on the depot bus';
-    case 'overlap':
-      return de ? `Überlappt ${issue.name}` : `Overlaps ${issue.name}`;
-    case 'unique':
-      return de
-        ? `${issue.name} gibt es nur einmal`
-        : `Only one ${issue.name} is allowed`;
+    case 'overlap': {
+      const name = buildingName(
+        { id: issue.typeId, name: issue.name },
+        language,
+      );
+      return de ? `Überlappt ${name}` : `Overlaps ${name}`;
+    }
+    case 'unique': {
+      const name = buildingName(
+        { id: issue.typeId, name: issue.name },
+        language,
+      );
+      return de ? `${name} gibt es nur einmal` : `Only one ${name} is allowed`;
+    }
     case 'unknown':
       return de ? 'Unbekannter Gebäudetyp' : 'Unknown building type';
     case 'unavailable':

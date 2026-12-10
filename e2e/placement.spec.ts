@@ -198,10 +198,18 @@ test('places a refinery, rotates the active tool, rejects overlap and supports u
 
   await page.mouse.move(first.x, first.y);
   await expect(page.getByTestId('placement-hint')).toHaveText(
-    'Überlappt Raffinerie',
+    'Überlappt Veredelungseinheit',
   );
-  await page.mouse.click(first.x, first.y);
-  await expect.poll(() => buildings(page)).toHaveLength(3);
+  const placed = await buildings(page);
+  await page.getByTestId('language-select').selectOption('en');
+  const occupied = await cellPoint(page, 16, 14);
+  await page.mouse.move(occupied.x, occupied.y);
+  await expect(page.getByTestId('placement-hint')).toHaveText(
+    'Overlaps Refining Unit',
+  );
+  await page.mouse.click(occupied.x, occupied.y);
+  await expect.poll(() => buildings(page)).toEqual(placed);
+  await page.getByTestId('language-select').selectOption('de');
 
   await page.keyboard.press('Control+z');
   await expect.poll(() => buildings(page)).toHaveLength(2);
