@@ -6,6 +6,7 @@ import type { StoredPlan } from '../data/planStore';
 import type { PlannerFixture } from '../data/schema';
 import { rotateFootprint } from '../domain/geometry';
 import type {
+  FactoryDetailItems,
   FactoryGoal,
   FactoryMachineCount,
   FactoryProposal,
@@ -86,6 +87,7 @@ export function FactoryCalculator({
   const [result, setResult] = useState<{
     proposal: FactoryProposal;
     machinesBySite: Record<string, FactoryMachineCount[]>;
+    detailItems?: FactoryDetailItems;
     source: StoredPlan;
   }>();
   const [adopted, setAdopted] = useState(false);
@@ -224,6 +226,7 @@ export function FactoryCalculator({
         setResult({
           proposal: data.proposal,
           machinesBySite: data.machinesBySite,
+          detailItems: data.detailItems,
           source,
         });
     };
@@ -650,19 +653,21 @@ export function FactoryCalculator({
                   site={visible}
                   model={model}
                   machineCounts={result.machinesBySite[visible.id]}
+                  gasItems={result.detailItems?.gasBySite[visible.id]}
                 />
               )}
               {result.proposal.optimizations
-                .filter(({ siteId }) => siteId === selectedSite)
-                .map((entry) => (
+                .map((entry, index) => ({ entry, index }))
+                .filter(({ entry }) => entry.siteId === selectedSite)
+                .map(({ entry, index }) => (
                   <p key={entry.machineId}>
                     {language === 'de'
                       ? `Zuläufe an ${entry.machineId}: ${entry.before.cells} → ${entry.after.cells} Felder und ${entry.before.bends} → ${entry.after.bends} Knicke.`
                       : `Inputs to ${entry.machineId}: ${entry.before.cells} → ${entry.after.cells} tiles and ${entry.before.bends} → ${entry.after.bends} turns.`}{' '}
                     {entry.inputs
                       .map(
-                        (line) =>
-                          `${line.item} ${format(line.before)} → ${format(line.after)} /min`,
+                        (line, input) =>
+                          `${itemName(result.detailItems?.optimizationInputs[index]?.[input] ?? '', line.item, language)} ${format(line.before)} → ${format(line.after)} /min`,
                       )
                       .join(' · ')}
                   </p>
@@ -708,10 +713,12 @@ function SitePreview({
   site,
   model,
   machineCounts,
+  gasItems,
 }: {
   site: FactoryProposal['sites'][number];
   model: PlannerFixture;
   machineCounts?: FactoryMachineCount[];
+  gasItems?: string[];
 }) {
   const { language, t, format } = useCalculatorLocale();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -895,15 +902,15 @@ function SitePreview({
         <details>
           <summary>{t.calcGasSupply}</summary>
           <ul>
-            {site.gas.map((entry) => (
-              <li key={`${entry.id}-${entry.item}`}>
+            {site.gas.map((entry, index) => (
+              <li key={`${entry.id}-${gasItems?.[index] ?? entry.item}`}>
                 {proposalMachineName(entry.id, entry.machine)}{' '}
                 {language === 'de' ? 'bei' : 'at'} {entry.x},{entry.y} ·{' '}
-                {entry.item} · {t.calcMinimumDemand}{' '}
-                {format(entry.minimumPerMinute)} /min · {t.calcPlanned}{' '}
-                {format(entry.plannedPerMinute)} /min · {t.calcMeasured}{' '}
-                {format(entry.actualPerMinute)} /min · {t.calcBufferAfterWarmup}{' '}
-                {format(entry.filledDuringWarmup)}
+                {itemName(gasItems?.[index] ?? '', entry.item, language)} ·{' '}
+                {t.calcMinimumDemand} {format(entry.minimumPerMinute)} /min ·{' '}
+                {t.calcPlanned} {format(entry.plannedPerMinute)} /min ·{' '}
+                {t.calcMeasured} {format(entry.actualPerMinute)} /min ·{' '}
+                {t.calcBufferAfterWarmup} {format(entry.filledDuringWarmup)}
               </li>
             ))}
           </ul>

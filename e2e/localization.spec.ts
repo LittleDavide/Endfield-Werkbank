@@ -602,6 +602,55 @@ test('shows the same Ferrium proposal in English and German and exports identica
   expect(await download('Machines CSV')).toBe(germanCsv);
 });
 
+test('localizes actual Wuling gas supply rows without changing the proposal', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('region-select').selectOption('wuling');
+  await page.getByTestId('language-select').selectOption('en');
+  await page.getByRole('button', { name: 'Depot', exact: true }).click();
+  const depot = page.getByRole('dialog', { name: 'Depot' });
+  for (const id of ['item_gas_copper_enr_heng', 'item_gas_xiranite_enr_heng']) {
+    await depot.getByLabel('Add item').selectOption(id);
+    await depot.getByRole('button', { name: 'Add', exact: true }).click();
+    await depot.locator(`input[name="inflow:${id}"]`).fill('30');
+  }
+  await depot.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Factory calculator' }).click();
+  const en = page.getByRole('dialog', { name: /Factory calculator/ });
+  await en
+    .getByRole('combobox', { name: 'Item', exact: true })
+    .selectOption('item_gas_copper_bright_clear');
+  await en.getByLabel('Minimum amount /min').fill('15');
+  await en.getByRole('button', { name: 'Add goal' }).click();
+  await en.getByRole('button', { name: 'Calculate', exact: true }).click();
+
+  const download = async (label: string) => {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: label, exact: true }).click();
+    return readFile((await (await pending).path())!, 'utf8');
+  };
+  const gasEn = en.getByText('Gas supply by consumer', { exact: true });
+  await expect(gasEn).toBeVisible({ timeout: 15000 });
+  await gasEn.click();
+  await expect(
+    en.getByRole('listitem').filter({ hasText: 'Equprium Gas' }),
+  ).toHaveCount(1);
+  const before = await download('Proposal JSON');
+  await en.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.getByTestId('language-select').selectOption('de');
+  await page.getByRole('button', { name: 'Fabrikrechner' }).click();
+  const de = page.getByRole('dialog', { name: /Fabrikrechner/ });
+  await expect(
+    de.getByText('Gasversorgung je Verbraucher', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    de.getByRole('listitem').filter({ hasText: 'Equprium-Gas' }),
+  ).toBeVisible();
+  expect(await download('Vorschlag als JSON')).toBe(before);
+});
+
 test('switches workspace notices and plan import errors without replacing the plan', async ({
   page,
 }) => {

@@ -4,7 +4,7 @@ import talIv from '../../data/packs/tal-iv.json';
 import data from '../../data/packs/wuling.json';
 import { fromPackSites } from '../data/fromPack';
 import { createPlan, planSite, updatePlanDepot } from '../data/plan';
-import { calculateFactory } from './calculator';
+import { calculateFactory, type FactoryDetailItems } from './calculator';
 
 const [main, ...otherSites] = fromPackSites(data);
 const fixtures = [main, ...otherSites];
@@ -198,14 +198,26 @@ it('checks both exclusive outputs against a blocked depot and measures short gas
     kind: 'production',
     recipeId: 'gas_reactor_gas_copper_bright_clear_1',
   } as const;
+  const source = plan({ [first]: 30, [second]: 30 });
+  const request = {
+    regionId: main.region.id,
+    lockedSiteIds: [],
+    goals: [reactorGoal],
+  };
+  let details: FactoryDetailItems | undefined;
   const result = calculateFactory(
-    plan({ [first]: 30, [second]: 30 }),
+    source,
     fixtures,
-    {
-      regionId: main.region.id,
-      lockedSiteIds: [],
-      goals: [reactorGoal],
+    request,
+    undefined,
+    undefined,
+    (items) => {
+      details = items;
     },
+  );
+  expect(details?.gasBySite[main.site.id]).toEqual([first, second]);
+  expect(JSON.stringify(result)).toBe(
+    JSON.stringify(calculateFactory(source, fixtures, request)),
   );
   expect(result.goals[0]).toMatchObject({ expected: 30, status: 'met' });
   expect(

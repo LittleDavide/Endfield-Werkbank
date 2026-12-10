@@ -222,12 +222,19 @@ export type FactoryMachineCount = {
   count: number;
 };
 
+// IDs for the workbench only, in the same order as the proposal detail rows.
+export type FactoryDetailItems = {
+  gasBySite: Record<string, string[]>;
+  optimizationInputs: string[][];
+};
+
 export function calculateFactory(
   source: Plan,
   fixtures: readonly PlannerFixture[],
   request: FactoryRequest,
   progress?: (done: number, total: number) => void,
   onMachineCounts?: (siteId: string, counts: FactoryMachineCount[]) => void,
+  onDetailItems?: (items: FactoryDetailItems) => void,
 ) {
   const region = source.regions.find(({ id }) => id === request.regionId);
   const models = fixtures.filter(
@@ -702,6 +709,9 @@ export function calculateFactory(
     }
     return undefined;
   }
+  const detailItems: FactoryDetailItems | undefined = onDetailItems
+    ? { gasBySite: Object.create(null), optimizationInputs: [] }
+    : undefined;
   const optimizations: {
     siteId: string;
     machineId: string;
@@ -773,6 +783,9 @@ export function calculateFactory(
       sustainable = hasStartupStock
         ? simulate(layouts, false, undefined, undefined, true)
         : study;
+      detailItems?.optimizationInputs.push(
+        compact.original.map(({ itemId }) => itemId),
+      );
       optimizations.push({
         siteId: site.id,
         machineId: id,
@@ -977,11 +990,15 @@ export function calculateFactory(
       unknown,
       createSiteInfrastructure(model.infrastructure ?? [], definitions),
     ).issues;
+    const gasItems: string[] | undefined = detailItems
+      ? (detailItems.gasBySite[id] = [])
+      : undefined;
     const gas = machines.flatMap((machine) => {
       if (!machine.recipe) return [];
       return machine.recipe.inputs
         .filter(({ item }) => items.get(item)?.fluidDomain === 'gas')
         .map(({ item, quantity }) => {
+          gasItems?.push(item);
           const limits = routes.filter(
             (route) =>
               route.machineId === machine.id &&
@@ -1104,6 +1121,7 @@ export function calculateFactory(
       ),
     };
   });
+  if (detailItems) onDetailItems?.(detailItems);
   progress?.(goals.length + 1, goals.length + 1);
   return {
     plan: proposal,

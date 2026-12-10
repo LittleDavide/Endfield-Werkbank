@@ -2,6 +2,7 @@ import type { Plan } from '../data/plan';
 import type { PlannerFixture } from '../data/schema';
 import {
   calculateFactory,
+  type FactoryDetailItems,
   type FactoryMachineCount,
   type FactoryProposal,
   type FactoryRequest,
@@ -18,6 +19,7 @@ export type CalculatorOutput =
       type: 'result';
       proposal: FactoryProposal;
       machinesBySite: Record<string, FactoryMachineCount[]>;
+      detailItems?: FactoryDetailItems;
     }
   | { type: 'error'; message: string };
 
@@ -27,6 +29,7 @@ self.addEventListener('message', ({ data }: MessageEvent<CalculatorInput>) => {
     // Stable IDs are presentation metadata; keep the CLI proposal untouched.
     const machinesBySite: Record<string, FactoryMachineCount[]> =
       Object.create(null);
+    let detailItems: FactoryDetailItems | undefined;
     const proposal = calculateFactory(
       data.plan,
       data.fixtures,
@@ -35,8 +38,11 @@ self.addEventListener('message', ({ data }: MessageEvent<CalculatorInput>) => {
       (siteId, counts) => {
         machinesBySite[siteId] = counts;
       },
+      (items) => {
+        detailItems = items;
+      },
     );
-    send({ type: 'result', proposal, machinesBySite });
+    send({ type: 'result', proposal, machinesBySite, detailItems });
   } catch (error) {
     send({
       type: 'error',

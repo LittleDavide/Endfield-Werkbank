@@ -18,7 +18,7 @@ import {
 } from './fixtures';
 import { connectFactoryRoute, optimizeMachineInputs } from './factoryRoutes';
 import { step } from './simulation';
-import { calculateFactory } from './calculator';
+import { calculateFactory, type FactoryDetailItems } from './calculator';
 
 function path(id: string, points: [number, number][]): PlacedEntity[] {
   const cells = [points[0]!];
@@ -167,19 +167,32 @@ it('assigns the twin Originium inlets together and leaves the independent Sandbl
       inflowPerMinute: { [raw]: 60, [sand]: 30 },
     },
   );
-  const calculated = calculateFactory(plan, [model], {
-    regionId: model.region.id,
-    lockedSiteIds: [],
-    goals: [
-      {
-        id: 'target',
-        kind: 'production',
-        itemId: dense,
-        amount: 30,
-        priority: 1,
-      },
-    ],
-  });
+  let details: FactoryDetailItems | undefined;
+  const calculated = calculateFactory(
+    plan,
+    [model],
+    {
+      regionId: model.region.id,
+      lockedSiteIds: [],
+      goals: [
+        {
+          id: 'target',
+          kind: 'production',
+          itemId: dense,
+          amount: 30,
+          priority: 1,
+        },
+      ],
+    },
+    undefined,
+    undefined,
+    (items) => {
+      details = items;
+    },
+  );
+  expect(details?.optimizationInputs[0]).toEqual(
+    result!.original.map(({ itemId }) => itemId),
+  );
   expect(calculated.optimizations[0]).toMatchObject({
     machineId: 'target',
     before: { cells: 13, bends: 6 },
