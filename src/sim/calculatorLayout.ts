@@ -81,6 +81,7 @@ export function buildProductionModule(
   needs: readonly RouteNeed[],
   placement?: {
     keepExisting: boolean;
+    shareRouteBudget?: boolean;
     acceptsFootprint?: (area: CellRectangle) => boolean;
   },
 ) {
@@ -111,6 +112,8 @@ export function buildProductionModule(
         .filter(({ kind, medium }) => kind === 'in' && medium === 'belt')
         .map(({ itemId }) => itemId),
     ).size > 1;
+  const boundCandidateRoutes =
+    multipleSolidInputs || (placement?.shareRouteBudget && needs.length > 1);
   let budget = totalBudget;
   const inletBudget = { remaining: alternateInletRouteBudget };
   const endpoints = new WeakMap<
@@ -612,7 +615,7 @@ export function buildProductionModule(
         totalBudget.remaining,
         multiInputCandidateRouteBudget,
       );
-      if (multipleSolidInputs) budget = { remaining: allotment };
+      if (boundCandidateRoutes) budget = { remaining: allotment };
       const machine = { ...make(type, cell, rotation), config: { recipeId } };
       const keepFree = type.ports
         .filter((port) =>
@@ -651,7 +654,7 @@ export function buildProductionModule(
         }
         draft = connected;
       }
-      if (multipleSolidInputs)
+      if (boundCandidateRoutes)
         totalBudget.remaining -= allotment - Math.max(0, budget.remaining);
       if (
         draft &&
