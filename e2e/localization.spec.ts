@@ -108,7 +108,7 @@ test('shows the depot and transfer form in English without changing rates', asyn
   await expect(region.locator('option[value="tal-iv"]')).toHaveText(
     'Valley IV',
   );
-  const item = 'item_originium_ore';
+  const item = 'item_iron_ore';
   await page.getByRole('button', { name: 'Depot', exact: true }).click();
   const depot = page.getByRole('dialog', { name: 'Depot' });
   await expect(depot.getByLabel('Depot capacity per item')).toBeVisible();
@@ -122,18 +122,26 @@ test('shows the depot and transfer form in English without changing rates', asyn
   await expect(
     transfers.getByLabel('From').locator('option[value="tal-iv"]'),
   ).toHaveText('Valley IV');
-  await transfers
-    .getByRole('combobox', { name: 'Item', exact: true })
-    .selectOption(item);
+  const picker = transfers.getByRole('combobox', { name: 'Item', exact: true });
+  await expect(picker.locator(`option[value="${item}"]`)).toHaveText(
+    'Ferrium Ore',
+  );
+  await picker.selectOption(item);
   await transfers.getByLabel('Amount per minute').fill('12.5');
   await expect(transfers.getByText('750 per hour')).toBeVisible();
   await transfers.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(
+    transfers.getByRole('rowheader', { name: 'Ferrium Ore', exact: true }),
+  ).toBeVisible();
   await expect(
     transfers.getByRole('cell', { name: '12.5', exact: true }),
   ).toBeVisible();
   await transfers.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByTestId('language-select').selectOption('de');
   await page.getByRole('button', { name: 'Transfers', exact: true }).click();
+  await expect(
+    transfers.getByRole('rowheader', { name: 'Ferrium-Erz', exact: true }),
+  ).toBeVisible();
   await expect(
     transfers.getByRole('cell', { name: '12,5', exact: true }),
   ).toBeVisible();

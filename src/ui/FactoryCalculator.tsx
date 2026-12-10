@@ -21,6 +21,7 @@ import type { PlanSession } from './planSession';
 import { buildingName } from './localization/buildingName';
 import { localizedCalculatorDiagnostic } from './localization/calculatorDiagnostic';
 import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
 import { makeNumberFormatter } from './localization/locale';
 
 const goalLabelKeys = {
@@ -90,9 +91,9 @@ export function FactoryCalculator({
   const [adopted, setAdopted] = useState(false);
   const [stale, setStale] = useState(false);
   const models = plans.getFactorySites(regionId).map(({ fixture }) => fixture);
-  const items = (models[0]?.items ?? []).toSorted((a, b) =>
-    a.name.localeCompare(b.name, language),
-  );
+  const items = (models[0]?.items ?? [])
+    .map(({ id, name }) => ({ id, name: itemName(id, name, language) }))
+    .toSorted((a, b) => a.name.localeCompare(b.name, language));
   const recipes =
     models[0]?.buildings.flatMap((building) =>
       (building.recipes ?? [])
@@ -366,8 +367,11 @@ export function FactoryCalculator({
                   {recipes.map((recipe) => (
                     <option value={recipe.id} key={recipe.id}>
                       {recipe.machine} ·{' '}
-                      {recipe.inputs.map(({ name }) => name).join(' + ') ||
-                        t.noRecipeInput}
+                      {recipe.inputs
+                        .map(({ itemId, name }) =>
+                          itemName(itemId, name, language),
+                        )
+                        .join(' + ') || t.noRecipeInput}
                     </option>
                   ))}
                 </select>
@@ -608,7 +612,7 @@ export function FactoryCalculator({
                   <ul>
                     {result.proposal.branchChecks.map((branch) => (
                       <li key={branch.itemId}>
-                        {branch.item} ·{' '}
+                        {itemName(branch.itemId, branch.item, language)} ·{' '}
                         {branch.blocked.length
                           ? `${language === 'de' ? 'Ausgang blockiert in' : 'Output blocked in'} ${[...new Set(branch.blocked.map(({ site }) => site))].join(', ')}`
                           : t.calcNoBlockage}

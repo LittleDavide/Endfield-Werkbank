@@ -15,7 +15,12 @@ import { issueMessage } from './issueMessage';
 import { SimulationMachineDetails } from './SimulationMachineDetails';
 
 import { useLocale } from './localization/LocaleProvider';
-import { makeNumberFormatter, sideLabelKeys } from './localization/locale';
+import { itemName } from './localization/itemName';
+import {
+  makeNumberFormatter,
+  sideLabelKeys,
+  type Language,
+} from './localization/locale';
 
 function formatRecipe(
   {
@@ -24,11 +29,15 @@ function formatRecipe(
     duration,
   }: NonNullable<BuildingDefinition['recipes']>[number],
   t: ReturnType<typeof useLocale>['t'],
+  language: Language,
   format: (value: number) => string,
 ) {
   const materials = (items: typeof inputs) =>
     items
-      .map(({ name, quantity }) => `${format(quantity)}× ${name}`)
+      .map(
+        ({ itemId, name, quantity }) =>
+          `${format(quantity)}× ${itemName(itemId, name, language)}`,
+      )
       .join(' + ');
   return `${materials(inputs) || t.noRecipeInput} → ${materials(outputs) || t.noRecipeOutput} · ${format(duration)} s`;
 }
@@ -70,7 +79,7 @@ export const Inspector = memo(function Inspector({
   }).format;
   const recipeLabel = (
     recipe: NonNullable<BuildingDefinition['recipes']>[number],
-  ) => formatRecipe(recipe, t, format);
+  ) => formatRecipe(recipe, t, language, format);
   const selectedIds = useStore(editor, (state) => state.selectedIds);
   const entities = useStore(editor, (state) => state.layout.entities);
   const issues = useStore(editor, (state) => state.getIssues());

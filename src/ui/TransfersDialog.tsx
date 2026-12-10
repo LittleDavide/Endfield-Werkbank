@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useStore } from 'zustand';
 import type { PlanTransfer } from '../data/transfers';
 import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
 import { makeNumberFormatter } from './localization/locale';
 import type { PlanSession } from './planSession';
 
@@ -32,10 +33,12 @@ export function TransfersDialog({
   const names = new Map(
     regions.map(({ id, name }) => [id, displayRegionName(id, name, language)]),
   );
+  const label = ({ id, name }: { id: string; name: string }) =>
+    itemName(id, name, language);
   const items = draft
     ? plans
         .getTransferItems(draft.fromRegion, draft.toRegion)
-        .toSorted((a, b) => a.name.localeCompare(b.name, language))
+        .toSorted((a, b) => label(a).localeCompare(label(b), language))
     : [];
   const perMinute = draft?.perMinute.trim() ?? '';
   const parsed = /^\d+(?:[,.]\d+)?$/.test(perMinute)
@@ -152,10 +155,14 @@ export function TransfersDialog({
                     <td>{names.get(row.fromRegion)}</td>
                     <td>{names.get(row.toRegion)}</td>
                     <th scope="row">
-                      {plans
-                        .getTransferItems(row.fromRegion, row.toRegion)
-                        .find(({ id }) => id === row.itemId)?.name ??
-                        row.itemId}
+                      {itemName(
+                        row.itemId,
+                        plans
+                          .getTransferItems(row.fromRegion, row.toRegion)
+                          .find(({ id }) => id === row.itemId)?.name ??
+                          row.itemId,
+                        language,
+                      )}
                     </th>
                     <td>{rate.format(row.perMinute)}</td>
                     <td>{rate.format(row.perMinute * 60)}</td>
@@ -249,9 +256,9 @@ export function TransfersDialog({
                 }
               >
                 <option value="">{t.chooseItem}</option>
-                {items.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
+                {items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {label(item)}
                   </option>
                 ))}
               </select>

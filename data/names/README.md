@@ -18,3 +18,13 @@ individual German and English entries by ID, not by translated prose:
 - `item_iron_nugget`: [DE](https://warfarin.wiki/de/items/item_iron_nugget) · [EN](https://warfarin.wiki/en/items/item_iron_nugget)
 - `item_iron_ore`: [DE](https://warfarin.wiki/de/items/item_iron_ore) · [EN](https://warfarin.wiki/en/items/item_iron_ore)
 - `item_iron_powder`: [DE](https://warfarin.wiki/de/items/item_iron_powder) · [EN](https://warfarin.wiki/en/items/item_iron_powder)
+
+### Coverage
+
+The current packs contain 266 distinct item IDs. The three verified entries
+above are wired into the depot, transfer form and list, recipe previews,
+calculator item and recipe choices, and report rows that carry an item ID.
+Unmapped items keep their pack label. Calculator diagnostics and the report's
+legacy ingredient strings do not carry consistently structured item IDs;
+do not infer IDs from name substrings. Map and factory-site names are a separate
+verification task and are not inferred from item, mission, or outpost names.

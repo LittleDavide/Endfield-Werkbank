@@ -782,6 +782,41 @@ test('shows the product icon but not the ingredient icon in the recipe picker', 
   await expect(recipe).toHaveValue(id);
 });
 
+test('keeps the same Wuling recipe while displaying sourced material names', async ({
+  page,
+}) => {
+  await openPlanner(page);
+  await page.getByTestId('region-select').selectOption('wuling');
+  await place(page, 'basicProduction', 'furnance_1', [30, 30]);
+  await click(page, [30, 30]);
+  const recipeId = 'r_furnace_iron_nugget_from_iron_ore_basic';
+  const recipe = page.getByRole('combobox', { name: 'Rezept', exact: true });
+  await expect(recipe.locator(`option[value="${recipeId}"]`)).toContainText(
+    'Ferrium-Erz',
+  );
+  await recipe.selectOption(recipeId);
+  await page
+    .getByRole('button', { name: 'Rezeptdetails', exact: true })
+    .click();
+  const de = page.getByRole('dialog', { name: 'Rezept wählen' });
+  await expect(de.getByLabel('Rezeptvorschau')).toHaveValue(recipeId);
+  await expect(de.getByText('1 × Ferrium-Erz', { exact: true })).toBeVisible();
+  await expect(de.getByText('1 × Ferrium', { exact: true })).toBeVisible();
+  await de.getByRole('button', { name: 'Schließen', exact: true }).click();
+
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(
+    page.getByRole('combobox', { name: 'Recipe', exact: true }),
+  ).toHaveValue(recipeId);
+  await page
+    .getByRole('button', { name: 'Recipe details', exact: true })
+    .click();
+  const en = page.getByRole('dialog', { name: 'Select recipe' });
+  await expect(en.getByLabel('Recipe preview')).toHaveValue(recipeId);
+  await expect(en.getByText('1 × Ferrium Ore', { exact: true })).toBeVisible();
+  await expect(en.getByText('1 × Ferrium', { exact: true })).toBeVisible();
+});
+
 test('shows all four original bottle icons in the Wuling shaper', async ({
   page,
 }) => {

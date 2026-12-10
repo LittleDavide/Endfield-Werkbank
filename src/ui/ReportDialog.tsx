@@ -9,6 +9,7 @@ import {
 } from '../sim/report';
 import { formatSimulationTime } from './formatSimulationTime';
 import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
 import { makeNumberFormatter } from './localization/locale';
 import { reportMachineName } from './localization/reportMachineName';
 import { machineStatusKeys } from './localization/machineStatus';
@@ -231,7 +232,7 @@ export function ReportDialog({
                           )}
                         </td>
                         <th scope="row">
-                          {row.name}
+                          {itemName(row.itemId, row.name, language)}
                           {row.fluid && ` (${t.shortUnits})`}
                         </th>
                         <ReportRate value={row.inflow} format={amount} />
@@ -340,7 +341,9 @@ export function ReportDialog({
                             site.siteId,
                           ])}
                         >
-                          <th scope="row">{name}</th>
+                          <th scope="row">
+                            {itemName(itemId, name, language)}
+                          </th>
                           <td>
                             {displayRegionName(
                               site.regionId,
@@ -554,9 +557,9 @@ export function ReportDialog({
                   }) => (
                     <li key={JSON.stringify([regionId, itemId])}>
                       {displayRegionName(regionId, regionName, language)} ·{' '}
-                      {name} · {t.produced} {amount.format(madePerMinute)}{' '}
-                      {t.shortUnits}/min · {t.consumed}{' '}
-                      {amount.format(usedPerMinute)} {t.shortUnits}
+                      {itemName(itemId, name, language)} · {t.produced}{' '}
+                      {amount.format(madePerMinute)} {t.shortUnits}/min ·{' '}
+                      {t.consumed} {amount.format(usedPerMinute)} {t.shortUnits}
                       /min
                     </li>
                   ),

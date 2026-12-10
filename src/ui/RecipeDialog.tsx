@@ -1,4 +1,5 @@
 import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
 import { useRef, useState } from 'react';
 import type { BuildingDefinition } from '../data/schema';
 import { itemIconUrl } from '../render/icons';
@@ -16,7 +17,9 @@ export function RecipeDialog({
   disabled: boolean;
   onApply: (id: string) => void;
 }) {
-  const { t } = useLocale();
+  const { language, t } = useLocale();
+  const materialLabel = ({ itemId, name }: Recipe['inputs'][number]) =>
+    itemName(itemId, name, language);
   const dialog = useRef<HTMLDialogElement>(null);
   const [choice, setChoice] = useState('');
   const recipe = recipes.find(({ id }) => id === choice);
@@ -52,8 +55,8 @@ export function RecipeDialog({
             >
               {recipes.map((item) => (
                 <option value={item.id} key={item.id}>
-                  {item.outputs.map((output) => output.name).join(' + ') ||
-                    item.inputs.map((input) => input.name).join(' + ')}{' '}
+                  {item.outputs.map(materialLabel).join(' + ') ||
+                    item.inputs.map(materialLabel).join(' + ')}{' '}
                   · {item.duration} s
                 </option>
               ))}
@@ -86,7 +89,7 @@ export function RecipeDialog({
                                 alt=""
                               />
                             )}
-                            {material.quantity} × {material.name}
+                            {material.quantity} × {materialLabel(material)}
                           </li>
                         );
                       })}
