@@ -72,11 +72,10 @@ individual German and English entries by ID, not by translated prose:
 The current packs contain 266 distinct item IDs. The 50 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
-canvas controller rules, and report rows that carry an item ID.
-Unmapped items keep their pack label. Calculator diagnostics do not
-consistently carry structured item IDs;
-do not infer IDs from name substrings. Map and factory-site names are a separate
-verification task and are not inferred from item, mission, or outpost names.
+canvas controller rules, live machine buffers, and report rows with an item ID.
+Unmapped items keep their pack label. Some calculator diagnostics have only
+a display string. Keep the source wording until the diagnostic carries an item
+ID. Map and factory-site names require their own evidence.
 
 Prioritize names by how often their IDs appear as recipe inputs or outputs,
 excluding activity-only recipes. A name used by multiple forms still needs its

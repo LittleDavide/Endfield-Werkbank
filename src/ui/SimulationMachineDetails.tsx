@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { PlannerFixture } from '../data/schema';
 import type { SimulationRunner } from '../sim/runner';
 import { useLocale } from './localization/LocaleProvider';
+import { itemName } from './localization/itemName';
 import { makeNumberFormatter } from './localization/locale';
 import { machineStatusKeys } from './localization/machineStatus';
 
@@ -35,10 +36,10 @@ export function SimulationMachineDetails({
   const progress = machine.progress ?? 0;
   const inventory = (buffer: Readonly<Record<string, number>>) =>
     Object.entries(buffer)
-      .map(
-        ([item, amount]) =>
-          `${items?.find(({ id }) => id === item)?.name ?? item} × ${rate.format(amount)}`,
-      )
+      .map(([itemId, amount]) => {
+        const fallback = items?.find(({ id }) => id === itemId)?.name ?? itemId;
+        return `${itemName(itemId, fallback, language)} × ${rate.format(amount)}`;
+      })
       .join(', ') || t.emptyBuffer;
   return (
     <section className="machine-simulation" aria-label={t.simulation}>

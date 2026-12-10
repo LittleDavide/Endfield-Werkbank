@@ -1,3 +1,4 @@
+import type { Plan } from '../src/data/plan';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -268,6 +269,61 @@ test('translates the selected Wuling controller and its canvas rule in place', a
     await page.evaluate(() => window.__planner!.getState().selectedIds),
   ).toEqual([id]);
   await grid.dispose();
+});
+
+test('shows the same buffered ore when switching languages in the Wuling inspector', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('region-select').selectOption('wuling');
+  const plan: Plan = JSON.parse(
+    (await exportPlan(page, 'JSON exportieren')).toString(),
+  );
+  const region = plan.regions.find(({ id }) => id === 'wuling')!;
+  const site = region.sites.find(({ id }) => id === 'wuling_protocol_core')!;
+  site.entities.push({
+    id: 'buffered-refinery',
+    typeId: 'furnance_1',
+    x: 30,
+    y: 30,
+    rotation: 0,
+    config: {
+      recipeId: 'r_furnace_iron_nugget_from_iron_ore_basic',
+      prefillInputsOnStart: true,
+    },
+  });
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'Wuling-Puffer.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(plan)),
+  });
+  await expect(page.getByTestId('active-plan')).toHaveText('Wuling-Puffer');
+  await page.waitForFunction(() =>
+    window.__planner
+      ?.getState()
+      .layout.entities.some(({ id }) => id === 'buffered-refinery'),
+  );
+  const point = await page.evaluate(() => {
+    window.__planner!.simAdvance(1000);
+    return window.__planner!.cellToScreen(31, 31);
+  });
+  await page.mouse.click(point.x, point.y);
+  const buffer = page.getByTestId('inspector').locator('.machine-simulation');
+  const quantity = await page.evaluate(
+    () =>
+      window.__planner!.simSnapshot().machines['buffered-refinery']!.input
+        .item_iron_ore,
+  );
+  expect(quantity).toBeGreaterThan(0);
+  await expect(
+    buffer.getByText(`Ferrium-Erz × ${quantity}`, { exact: true }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 960, height: 720 });
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(
+    buffer.getByText(`Ferrium Ore × ${quantity}`, { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId('sim-time')).toHaveText('00:00:01');
 });
 
 test('reopens the same Wuling simulation report in English with localized rates and identical CSV', async ({
