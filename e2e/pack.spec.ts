@@ -111,7 +111,9 @@ test('shows inspection reasons for off-map and unavailable legacy entities', asy
   });
   await expect(page.getByTestId('active-plan')).toHaveText('Markierungen');
   const inspector = page.getByRole('complementary', { name: 'Inspektor' });
-  await inspector.getByRole('button', { name: /Raffinerie.*93/ }).click();
+  await inspector
+    .getByRole('button', { name: /Veredelungseinheit.*93/ })
+    .click();
   await expect(inspector.getByTestId('entity-issue')).toHaveText(
     'Ausserhalb der Baufläche',
   );

@@ -94,12 +94,10 @@ export function ReportDialog({
   const { language, t } = useLocale();
   // Match report rows by scoped entity ID, never by display name.
   const machineNames = new Map<string, string>();
-  if (language === 'en') {
-    for (const row of report?.machines ?? []) {
-      const name = reportMachineName(row, language);
-      for (const id of row.entityIds) {
-        machineNames.set(JSON.stringify([row.regionId, row.siteId, id]), name);
-      }
+  for (const row of report?.machines ?? []) {
+    const name = reportMachineName(row, language);
+    for (const id of row.entityIds) {
+      machineNames.set(JSON.stringify([row.regionId, row.siteId, id]), name);
     }
   }
   const amount = makeNumberFormatter(language, { maximumFractionDigits: 2 });

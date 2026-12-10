@@ -5,6 +5,13 @@ const pack = JSON.parse(
   readFileSync(new URL('../data/packs/wuling.json', import.meta.url), 'utf8'),
 ) as typeof import('../data/packs/wuling.json');
 
+const germanNames = JSON.parse(
+  readFileSync(
+    new URL('../data/names/core.buildings.de.json', import.meta.url),
+    'utf8',
+  ),
+) as Record<string, string>;
+
 const sharedOverhead: Readonly<Record<string, string>> = {
   'wuling-filling_pd_mc_1': 'filler',
   'wuling-furnance_1': 'refiner',
@@ -32,7 +39,9 @@ test('loads every Wuling overhead image in the palette', async ({ page }) => {
       (entry) => entry.category === category,
     )) {
       const tool = page.getByTestId('tool-' + building.id);
-      await expect(tool).toHaveAccessibleName(building.name);
+      await expect(tool).toHaveAccessibleName(
+        germanNames[building.id] ?? building.name,
+      );
       const art = tool.locator('img');
       const existing = sharedOverhead[building.icon.name];
       await expect(art).toHaveAttribute(
@@ -74,7 +83,7 @@ const modes = [
     'Feststoff-Gas-Transmuter (Feststoffausgabe)',
     [0, 3, 2, 0],
   ],
-  ['furnance_1', 'Raffinerie', [3, 0, 3, 0]],
+  ['furnance_1', 'Veredelungseinheit', [3, 0, 3, 0]],
   ['furnance_1_liquid', 'Raffinerie (Flüssigkeit)', [3, 1, 3, 1]],
   ['planter_1', 'Pflanzanlage', [5, 0, 5, 0]],
   ['planter_1_liquid', 'Pflanzanlage (Flüssigkeit)', [5, 1, 5, 0]],

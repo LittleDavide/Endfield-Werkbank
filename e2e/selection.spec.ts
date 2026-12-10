@@ -62,10 +62,10 @@ test('selects two buildings with Shift drag, pastes a rotated group, and undoes 
   await page.keyboard.up('Shift');
   await expect(inspector.getByText('2 ausgewählt')).toBeVisible();
   await expect(
-    inspector.getByText('Raffinerie', { exact: true }),
+    inspector.getByText('Veredelungseinheit', { exact: true }),
   ).toBeVisible();
   await expect(
-    inspector.getByText('Zerkleinerer', { exact: true }),
+    inspector.getByText('Zerkleinerungseinheit', { exact: true }),
   ).toBeVisible();
 
   await page.keyboard.press('Control+c');

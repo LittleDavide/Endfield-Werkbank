@@ -527,13 +527,15 @@ test('simulates a depot chain across two sites and jumps to a remote bottleneck'
   await expect(
     report
       .getByRole('row')
-      .filter({ hasText: 'Zerkleinerer' })
+      .filter({ hasText: 'Zerkleinerungseinheit' })
       .filter({ hasText: 'Haupt-AIC' }),
   ).toHaveCount(1);
-  await report.getByRole('button', { name: /Raffinerie.*25.*10/ }).click();
+  await report
+    .getByRole('button', { name: /Veredelungseinheit.*25.*10/ })
+    .click();
   await expect(site).toHaveValue('valley4_infra_outpost');
   await expect(
-    inspector.getByRole('heading', { name: 'Raffinerie' }),
+    inspector.getByRole('heading', { name: 'Veredelungseinheit' }),
   ).toBeVisible();
   await expect(page.getByTestId('sim-time')).toHaveText('01:01:00');
 });
@@ -681,12 +683,16 @@ test('fast-forwards from the live state and opens an actionable second-half repo
   ).toHaveCount(1);
   await expect(page.getByTestId('sim-time')).toHaveText('01:01:00');
   await expect(report.getByText('Volllast', { exact: true })).toHaveCount(2);
-  await report.getByRole('button', { name: 'Raffinerie', exact: true }).click();
+  await report
+    .getByRole('button', { name: 'Veredelungseinheit', exact: true })
+    .click();
   expect(
     await page.evaluate(() => window.__planner!.getState().selectedIds),
   ).toHaveLength(2);
   await page.getByRole('button', { name: 'Bericht', exact: true }).click();
-  await report.getByRole('button', { name: /Raffinerie.*26.*19/ }).click();
+  await report
+    .getByRole('button', { name: /Veredelungseinheit.*26.*19/ })
+    .click();
   await expect(report).toBeHidden();
   expect(
     await page.evaluate(() => {

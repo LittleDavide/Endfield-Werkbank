@@ -5,8 +5,6 @@ export function reportMachineName(
   row: { key: string; regionId: string; siteId: string; typeName: string },
   language: Language,
 ): string {
-  if (language === 'de') return row.typeName;
-
   // The report's existing group key encodes region, site, building and recipe.
   // Reading it here keeps the report and its CSV export locale-independent.
   try {

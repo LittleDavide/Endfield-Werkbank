@@ -11,7 +11,7 @@ const row = {
 describe('report machine names', () => {
   it('uses the encoded building ID, not a name match', () => {
     expect(reportMachineName(row, 'en')).toBe('Refining Unit');
-    expect(reportMachineName(row, 'de')).toBe('Raffinerie');
+    expect(reportMachineName(row, 'de')).toBe('Veredelungseinheit');
   });
 
   it('retains the displayed name when the key does not match its row', () => {

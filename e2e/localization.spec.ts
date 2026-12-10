@@ -314,7 +314,7 @@ test('shows the same Ferrium proposal in English and German and exports identica
     'Erreicht30 /min',
   );
   await expect(de.getByTestId('proposal-machine-counts')).toHaveText(
-    'Raffinerie × 1',
+    'Veredelungseinheit × 1',
   );
   expect(await download('Vorschlag als JSON')).toBe(exported);
   await de.getByRole('button', { name: 'Als Planvariante übernehmen' }).click();
@@ -335,10 +335,12 @@ test('shows the same Ferrium proposal in English and German and exports identica
   await chooser.getByRole('button', { name: 'Vorspulen', exact: true }).click();
   const report = page.getByRole('dialog', { name: 'Bericht' });
   await expect(
-    report.getByRole('button', { name: 'Raffinerie', exact: true }).first(),
+    report
+      .getByRole('button', { name: 'Veredelungseinheit', exact: true })
+      .first(),
   ).toBeVisible();
   await expect(
-    report.getByRole('button', { name: /^Raffinerie · X/ }).first(),
+    report.getByRole('button', { name: /^Veredelungseinheit · X/ }).first(),
   ).toBeVisible();
   const germanCsv = await download('Maschinen als CSV');
   await report.getByRole('button', { name: 'Schließen' }).click();

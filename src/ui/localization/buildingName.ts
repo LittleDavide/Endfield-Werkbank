@@ -1,7 +1,9 @@
+import coreGerman from '../../../data/names/core.buildings.de.json';
 import talIv from '../../../data/names/tal-iv.buildings.en.json';
 import wuling from '../../../data/names/wuling.buildings.en.json';
 import type { Language } from './locale';
 
+const germanNames = new Map(Object.entries(coreGerman));
 const englishNames = new Map(Object.entries({ ...talIv, ...wuling }));
 
 // Workbench labels distinguish variants that share a registry name.
@@ -23,7 +25,7 @@ export function buildingName(
   building: { id: string; name: string },
   language: Language,
 ) {
-  if (language === 'de') return building.name;
+  if (language === 'de') return germanNames.get(building.id) ?? building.name;
   const name = englishNames.get(building.id);
   if (name === undefined) return building.name;
   const suffix = modeSuffixes.get(building.id);

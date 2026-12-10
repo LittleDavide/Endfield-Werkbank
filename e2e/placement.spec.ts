@@ -334,7 +334,7 @@ test('keeps site layouts, selections and cameras separate when switching', async
   await page.mouse.click(point.x, point.y);
   const inspector = page.getByRole('complementary', { name: 'Inspektor' });
   await expect(
-    inspector.getByRole('heading', { name: 'Raffinerie' }),
+    inspector.getByRole('heading', { name: 'Veredelungseinheit' }),
   ).toBeVisible();
   await page.mouse.wheel(0, -500);
   await expect
@@ -353,7 +353,7 @@ test('keeps site layouts, selections and cameras separate when switching', async
   );
   await expect.poll(() => buildings(page)).toHaveLength(2);
   await expect(
-    inspector.getByRole('heading', { name: 'Raffinerie' }),
+    inspector.getByRole('heading', { name: 'Veredelungseinheit' }),
   ).toBeVisible();
   expect((await cellPoint(page, 21, 20)).x).toBeCloseTo(zoomed.x);
 });

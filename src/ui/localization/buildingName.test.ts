@@ -4,12 +4,27 @@ import wuling from '../../../data/packs/wuling.json';
 import { buildingName } from './buildingName';
 
 describe('building names', () => {
-  it('gives every placeable type a distinct English name per region', () => {
+  it('gives every placeable type a distinct name per language and region', () => {
     for (const pack of [talIv, wuling]) {
-      const labels = pack.buildings
-        .filter(({ placeable }) => placeable)
-        .map((b) => buildingName(b, 'en'));
-      expect(new Set(labels).size).toBe(labels.length);
+      for (const language of ['de', 'en'] as const) {
+        const labels = pack.buildings
+          .filter(({ placeable }) => placeable)
+          .map((b) => buildingName(b, language));
+        expect(new Set(labels).size).toBe(labels.length);
+      }
+    }
+  });
+
+  it('displays sourced German facility names by stable ID', () => {
+    for (const pack of [talIv, wuling]) {
+      expect(
+        ['furnance_1', 'grinder_1'].map((id) =>
+          buildingName(
+            pack.buildings.find((b) => b.id === id)!,
+            'de',
+          ),
+        ),
+      ).toEqual(['Veredelungseinheit', 'Zerkleinerungseinheit']);
     }
   });
 
