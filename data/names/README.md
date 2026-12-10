@@ -53,10 +53,40 @@ use the matching names and roles shown in their facility records.
 
 `water_purifier_node_1` uses its existing pack/catalog label. Its direct
 facility record returned HTTP 404 in both languages, and the facility index
-did not establish a matching record. Non-production palette entries outside
-the audited categories remain outside this checkpoint.
+did not establish a matching record. Other palette entries outside the audited groups retain their existing labels.
 
 The override layer applies to display only.
+
+## Wuling crop plots and rebuilding supply port
+
+The [German facility index](https://warfarin.wiki/de/facilities) and
+[English facility index](https://warfarin.wiki/en/facilities) link these
+v1.7 `FactoryBuildingTable.json` records under Plants and Depot Access.
+Both locales use the same IDs as the visible, placeable Wuling palette
+entries. The existing English labels match those records. Kohlbeet and the
+hidden quality variants are outside this group.
+
+| Palette ID | Sources |
+| --- | --- |
+| `soil_bbflower_1` | [DE](https://warfarin.wiki/de/facilities/soil_bbflower_1) · [EN](https://warfarin.wiki/en/facilities/soil_bbflower_1) |
+| `soil_corp_bean_1` | [DE](https://warfarin.wiki/de/facilities/soil_corp_bean_1) · [EN](https://warfarin.wiki/en/facilities/soil_corp_bean_1) |
+| `soil_corp_canolaflower_1` | [DE](https://warfarin.wiki/de/facilities/soil_corp_canolaflower_1) · [EN](https://warfarin.wiki/en/facilities/soil_corp_canolaflower_1) |
+| `soil_corp_mushroom_1` | [DE](https://warfarin.wiki/de/facilities/soil_corp_mushroom_1) · [EN](https://warfarin.wiki/en/facilities/soil_corp_mushroom_1) |
+| `soil_corp_potato_1` | [DE](https://warfarin.wiki/de/facilities/soil_corp_potato_1) · [EN](https://warfarin.wiki/en/facilities/soil_corp_potato_1) |
+| `soil_corp_strawberry_1` | [DE](https://warfarin.wiki/de/facilities/soil_corp_strawberry_1) · [EN](https://warfarin.wiki/en/facilities/soil_corp_strawberry_1) |
+| `soil_corp_sugarcane_1` | [DE](https://warfarin.wiki/de/facilities/soil_corp_sugarcane_1) · [EN](https://warfarin.wiki/en/facilities/soil_corp_sugarcane_1) |
+| `soil_corp_tomato_1` | [DE](https://warfarin.wiki/de/facilities/soil_corp_tomato_1) · [EN](https://warfarin.wiki/en/facilities/soil_corp_tomato_1) |
+| `soil_corp_whitegourd_1` | [DE](https://warfarin.wiki/de/facilities/soil_corp_whitegourd_1) · [EN](https://warfarin.wiki/en/facilities/soil_corp_whitegourd_1) |
+| `soil_grass_1` | [DE](https://warfarin.wiki/de/facilities/soil_grass_1) · [EN](https://warfarin.wiki/en/facilities/soil_grass_1) |
+| `soil_grass_2` | [DE](https://warfarin.wiki/de/facilities/soil_grass_2) · [EN](https://warfarin.wiki/en/facilities/soil_grass_2) |
+| `soil_moss_1` | [DE](https://warfarin.wiki/de/facilities/soil_moss_1) · [EN](https://warfarin.wiki/en/facilities/soil_moss_1) |
+| `soil_moss_2` | [DE](https://warfarin.wiki/de/facilities/soil_moss_2) · [EN](https://warfarin.wiki/en/facilities/soil_moss_2) |
+| `soil_moss_3` | [DE](https://warfarin.wiki/de/facilities/soil_moss_3) · [EN](https://warfarin.wiki/en/facilities/soil_moss_3) |
+| `soil_sp_1` | [DE](https://warfarin.wiki/de/facilities/soil_sp_1) · [EN](https://warfarin.wiki/en/facilities/soil_sp_1) |
+| `soil_sp_2` | [DE](https://warfarin.wiki/de/facilities/soil_sp_2) · [EN](https://warfarin.wiki/en/facilities/soil_sp_2) |
+| `soil_sp_3` | [DE](https://warfarin.wiki/de/facilities/soil_sp_3) · [EN](https://warfarin.wiki/en/facilities/soil_sp_3) |
+| `soil_sp_4` | [DE](https://warfarin.wiki/de/facilities/soil_sp_4) · [EN](https://warfarin.wiki/en/facilities/soil_sp_4) |
+| `wonder_supply_port_1` | [DE](https://warfarin.wiki/de/facilities/wonder_supply_port_1) · [EN](https://warfarin.wiki/en/facilities/wonder_supply_port_1) |
 
 ## Materials
 

@@ -160,6 +160,32 @@ test('switches a placed Wuling refinery mode in the palette and inspector', asyn
   expect(await exportPlan(page, 'Export JSON')).toEqual(before);
 });
 
+test('localizes Wuling crop plots and the rebuilding supply port', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('region-select').selectOption('wuling');
+  await page.getByTestId('site-select').selectOption('wuling_yuanyuan_zhuang');
+  const agriculture = page.getByTestId('category-agriculture');
+  const warehouse = page.getByTestId('category-warehouse');
+  const jincao = page.getByTestId('tool-soil_grass_1');
+  const ballpea = page.getByTestId('tool-soil_corp_bean_1');
+  const supply = page.getByTestId('tool-wonder_supply_port_1');
+
+  await agriculture.click();
+  await expect(jincao).toHaveAccessibleName('Jincao-Beet');
+  await expect(ballpea).toHaveAccessibleName('Ballerbse-Beet');
+  await warehouse.press('Enter');
+  await expect(supply).toHaveAccessibleName('Wiederaufbau-Versorgungsluke');
+
+  await page.setViewportSize({ width: 960, height: 720 });
+  await page.getByTestId('language-select').selectOption('en');
+  await expect(supply).toHaveAccessibleName('Rebuilding Supply Port');
+  await agriculture.press('Enter');
+  await expect(jincao).toHaveAccessibleName('Jincao Plot');
+  await expect(ballpea).toHaveAccessibleName('Ballpea Plot');
+});
+
 test('shows the depot and transfer form in English without changing rates', async ({
   page,
 }) => {
