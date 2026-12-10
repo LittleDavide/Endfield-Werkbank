@@ -147,7 +147,7 @@ test('shows the depot and transfer form in English without changing rates', asyn
   ).toBeVisible();
 });
 
-test('uses sourced Ferrium names in the depot without changing saved IDs or rates', async ({
+test('uses sourced material names in the depot without changing saved IDs or rates', async ({
   page,
 }) => {
   await page.goto('/');
@@ -159,6 +159,10 @@ test('uses sourced Ferrium names in the depot without changing saved IDs or rate
     ['item_iron_nugget', 'Ferrium', 'Ferrium'],
     ['item_iron_ore', 'Ferrium-Erz', 'Ferrium Ore'],
     ['item_iron_powder', 'Ferrium-Pulver', 'Ferrium Powder'],
+    ['item_iron_bottle', 'Ferrium-Flasche', 'Ferrium Bottle'],
+    ['item_iron_enr', 'Stahl', 'Steel'],
+    ['item_liquid_water', 'Sauberes Wasser', 'Clean Water'],
+    ['item_liquid_sewage', 'Schmutzwasser', 'Sewage'],
   ] as const;
   for (const [id, de] of catalog) {
     await expect(dePicker.locator(`option[value="${id}"]`)).toHaveText(de);

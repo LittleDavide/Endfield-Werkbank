@@ -1,5 +1,54 @@
 {
-  "item_iron_nugget": { "de": "Ferrium", "en": "Ferrium" },
-  "item_iron_ore": { "de": "Ferrium-Erz", "en": "Ferrium Ore" },
-  "item_iron_powder": { "de": "Ferrium-Pulver", "en": "Ferrium Powder" }
+  "item_iron_bottle": {
+    "de": "Ferrium-Flasche",
+    "en": "Ferrium Bottle"
+  },
+  "item_iron_cmpt": {
+    "de": "Ferrium-Teil",
+    "en": "Ferrium Part"
+  },
+  "item_iron_enr": {
+    "de": "Stahl",
+    "en": "Steel"
+  },
+  "item_iron_enr_cmpt": {
+    "de": "Stahl-Teil",
+    "en": "Steel Part"
+  },
+  "item_iron_enr_powder": {
+    "de": "Verdichtetes Ferrium-Pulver",
+    "en": "Dense Ferrium Powder"
+  },
+  "item_iron_nugget": {
+    "de": "Ferrium",
+    "en": "Ferrium"
+  },
+  "item_iron_ore": {
+    "de": "Ferrium-Erz",
+    "en": "Ferrium Ore"
+  },
+  "item_iron_powder": {
+    "de": "Ferrium-Pulver",
+    "en": "Ferrium Powder"
+  },
+  "item_liquid_copper": {
+    "de": "Cuprium-Lösung",
+    "en": "Cuprium Solution"
+  },
+  "item_liquid_sewage": {
+    "de": "Schmutzwasser",
+    "en": "Sewage"
+  },
+  "item_liquid_water": {
+    "de": "Sauberes Wasser",
+    "en": "Clean Water"
+  },
+  "item_originium_ore": {
+    "de": "Originium-Erz",
+    "en": "Originium Ore"
+  },
+  "item_originium_powder": {
+    "de": "Originium-Pulver",
+    "en": "Originium Powder"
+  }
 }

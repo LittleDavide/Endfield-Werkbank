@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -21,6 +22,7 @@ permissions:
 jobs:
   check:
     name: Code, CLI and build
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -145,7 +147,7 @@ jobs:
   verify:
     # Keep the previous check name, including for branch protection.
     name: Checks (Chromium)
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft != true) }}
     needs: [check, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 3

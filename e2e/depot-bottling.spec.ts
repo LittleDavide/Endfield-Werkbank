@@ -80,9 +80,9 @@ test('bottles depot water in Wuling without a pump and keeps the same flow after
     await depot.getByLabel('Item hinzufügen').selectOption(item);
     await depot.getByRole('button', { name: 'Hinzufügen' }).click();
   }
-  await depot.getByLabel('Zufluss Clean Water (/min)').fill('30');
+  await depot.getByLabel('Zufluss Sauberes Wasser (/min)').fill('30');
   await depot
-    .getByLabel('Startbestand Ferrium Bottle', { exact: true })
+    .getByLabel('Startbestand Ferrium-Flasche', { exact: true })
     .fill('500');
   await depot.getByRole('button', { name: 'Speichern' }).click();
 
@@ -96,12 +96,12 @@ test('bottles depot water in Wuling without a pump and keeps the same flow after
     await expect(page.getByTestId('sim-time')).toHaveText('00:10:00');
     const waterRow = report
       .getByTestId('regional-depot')
-      .getByRole('row', { name: /^Wuling Clean Water \(Einh\.\) / });
+      .getByRole('row', { name: /^Wuling Sauberes Wasser \(Einh\.\) / });
     await expect(waterRow.getByRole('cell').nth(1)).toContainText('30 /min');
     await expect(waterRow.getByRole('cell').nth(2)).toContainText('30 /min');
     await expect(
       report.getByText(
-        'Wuling · Clean Water · erzeugt 0 Einh./min · verbraucht 30 Einh./min',
+        'Wuling · Sauberes Wasser · erzeugt 0 Einh./min · verbraucht 30 Einh./min',
       ),
     ).toBeVisible();
     const snapshot = await page.evaluate(() => window.__planner!.simSnapshot());
