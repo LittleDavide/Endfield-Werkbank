@@ -163,6 +163,10 @@ test('uses sourced material names in the depot without changing saved IDs or rat
   const depot = page.getByRole('dialog', { name: 'Depot' });
   const dePicker = depot.getByLabel('Item hinzufügen');
   const catalog = [
+    ['item_carbon_powder', 'Carbon-Pulver', 'Carbon Powder'],
+    ['item_quartz_glass', 'Amethyst-Fasern', 'Amethyst Fiber'],
+    ['item_filter_core', 'Separatorkern', 'Separator Core'],
+    ['item_gas_copper_enr2', 'Pyrrolit-Gas', 'Pyrrolite Gas'],
     ['item_iron_nugget', 'Ferrium', 'Ferrium'],
     ['item_iron_ore', 'Ferrium-Erz', 'Ferrium Ore'],
     ['item_iron_powder', 'Ferrium-Pulver', 'Ferrium Powder'],

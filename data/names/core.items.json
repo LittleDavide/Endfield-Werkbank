@@ -3,6 +3,10 @@
     "de": "Carbon",
     "en": "Carbon"
   },
+  "item_carbon_powder": {
+    "de": "Carbon-Pulver",
+    "en": "Carbon Powder"
+  },
   "item_copper_bottle": {
     "de": "Cuprium-Flasche",
     "en": "Cuprium Bottle"
@@ -23,6 +27,18 @@
     "de": "Cuprium",
     "en": "Cuprium"
   },
+  "item_crystal_shell": {
+    "de": "Origo-Kruste",
+    "en": "Origocrust"
+  },
+  "item_filter_core": {
+    "de": "Separatorkern",
+    "en": "Separator Core"
+  },
+  "item_gas_acid": {
+    "de": "Acridgen",
+    "en": "Acridgen"
+  },
   "item_gas_copper": {
     "de": "Cuprium-Gas",
     "en": "Cuprium Gas"
@@ -30,6 +46,18 @@
   "item_gas_copper_enr": {
     "de": "Hetonit-Gas",
     "en": "Hetonite Gas"
+  },
+  "item_gas_copper_enr2": {
+    "de": "Pyrrolit-Gas",
+    "en": "Pyrrolite Gas"
+  },
+  "item_gas_inert": {
+    "de": "Inergen",
+    "en": "Inergen"
+  },
+  "item_gas_water": {
+    "de": "Aquagen",
+    "en": "Aquagen"
   },
   "item_gas_xiranite": {
     "de": "Xiragen",
@@ -127,6 +155,10 @@
     "de": "Xircon-Abwasser",
     "en": "Xircon Effluent"
   },
+  "item_originium_enr_powder": {
+    "de": "Verdichtetes Originium-Pulver",
+    "en": "Dense Originium Powder"
+  },
   "item_originium_ore": {
     "de": "Originium-Erz",
     "en": "Originium Ore"
@@ -135,9 +167,29 @@
     "de": "Originium-Pulver",
     "en": "Originium Powder"
   },
+  "item_plant_grass_1": {
+    "de": "Jincao",
+    "en": "Jincao"
+  },
+  "item_plant_grass_2": {
+    "de": "Yazhen",
+    "en": "Yazhen"
+  },
+  "item_plant_moss_3": {
+    "de": "Sandblatt",
+    "en": "Sandleaf"
+  },
+  "item_plant_moss_powder_1": {
+    "de": "Buchweizenblumen-Pulver",
+    "en": "Buckflower Powder"
+  },
   "item_plant_moss_powder_3": {
     "de": "Sandblatt-Pulver",
     "en": "Sandleaf Powder"
+  },
+  "item_quartz_glass": {
+    "de": "Amethyst-Fasern",
+    "en": "Amethyst Fiber"
   },
   "item_xiranite_enr_powder": {
     "de": "Schweres Xiranit",

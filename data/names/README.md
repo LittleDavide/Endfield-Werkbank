@@ -53,11 +53,26 @@ individual German and English entries by ID, not by translated prose:
 - `item_xiranite_enr_powder`: [DE](https://warfarin.wiki/de/items/item_xiranite_enr_powder) · [EN](https://warfarin.wiki/en/items/item_xiranite_enr_powder)
 - `item_xiranite_powder`: [DE](https://warfarin.wiki/de/items/item_xiranite_powder) · [EN](https://warfarin.wiki/en/items/item_xiranite_powder)
 
+- `item_carbon_powder`: [DE](https://warfarin.wiki/de/items/item_carbon_powder) · [EN](https://warfarin.wiki/en/items/item_carbon_powder)
+- `item_crystal_shell`: [DE](https://warfarin.wiki/de/items/item_crystal_shell) · [EN](https://warfarin.wiki/en/items/item_crystal_shell)
+- `item_filter_core`: [DE](https://warfarin.wiki/de/items/item_filter_core) · [EN](https://warfarin.wiki/en/items/item_filter_core)
+- `item_gas_acid`: [DE](https://warfarin.wiki/de/items/item_gas_acid) · [EN](https://warfarin.wiki/en/items/item_gas_acid)
+- `item_gas_copper_enr2`: [DE](https://warfarin.wiki/de/items/item_gas_copper_enr2) · [EN](https://warfarin.wiki/en/items/item_gas_copper_enr2)
+- `item_gas_inert`: [DE](https://warfarin.wiki/de/items/item_gas_inert) · [EN](https://warfarin.wiki/en/items/item_gas_inert)
+- `item_gas_water`: [DE](https://warfarin.wiki/de/items/item_gas_water) · [EN](https://warfarin.wiki/en/items/item_gas_water)
+- `item_originium_enr_powder`: [DE](https://warfarin.wiki/de/items/item_originium_enr_powder) · [EN](https://warfarin.wiki/en/items/item_originium_enr_powder)
+- `item_plant_grass_1`: [DE](https://warfarin.wiki/de/items/item_plant_grass_1) · [EN](https://warfarin.wiki/en/items/item_plant_grass_1)
+- `item_plant_grass_2`: [DE](https://warfarin.wiki/de/items/item_plant_grass_2) · [EN](https://warfarin.wiki/en/items/item_plant_grass_2)
+- `item_plant_moss_3`: [DE](https://warfarin.wiki/de/items/item_plant_moss_3) · [EN](https://warfarin.wiki/en/items/item_plant_moss_3)
+- `item_plant_moss_powder_1`: [DE](https://warfarin.wiki/de/items/item_plant_moss_powder_1) · [EN](https://warfarin.wiki/en/items/item_plant_moss_powder_1)
+- `item_quartz_glass`: [DE](https://warfarin.wiki/de/items/item_quartz_glass) · [EN](https://warfarin.wiki/en/items/item_quartz_glass)
+
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 37 verified entries
+The current packs contain 266 distinct item IDs. The 50 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
-calculator item and recipe choices, and report rows that carry an item ID.
+calculator item and recipe choices, port filters and activation requirements,
+canvas controller rules, and report rows that carry an item ID.
 Unmapped items keep their pack label. Calculator diagnostics and the report's
 legacy ingredient strings do not carry consistently structured item IDs;
 do not infer IDs from name substrings. Map and factory-site names are a separate
