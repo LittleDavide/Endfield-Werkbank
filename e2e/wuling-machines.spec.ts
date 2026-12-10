@@ -208,6 +208,102 @@ test('shows correct port sides and media after rotating Wuling machine modes', a
   }
 });
 
+const exactPortModes = [
+  'liquid_purifier_1',
+  'liquid_purifier_1_gas',
+  'transmuter_1_gastrans',
+  'transmuter_1_liquidtrans',
+  'transmuter_2_gastrans',
+  'transmuter_2_solidtrans',
+] as const;
+
+// Compass labels for each original pack side, in clockwise quarter-turn order.
+const rotatedLabels = {
+  N: ['Norden', 'Osten', 'Süden', 'Westen'],
+  E: ['Osten', 'Süden', 'Westen', 'Norden'],
+  S: ['Süden', 'Westen', 'Norden', 'Osten'],
+  W: ['Westen', 'Norden', 'Osten', 'Süden'],
+} as const;
+
+for (const typeId of exactPortModes) {
+  test(`shows each ${typeId} port at all four rotations`, async ({ page }) => {
+    await page.goto('/');
+    await page.waitForFunction(() => Boolean(window.__planner));
+    const previousPlanner = await page.evaluateHandle(() => window.__planner);
+    await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+    await page.waitForFunction(
+      (previous) => Boolean(window.__planner && window.__planner !== previous),
+      previousPlanner,
+    );
+    await previousPlanner.dispose();
+
+    const building = pack.buildings.find((entry) => entry.id === typeId)!;
+    await page.getByTestId('category-' + building.category).click();
+    const tool = page.getByTestId('tool-' + typeId);
+    const summary = page
+      .getByTestId('inspector')
+      .locator('summary', { hasText: 'Ports' });
+    const cell = await page.evaluate(() =>
+      window.__planner!.cellToScreen(34, 34),
+    );
+
+    for (const turns of [0, 1, 2, 3] as const) {
+      await test.step(`${turns * 90} degrees`, async () => {
+        await tool.click();
+        for (let turn = 0; turn < turns; turn++) await page.keyboard.press('r');
+        await page.mouse.click(cell.x, cell.y);
+        await page.keyboard.press('Escape');
+        await page.mouse.click(cell.x, cell.y);
+        await expect
+          .poll(() =>
+            page.evaluate((id) => {
+              const { layout, selectedIds } = window.__planner!.getState();
+              return layout.entities.find(
+                (entity) =>
+                  entity.typeId === id && selectedIds.includes(entity.id),
+              )?.rotation;
+            }, typeId),
+          )
+          .toBe(turns * 90);
+
+        if (
+          !(await summary.evaluate((node) =>
+            node.parentElement?.hasAttribute('open'),
+          ))
+        ) {
+          await summary.click();
+        }
+        const ports = summary.locator('..').locator('li');
+        await expect(ports).toHaveCount(building.ports.length);
+        for (const port of building.ports) {
+          const side =
+            rotatedLabels[port.side as keyof typeof rotatedLabels][turns];
+          const direction = port.kind === 'in' ? 'Eingang' : 'Ausgang';
+          const medium =
+            'medium' in port && port.medium === 'pipe' ? ' · Rohr' : '';
+          const label = new RegExp(
+            `^${direction} ${side} ${port.index + 1}${medium}${'activation' in port ? ' · Aktivierung: .+?' : ''} · Frei`,
+          );
+          await expect(ports.filter({ hasText: label })).toHaveCount(1);
+        }
+
+        await page.keyboard.press('Control+z');
+        await expect
+          .poll(() =>
+            page.evaluate(
+              (id) =>
+                window
+                  .__planner!.getState()
+                  .layout.entities.some((entity) => entity.typeId === id),
+              typeId,
+            ),
+          )
+          .toBe(false);
+      });
+    }
+  });
+}
+
 test('draws only the selected Wuling mode ports at their rotated cells when zoomed out', async ({
   page,
 }, testInfo) => {
