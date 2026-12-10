@@ -632,6 +632,50 @@ export function createEditor(fixture: PlannerFixture) {
         };
       };
       const manual = candidate(tool.rotation);
+      if (
+        building.transport === 'admission' &&
+        manual.result.kind === 'valid'
+      ) {
+        const { occupied, issues } = getDerived();
+        const connects = (
+          { anchor, rotation }: typeof manual,
+          toMachine: boolean,
+        ) =>
+          building.ports.some((port) =>
+            portConnectsToTransport(
+              { ...anchor, rotation },
+              building,
+              port,
+              (cell) => {
+                const medium = port.medium ?? 'belt';
+                const neighbor = transportOccupantAt(occupied, cell, medium);
+                if (!neighbor || issues.has(neighbor.id)) return undefined;
+                const definition = buildings.get(neighbor.typeId)!;
+                if (toMachine === Boolean(definition.transport))
+                  return undefined;
+                return {
+                  lanes: toMachine ? [] : lanesOf(neighbor),
+                  contacts: beltPortContactsAt(
+                    cell,
+                    neighbor,
+                    definition,
+                    definition.ports,
+                    undefined,
+                    medium,
+                  ),
+                };
+              },
+            ),
+          );
+        // Preserve a manually connected controller and snap only to a unique rotation.
+        if (connects(manual, true) || connects(manual, false)) return manual;
+        const alternatives = ([0, 90, 180, 270] as const)
+          .filter((rotation) => rotation !== tool.rotation)
+          .map(candidate)
+          .filter(({ result }) => result.kind === 'valid')
+          .filter((entry) => connects(entry, true));
+        return alternatives.length === 1 ? alternatives[0]! : manual;
+      }
       if (!building.busDock || manual.result.kind === 'valid') return manual;
       const alternatives = ([0, 90, 180, 270] as const)
         .filter((rotation) => rotation !== tool.rotation)
