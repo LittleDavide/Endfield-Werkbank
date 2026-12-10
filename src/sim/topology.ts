@@ -65,6 +65,20 @@ interface LinkPort {
   delay: number;
 }
 
+export function coversEnvironment(
+  supply: NonNullable<Node['environmentSupply']>,
+  demand: NonNullable<Node['environmentDemand']>,
+) {
+  const { x, y, width, height } = demand.area;
+  return (
+    supply.itemId === demand.itemId &&
+    supply.area.x <= x &&
+    supply.area.y <= y &&
+    supply.area.x + supply.area.width >= x + width &&
+    supply.area.y + supply.area.height >= y + height
+  );
+}
+
 function ingredients(entries: readonly { itemId: string; quantity: number }[]) {
   const quantities = new Map<string, number>();
   for (const { itemId, quantity } of entries)
@@ -450,17 +464,9 @@ export function compileTopology(
     const node = nodes[index]!;
     const demand = node.environmentDemand;
     if (!demand) continue;
-    const { x, y, width, height } = demand.area;
-    node.environmentProviders = environmentSources.filter((sourceIndex) => {
-      const supply = nodes[sourceIndex]!.environmentSupply!;
-      return (
-        supply.itemId === demand.itemId &&
-        supply.area.x <= x &&
-        supply.area.y <= y &&
-        supply.area.x + supply.area.width >= x + width &&
-        supply.area.y + supply.area.height >= y + height
-      );
-    });
+    node.environmentProviders = environmentSources.filter((sourceIndex) =>
+      coversEnvironment(nodes[sourceIndex]!.environmentSupply!, demand),
+    );
   }
   return {
     nodes,
