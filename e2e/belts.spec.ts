@@ -415,7 +415,7 @@ test('estimates the visible pipe fields while drawing and hides the estimate for
   await page.mouse.move(cursor.x, cursor.y);
 
   await expect(hint).toHaveText(
-    'Rechnerisch 2.5 s · 5 Rohrfelder (30, 30) → (34, 30) · Ende offen',
+    'Rechnerisch 2,5 s · 5 Rohrfelder (30, 30) → (34, 30) · Ende offen',
   );
   await page.mouse.up();
   await expect(hint).toHaveCount(0);
@@ -499,7 +499,7 @@ for (const medium of ['belt', 'pipe'] as const) {
     await page.mouse.move(south.x, south.y);
     await expectJunctionPreview(page, 32, 30, 'S');
     await expect(travel).toHaveText(
-      `Rechnerisch ${seconds / 8} s · 1 ${name}feld (32, 31) → (32, 31) · Ende offen`,
+      `Rechnerisch ${pipe ? '0,5' : '2'} s · 1 ${name}feld (32, 31) → (32, 31) · Ende offen`,
     );
     await page.mouse.up();
     await expect
@@ -609,7 +609,7 @@ for (const role of ['splitter', 'converger'] as const) {
     const y = splitting ? 31 : 29;
     const status = splitting ? 'offen' : 'verbunden';
     await expect(page.getByTestId('pipe-travel-hint')).toHaveText(
-      `Rechnerisch 0.5 s · 1 Rohrfeld (32, ${y}) → (32, ${y}) · Ende ${status}`,
+      `Rechnerisch 0,5 s · 1 Rohrfeld (32, ${y}) → (32, ${y}) · Ende ${status}`,
     );
     expect((await entityAt(page, 32, 30))?.typeId).toBe('pipe_straight_1x1');
     await page.mouse.up();
@@ -686,7 +686,7 @@ test('selects a built pipe section through its bridge track and stops at a contr
   await expect(summary).toHaveCount(0);
   await clickCell(page, 32, 28);
   await expect(summary).toHaveText(
-    'Rohrstrecke (32, 27) → (32, 33) · 7 Rohrfelder · rechnerisch 3.5 s · Rohrkapazität: 120 Einheiten/min · Start offen · Ende offen · Simuliert: Nicht gestartet',
+    'Rohrstrecke (32, 27) → (32, 33) · 7 Rohrfelder · rechnerisch 3,5 s · Rohrkapazität: 120 Einheiten/min · Start offen · Ende offen · Simuliert: Nicht gestartet',
   );
   await clickCell(page, 38, 30);
   await expect(summary).toHaveText(
@@ -747,7 +747,7 @@ test('selects built band sections across a bridge and below a crossing pipe', as
   const summary = page.getByTestId('transport-section-summary');
   await clickCell(page, 34, 30);
   await expect(summary).toHaveText(
-    'Rohrstrecke (34, 27) → (34, 33) · 7 Rohrfelder · rechnerisch 3.5 s · Rohrkapazität: 120 Einheiten/min · Start offen · Ende offen · Simuliert: Nicht gestartet',
+    'Rohrstrecke (34, 27) → (34, 33) · 7 Rohrfelder · rechnerisch 3,5 s · Rohrkapazität: 120 Einheiten/min · Start offen · Ende offen · Simuliert: Nicht gestartet',
   );
   await clickCell(page, 31, 30);
   await expect(summary).toHaveText(

@@ -31,7 +31,11 @@ import type { SimulationRunner, SimulationSnapshot } from '../sim/runner';
 import { itemName } from './localization/itemName';
 import { buildingName } from './localization/buildingName';
 import { issueMessage } from './issueMessage';
-import { messages, type Language } from './localization/locale';
+import {
+  makeNumberFormatter,
+  messages,
+  type Language,
+} from './localization/locale';
 
 export interface ControllerRuleMarker {
   point: Point;
@@ -136,12 +140,13 @@ export function attachCanvasControls(
     (fixture.items ?? []).map(({ id, name }) => [id, name]),
   );
   function formatters(language: Language) {
-    const tag = language === 'de' ? 'de-CH' : 'en-US';
     return {
-      formatNumber: new Intl.NumberFormat(tag, {
+      formatNumber: makeNumberFormatter(language, {
         maximumSignificantDigits: 15,
       }),
-      formatRate: new Intl.NumberFormat(tag, { maximumSignificantDigits: 3 }),
+      formatRate: makeNumberFormatter(language, {
+        maximumSignificantDigits: 3,
+      }),
     };
   }
   let { formatNumber, formatRate } = formatters(language);

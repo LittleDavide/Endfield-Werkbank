@@ -52,8 +52,9 @@ test('switches the workbench language without leaving the current Wuling site', 
     .toEqual(siteIds);
 
   await page.getByRole('button', { name: 'Modules', exact: true }).click();
+  const overview = page.getByRole('dialog', { name: 'Module overview' });
   await expect(
-    page.getByRole('dialog', { name: 'Module overview' }),
+    overview.getByRole('heading', { name: 'Character Builds', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: /Open planner/ }).click();
   await expect(site).toHaveValue(selectedSite);
@@ -552,7 +553,13 @@ test('shows the same Ferrium proposal in English and German and exports identica
   const item = en.getByRole('combobox', { name: 'Item', exact: true });
   await item.selectOption('item_iron_nugget');
   await en.getByLabel('Minimum amount /min').fill('29.5');
+  const goalSite = en.getByRole('combobox', { name: 'Goal building area' });
+  await goalSite.selectOption('wuling_protocol_core');
+  await expect(goalSite.locator('option:checked')).toHaveText('Protocol Core');
   await en.getByRole('button', { name: 'Add goal' }).click();
+  await expect(
+    en.getByRole('listitem').filter({ hasText: 'Production · Ferrium' }),
+  ).toContainText('29.5 /min · Protocol Core');
   await en.getByRole('button', { name: 'Calculate', exact: true }).click();
   const result = page.getByTestId('goal-result');
   await expect(result).toBeVisible({ timeout: 15000 });
@@ -575,6 +582,9 @@ test('shows the same Ferrium proposal in English and German and exports identica
   await page.getByTestId('language-select').selectOption('de');
   await page.getByRole('button', { name: 'Fabrikrechner' }).press('Enter');
   const de = page.getByRole('dialog', { name: /Fabrikrechner/ });
+  await expect(
+    de.getByRole('listitem').filter({ hasText: 'Produktion · Ferrium' }),
+  ).toContainText('29,5 /min · Haupt-AIC');
   await expect(
     de.getByTestId('goal-result').getByRole('rowheader'),
   ).toContainText('29,5 /min');

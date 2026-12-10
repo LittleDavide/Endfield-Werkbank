@@ -151,7 +151,7 @@ test('returns from the module overview to the same factory workspace', async ({
   await modules.click();
   const overview = page.getByRole('dialog', { name: 'Modulübersicht' });
   await expect(
-    overview.getByRole('heading', { name: 'Character Builds' }),
+    overview.getByRole('heading', { name: 'Charakter-Builds' }),
   ).toBeVisible();
   await expect(
     overview.getByRole('heading', { name: 'Wissensdatenbank' }),

@@ -69,7 +69,7 @@ export function WorkbenchNavigation({
                 {machine && <BuildingIcon icon={machine.icon} />}
               </span>
             </button>
-            {['Character Builds', t.knowledgeBase].map((name) => (
+            {[t.characterBuilds, t.knowledgeBase].map((name) => (
               <section className="future-module" key={name}>
                 <small>{t.planned}</small>
                 <h3>{name}</h3>

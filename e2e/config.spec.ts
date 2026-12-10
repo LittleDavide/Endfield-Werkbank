@@ -123,7 +123,7 @@ for (const controller of [
     await limit.fill('12.5');
     await limit.press('Enter');
     await expect(rule).toContainText(
-      `Nur ${controller.itemName} · Limit: 12.5/min`,
+      `Nur ${controller.itemName} · Limit: 12,5/min`,
     );
     await expect(page.getByTestId('plan-save-status')).toHaveText(
       'Gespeichert',

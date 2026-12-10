@@ -447,31 +447,37 @@ export function FactoryCalculator({
           </form>
           {goals.length > 0 && (
             <ul className="report-belts">
-              {goals.map((goal) => (
-                <li key={goal.id}>
-                  {t[goalLabelKeys[goal.kind]]} ·{' '}
-                  {items.find(({ id }) => id === goal.itemId)?.name} ·{' '}
-                  {goal.amount
-                    ? `${format(goal.amount)}${goal.kind !== 'stock' ? ' /min' : ` ${t.calcUnits}`}`
-                    : t.calcSaleSurplus}
-                  {' · '}
-                  {models.find(({ site }) => site.id === goal.siteId)?.site
-                    .name ?? t.region}
-                  {' · '}
-                  {t.calcPriority} {format(goal.priority)}{' '}
-                  <button
-                    type="button"
-                    className="panel-button"
-                    disabled={!!progress || adopted}
-                    onClick={() => {
-                      setGoals(goals.filter(({ id }) => id !== goal.id));
-                      setResult(undefined);
-                    }}
-                  >
-                    {t.calcRemove}
-                  </button>
-                </li>
-              ))}
+              {goals.map((goal) => {
+                const site = models.find(
+                  ({ site }) => site.id === goal.siteId,
+                )?.site;
+                return (
+                  <li key={goal.id}>
+                    {t[goalLabelKeys[goal.kind]]} ·{' '}
+                    {items.find(({ id }) => id === goal.itemId)?.name} ·{' '}
+                    {goal.amount
+                      ? `${format(goal.amount)}${goal.kind !== 'stock' ? ' /min' : ` ${t.calcUnits}`}`
+                      : t.calcSaleSurplus}
+                    {' · '}
+                    {site
+                      ? displaySiteName(site.id, site.name, language)
+                      : t.region}
+                    {' · '}
+                    {t.calcPriority} {format(goal.priority)}{' '}
+                    <button
+                      type="button"
+                      className="panel-button"
+                      disabled={!!progress || adopted}
+                      onClick={() => {
+                        setGoals(goals.filter(({ id }) => id !== goal.id));
+                        setResult(undefined);
+                      }}
+                    >
+                      {t.calcRemove}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
           <fieldset disabled={!!progress || adopted} className="factory-locks">
