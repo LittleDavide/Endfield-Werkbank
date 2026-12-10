@@ -92,9 +92,9 @@ export const Inspector = memo(function Inspector({
   const ids = new Set(selectedIds);
   const selected = entities.filter(({ id }) => ids.has(id));
   const state = editor.getState();
-  const items =
-    fixture.items?.toSorted((a, b) => a.name.localeCompare(b.name, language)) ??
-    [];
+  const items = (fixture.items ?? [])
+    .map((item) => ({ ...item, name: itemName(item.id, item.name, language) }))
+    .sort((a, b) => a.name.localeCompare(b.name, language));
   const definition = (typeId: string) =>
     fixture.buildings.find(({ id }) => id === typeId) ??
     unknownBuilding(typeId);
@@ -314,6 +314,7 @@ export const Inspector = memo(function Inspector({
                 <ul>
                   {ports.map((port, index) => {
                     const basePort = building.ports[index];
+                    const activation = basePort?.activation;
                     const controller = building.transport === 'admission';
                     const recipeOutlet =
                       building.configurableRecipeOutputs &&
@@ -352,8 +353,8 @@ export const Inspector = memo(function Inspector({
                         {port.kind === 'in' ? t.inputPort : t.outputPort}{' '}
                         {t[sideLabelKeys[port.side]]} {port.index + 1}
                         {port.medium && ` · ${t.pipe}`}
-                        {basePort?.activation &&
-                          ` · ${t.activation}: ${items.find(({ id }) => id === basePort.activation!.itemId)?.name ?? basePort.activation.itemId} (${format(basePort.activation.perMinute)}/min)`}
+                        {activation &&
+                          ` · ${t.activation}: ${items.find(({ id }) => id === activation.itemId)?.name ?? itemName(activation.itemId, activation.itemId, language)} (${format(activation.perMinute)}/min)`}
                         {' · '}
                         {port.connected ? t.linkedPort : t.freePort}
                         {outputKey && (

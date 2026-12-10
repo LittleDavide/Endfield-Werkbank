@@ -28,6 +28,7 @@ import {
 } from '../render/camera';
 import type { PlannerScene } from '../render/scene';
 import type { SimulationRunner, SimulationSnapshot } from '../sim/runner';
+import { itemName } from './localization/itemName';
 import { issueMessage } from './issueMessage';
 import { messages, type Language } from './localization/locale';
 
@@ -232,7 +233,7 @@ export function attachCanvasControls(
     const limit = entity.config?.portLimits?.[key];
     const t = messages[language];
     const material = filter
-      ? `${language === 'de' ? 'Nur' : 'Only'} ${itemNames.get(filter) ?? filter}`
+      ? `${language === 'de' ? 'Nur' : 'Only'} ${itemName(filter, itemNames.get(filter) ?? filter, language)}`
       : t.noFilter;
     const rate =
       limit !== undefined

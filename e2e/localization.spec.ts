@@ -1,5 +1,12 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function exportPlan(page: Page, label: string) {
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: label, exact: true }).click();
+  return readFile((await (await pending).path())!);
+}
 
 test('switches the workbench language without leaving the current Wuling site', async ({
   page,
@@ -174,13 +181,7 @@ test('uses sourced material names in the depot without changing saved IDs or rat
   await depot.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await depot.getByLabel('Zufluss Ferrium-Erz (/min)').fill('12,5');
   await depot.getByRole('button', { name: 'Speichern', exact: true }).click();
-  const exportPlan = async (label: string) => {
-    await page.getByRole('button', { name: 'Plan', exact: true }).click();
-    const pending = page.waitForEvent('download');
-    await page.getByRole('button', { name: label, exact: true }).click();
-    return readFile((await (await pending).path())!, 'utf8');
-  };
-  const before = await exportPlan('JSON exportieren');
+  const before = await exportPlan(page, 'JSON exportieren');
   await page.getByTestId('language-select').selectOption('en');
   await page.getByRole('button', { name: 'Depot', exact: true }).click();
   await expect(depot.getByLabel('Inflow Ferrium Ore (/min)')).toHaveValue(
@@ -195,7 +196,7 @@ test('uses sourced material names in the depot without changing saved IDs or rat
     '12.5',
   );
   await depot.getByRole('button', { name: 'Close', exact: true }).click();
-  expect(await exportPlan('Export JSON')).toBe(before);
+  expect(await exportPlan(page, 'Export JSON')).toEqual(before);
 });
 
 test('translates the selected Wuling controller and its canvas rule in place', async ({
@@ -231,19 +232,30 @@ test('translates the selected Wuling controller and its canvas rule in place', a
     () => window.__planner!.getState().selectedIds[0],
   );
   expect(id).toBeTruthy();
-  await expect(inspector.getByLabel('Erlaubter Stoff')).toBeVisible();
+  const water = 'item_liquid_water';
+  const filter = inspector.getByLabel('Erlaubter Stoff');
+  await filter.selectOption(water);
+  await expect(filter.locator('option:checked')).toHaveText('Sauberes Wasser');
+  await expect(rule).toContainText('Nur Sauberes Wasser · Ohne Limit');
+  const before = await exportPlan(page, 'JSON exportieren');
+  expect(before.toString()).toContain(water);
 
   await page.getByTestId('language-select').selectOption('en');
   await expect(controller).toContainText('Pipe Admission');
   await expect(
     inspector.getByRole('heading', { name: 'Pipe Admission' }),
   ).toBeVisible();
-  await expect(rule).toContainText('No filter · No limit');
+  await expect(rule).toContainText('Only Clean Water · No limit');
   await expect(rule.getByLabel('Pipe outlet west')).toBeVisible();
   await expect(
     inspector.getByRole('heading', { name: 'Inspector' }),
   ).toBeVisible();
-  await expect(inspector.getByLabel('Allowed substance')).toBeVisible();
+  const englishFilter = inspector.getByLabel('Allowed substance');
+  await expect(englishFilter).toHaveValue(water);
+  await expect(englishFilter.locator('option:checked')).toHaveText(
+    'Clean Water',
+  );
+  expect(await exportPlan(page, 'Export JSON')).toEqual(before);
   await expect(inspector.getByLabel('Rate limit (units/min)')).toBeVisible();
   expect(await page.evaluate((old) => window.__planner === old, grid)).toBe(
     true,

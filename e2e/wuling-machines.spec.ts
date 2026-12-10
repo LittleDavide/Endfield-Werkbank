@@ -156,6 +156,16 @@ test('shows correct port sides and media after rotating Wuling machine modes', a
     await expect(
       list.filter({ hasText: /^Ausgang Süden \d+ · Rohr/ }),
     ).toHaveCount(counts[3]);
+    if (typeId === 'transmuter_1_gastrans') {
+      await expect(
+        list.filter({ hasText: 'Flüssiges Xiranit (6/min)' }),
+      ).toBeVisible();
+      await page.getByTestId('language-select').selectOption('en');
+      await expect(
+        page.getByTestId('inspector').getByText(/Liquid Xiranite \(6\/min\)/),
+      ).toBeVisible();
+      await page.getByTestId('language-select').selectOption('de');
+    }
     const recipePicker = inspector.getByRole('combobox', {
       name: 'Rezept',
       exact: true,

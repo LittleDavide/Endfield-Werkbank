@@ -49,7 +49,7 @@ for (const controller of [
     outlet: 'Rohrausgang',
     filterLabel: 'Erlaubter Stoff',
     itemId: 'item_liquid_water',
-    itemName: 'Clean Water',
+    itemName: 'Sauberes Wasser',
     wrongMedium: 'item_iron_ore',
   },
   {
@@ -58,7 +58,7 @@ for (const controller of [
     outlet: 'Bandausgang',
     filterLabel: 'Erlaubtes Item',
     itemId: 'item_iron_ore',
-    itemName: 'Ferrium Ore',
+    itemName: 'Ferrium-Erz',
     wrongMedium: 'item_liquid_water',
   },
 ]) {

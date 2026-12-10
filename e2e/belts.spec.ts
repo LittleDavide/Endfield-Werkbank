@@ -445,7 +445,7 @@ for (const medium of ['belt', 'pipe'] as const) {
     const category = pipe ? 'pipeLogistics' : 'beltLogistics';
     const controller = pipe ? 'pipe_admission' : 'log_admission';
     const itemId = pipe ? 'item_liquid_water' : 'item_iron_ore';
-    const itemName = pipe ? 'Clean Water' : 'Ferrium Ore';
+    const itemName = pipe ? 'Sauberes Wasser' : 'Ferrium-Erz';
     const label = pipe ? 'Erlaubter Stoff' : 'Erlaubtes Item';
     const branch = pipe ? 'pipe_splitter' : 'log_splitter';
     const name = pipe ? 'Rohr' : 'Band';
