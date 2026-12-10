@@ -16,7 +16,11 @@ describe('item display names', () => {
   });
 
   it('leaves an unverified name untouched', () => {
-    expect(itemName('unknown', 'Original', 'de')).toBe('Original');
-    expect(itemName('unknown', 'Original', 'en')).toBe('Original');
+    for (const language of ['de', 'en'] as const) {
+      expect(
+        itemName('item_proc_bomb_1', 'Industrial Explosive', language),
+      ).toBe('Industrial Explosive');
+      expect(itemName('unknown', 'Original', language)).toBe('Original');
+    }
   });
 });

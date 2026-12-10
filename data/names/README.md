@@ -156,9 +156,57 @@ individual German and English entries by ID, not by translated prose:
 - `item_ranch_milk_1`: [DE](https://warfarin.wiki/de/items/item_ranch_milk_1) · [EN](https://warfarin.wiki/en/items/item_ranch_milk_1)
 - `item_ranch_milk_2`: [DE](https://warfarin.wiki/de/items/item_ranch_milk_2) · [EN](https://warfarin.wiki/en/items/item_ranch_milk_2)
 
+### Crops, fertilizers, and byproducts
+
+- `item_byproduct_bean_1`: [DE](https://warfarin.wiki/de/items/item_byproduct_bean_1) · [EN](https://warfarin.wiki/en/items/item_byproduct_bean_1)
+- `item_byproduct_bean_moss_1`: [DE](https://warfarin.wiki/de/items/item_byproduct_bean_moss_1) · [EN](https://warfarin.wiki/en/items/item_byproduct_bean_moss_1)
+- `item_byproduct_potato_1`: [DE](https://warfarin.wiki/de/items/item_byproduct_potato_1) · [EN](https://warfarin.wiki/en/items/item_byproduct_potato_1)
+- `item_byproduct_potato_moss_1`: [DE](https://warfarin.wiki/de/items/item_byproduct_potato_moss_1) · [EN](https://warfarin.wiki/en/items/item_byproduct_potato_moss_1)
+- `item_corp_bean_1`: [DE](https://warfarin.wiki/de/items/item_corp_bean_1) · [EN](https://warfarin.wiki/en/items/item_corp_bean_1)
+- `item_corp_bean_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_bean_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_bean_seed_1)
+- `item_corp_cabbage_1`: [DE](https://warfarin.wiki/de/items/item_corp_cabbage_1) · [EN](https://warfarin.wiki/en/items/item_corp_cabbage_1)
+- `item_corp_cabbage_2`: [DE](https://warfarin.wiki/de/items/item_corp_cabbage_2) · [EN](https://warfarin.wiki/en/items/item_corp_cabbage_2)
+- `item_corp_cabbage_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_cabbage_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_cabbage_seed_1)
+- `item_corp_canolaflower_1`: [DE](https://warfarin.wiki/de/items/item_corp_canolaflower_1) · [EN](https://warfarin.wiki/en/items/item_corp_canolaflower_1)
+- `item_corp_canolaflower_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_canolaflower_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_canolaflower_seed_1)
+- `item_corp_mushroom_1`: [DE](https://warfarin.wiki/de/items/item_corp_mushroom_1) · [EN](https://warfarin.wiki/en/items/item_corp_mushroom_1)
+- `item_corp_mushroom_2`: [DE](https://warfarin.wiki/de/items/item_corp_mushroom_2) · [EN](https://warfarin.wiki/en/items/item_corp_mushroom_2)
+- `item_corp_mushroom_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_mushroom_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_mushroom_seed_1)
+- `item_corp_potato_1`: [DE](https://warfarin.wiki/de/items/item_corp_potato_1) · [EN](https://warfarin.wiki/en/items/item_corp_potato_1)
+- `item_corp_potato_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_potato_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_potato_seed_1)
+- `item_corp_strawberry_1`: [DE](https://warfarin.wiki/de/items/item_corp_strawberry_1) · [EN](https://warfarin.wiki/en/items/item_corp_strawberry_1)
+- `item_corp_strawberry_2`: [DE](https://warfarin.wiki/de/items/item_corp_strawberry_2) · [EN](https://warfarin.wiki/en/items/item_corp_strawberry_2)
+- `item_corp_strawberry_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_strawberry_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_strawberry_seed_1)
+- `item_corp_sugarcane_1`: [DE](https://warfarin.wiki/de/items/item_corp_sugarcane_1) · [EN](https://warfarin.wiki/en/items/item_corp_sugarcane_1)
+- `item_corp_sugarcane_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_sugarcane_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_sugarcane_seed_1)
+- `item_corp_tomato_1`: [DE](https://warfarin.wiki/de/items/item_corp_tomato_1) · [EN](https://warfarin.wiki/en/items/item_corp_tomato_1)
+- `item_corp_tomato_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_tomato_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_tomato_seed_1)
+- `item_corp_whitegourd_1`: [DE](https://warfarin.wiki/de/items/item_corp_whitegourd_1) · [EN](https://warfarin.wiki/en/items/item_corp_whitegourd_1)
+- `item_corp_whitegourd_seed_1`: [DE](https://warfarin.wiki/de/items/item_corp_whitegourd_seed_1) · [EN](https://warfarin.wiki/en/items/item_corp_whitegourd_seed_1)
+- `item_muck_feces_1`: [DE](https://warfarin.wiki/de/items/item_muck_feces_1) · [EN](https://warfarin.wiki/en/items/item_muck_feces_1)
+- `item_muck_xiranite_1`: [DE](https://warfarin.wiki/de/items/item_muck_xiranite_1) · [EN](https://warfarin.wiki/en/items/item_muck_xiranite_1)
+- `item_plant_sp_seed_1`: [DE](https://warfarin.wiki/de/items/item_plant_sp_seed_1) · [EN](https://warfarin.wiki/en/items/item_plant_sp_seed_1)
+- `item_plant_sp_seed_2`: [DE](https://warfarin.wiki/de/items/item_plant_sp_seed_2) · [EN](https://warfarin.wiki/en/items/item_plant_sp_seed_2)
+- `item_plant_sp_seed_3`: [DE](https://warfarin.wiki/de/items/item_plant_sp_seed_3) · [EN](https://warfarin.wiki/en/items/item_plant_sp_seed_3)
+- `item_plant_sp_seed_4`: [DE](https://warfarin.wiki/de/items/item_plant_sp_seed_4) · [EN](https://warfarin.wiki/en/items/item_plant_sp_seed_4)
+- `item_plant_tundra_wood`: [DE](https://warfarin.wiki/de/items/item_plant_tundra_wood) · [EN](https://warfarin.wiki/en/items/item_plant_tundra_wood)
+
+### Additional process materials
+
+- `item_copper_hui`: [DE](https://warfarin.wiki/de/items/item_copper_hui) · [EN](https://warfarin.wiki/en/items/item_copper_hui)
+- `item_copper_hui_cmpt`: [DE](https://warfarin.wiki/de/items/item_copper_hui_cmpt) · [EN](https://warfarin.wiki/en/items/item_copper_hui_cmpt)
+- `item_copper_ming`: [DE](https://warfarin.wiki/de/items/item_copper_ming) · [EN](https://warfarin.wiki/en/items/item_copper_ming)
+- `item_copper_ming_cmpt`: [DE](https://warfarin.wiki/de/items/item_copper_ming_cmpt) · [EN](https://warfarin.wiki/en/items/item_copper_ming_cmpt)
+- `item_gas_copper_bright_clear`: [DE](https://warfarin.wiki/de/items/item_gas_copper_bright_clear) · [EN](https://warfarin.wiki/en/items/item_gas_copper_bright_clear)
+- `item_gas_copper_bright_turbid`: [DE](https://warfarin.wiki/de/items/item_gas_copper_bright_turbid) · [EN](https://warfarin.wiki/en/items/item_gas_copper_bright_turbid)
+- `item_gas_copper_enr_heng`: [DE](https://warfarin.wiki/de/items/item_gas_copper_enr_heng) · [EN](https://warfarin.wiki/en/items/item_gas_copper_enr_heng)
+- `item_gas_xiranite_enr_heng`: [DE](https://warfarin.wiki/de/items/item_gas_xiranite_enr_heng) · [EN](https://warfarin.wiki/en/items/item_gas_xiranite_enr_heng)
+- `item_xiranite_hui`: [DE](https://warfarin.wiki/de/items/item_xiranite_hui) · [EN](https://warfarin.wiki/en/items/item_xiranite_hui)
+- `item_xiranite_ming`: [DE](https://warfarin.wiki/de/items/item_xiranite_ming) · [EN](https://warfarin.wiki/en/items/item_xiranite_ming)
+
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 130 verified entries
+The current packs contain 266 distinct item IDs. The 172 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
 canvas controller rules, live machine buffers, and report rows with an item ID.
@@ -172,18 +220,16 @@ own ID evidence; for example, an empty bottle and a filled bottle are distinct.
 
 ### Remaining pack names
 
-136 distinct item IDs still use their pack labels.
+94 distinct item IDs still use their pack labels.
 
 | Group | IDs |
 | --- | ---: |
-| Filled liquid bottles | 67 |
+| Filled liquid bottles outside activity items | 66 |
 | Filled gas canisters | 8 |
-| Crops, seeds, byproducts, wood, and fertilizer | 32 |
-| Activity items | 18 |
-| Other industrial solids | 7 |
-| Process gases outside filled canisters and activity items | 4 |
+| Activity items | 19 |
+| Other industrial solids | 1 |
 
 Filled containers need evidence for the exact filled variant. The direct DE
-and EN item URLs for all six filled-water bottle IDs returned HTTP 404. Most
-other IDs in the table still await source review. The German `item_proc_bomb_1` heading contains a hyphen and
-line break. Its display spelling awaits clarification.
+and EN item URLs for all six filled-water bottle IDs returned HTTP 404. The
+other container and activity IDs still await source review. The German `item_proc_bomb_1` heading
+contains a hyphen and line break. Its display spelling awaits clarification.

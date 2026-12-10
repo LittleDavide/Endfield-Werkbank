@@ -59,6 +59,22 @@
     "de": "Yazhen-Spritze [A]",
     "en": "Yazhen Syringe [A]"
   },
+  "item_byproduct_bean_1": {
+    "de": "Ballerbsenkapsel",
+    "en": "Ballpea Pod"
+  },
+  "item_byproduct_bean_moss_1": {
+    "de": "Ballerbsenkapselpulver",
+    "en": "Ballpea Pod Powder"
+  },
+  "item_byproduct_potato_1": {
+    "de": "Pingknollenblatt",
+    "en": "Pingtuber Leaf"
+  },
+  "item_byproduct_potato_moss_1": {
+    "de": "Pingknollenblattpulver",
+    "en": "Pingtuber Leaf Powder"
+  },
   "item_carbon_enr": {
     "de": "Stabilisiertes Carbon",
     "en": "Stabilized Carbon"
@@ -119,9 +135,25 @@
     "de": "Equprium",
     "en": "Equprium"
   },
+  "item_copper_hui": {
+    "de": "T-Cuprium",
+    "en": "T-Cuprium"
+  },
+  "item_copper_hui_cmpt": {
+    "de": "T-Cuprium-Teil",
+    "en": "T-Cuprium Part"
+  },
   "item_copper_jar": {
     "de": "Cuprium-Behälter",
     "en": "Cuprium Canister"
+  },
+  "item_copper_ming": {
+    "de": "L-Cuprium",
+    "en": "L-Cuprium"
+  },
+  "item_copper_ming_cmpt": {
+    "de": "L-Cuprium-Teil",
+    "en": "L-Cuprium Part"
   },
   "item_copper_nugget": {
     "de": "Cuprium",
@@ -142,6 +174,90 @@
   "item_copper_xiranite_ming": {
     "de": "CuPKT-Luminarit-Komponente",
     "en": "CuPKG Luminarite Component"
+  },
+  "item_corp_bean_1": {
+    "de": "Ballerbse",
+    "en": "Ballpea"
+  },
+  "item_corp_bean_seed_1": {
+    "de": "Ballerbsen-Saat",
+    "en": "Ballpea Seeds"
+  },
+  "item_corp_cabbage_1": {
+    "de": "Kohl",
+    "en": "Cabbage"
+  },
+  "item_corp_cabbage_2": {
+    "de": "Kohl [A]",
+    "en": "Cabbage [A]"
+  },
+  "item_corp_cabbage_seed_1": {
+    "de": "Kohl-Saat",
+    "en": "Cabbage Seeds"
+  },
+  "item_corp_canolaflower_1": {
+    "de": "Ölsamenblüte",
+    "en": "Oilseed Bloom"
+  },
+  "item_corp_canolaflower_seed_1": {
+    "de": "Ölsamen-Saat",
+    "en": "Oilseeds"
+  },
+  "item_corp_mushroom_1": {
+    "de": "Pikantpilz",
+    "en": "Relishroom"
+  },
+  "item_corp_mushroom_2": {
+    "de": "Pikantpilz [A]",
+    "en": "Relishroom [A]"
+  },
+  "item_corp_mushroom_seed_1": {
+    "de": "Pikantpilz-Sporen",
+    "en": "Relishroom Spores"
+  },
+  "item_corp_potato_1": {
+    "de": "Pingknolle",
+    "en": "Pingtuber"
+  },
+  "item_corp_potato_seed_1": {
+    "de": "Pingknollen-Steckling",
+    "en": "Pingtuber Cutting"
+  },
+  "item_corp_strawberry_1": {
+    "de": "Sauerbeere",
+    "en": "Sourberry"
+  },
+  "item_corp_strawberry_2": {
+    "de": "Sauerbeere [A]",
+    "en": "Sourberry [A]"
+  },
+  "item_corp_strawberry_seed_1": {
+    "de": "Sauerbeeren-Saat",
+    "en": "Sourberry Seeds"
+  },
+  "item_corp_sugarcane_1": {
+    "de": "Knusperschilf",
+    "en": "Crunchcane"
+  },
+  "item_corp_sugarcane_seed_1": {
+    "de": "Knusperschilf-Steckling",
+    "en": "Crunchcane Cutting"
+  },
+  "item_corp_tomato_1": {
+    "de": "Matenbeere",
+    "en": "Matoberry"
+  },
+  "item_corp_tomato_seed_1": {
+    "de": "Matenbeeren-Saat",
+    "en": "Matoberry Seeds"
+  },
+  "item_corp_whitegourd_1": {
+    "de": "Weißmelone",
+    "en": "Whitemelon"
+  },
+  "item_corp_whitegourd_seed_1": {
+    "de": "Weißmelonen-Saat",
+    "en": "Whitemelon Seeds"
   },
   "item_crystal_enr": {
     "de": "Gepackte Origo-Kruste",
@@ -199,6 +315,14 @@
     "de": "Cuprium-Gas",
     "en": "Cuprium Gas"
   },
+  "item_gas_copper_bright_clear": {
+    "de": "Klares Luzidolit-Gas",
+    "en": "Clean Lucidolite Gas"
+  },
+  "item_gas_copper_bright_turbid": {
+    "de": "Trübes Luzidolit-Gas",
+    "en": "Turbid Lucidolite Gas"
+  },
   "item_gas_copper_enr": {
     "de": "Hetonit-Gas",
     "en": "Hetonite Gas"
@@ -206,6 +330,10 @@
   "item_gas_copper_enr2": {
     "de": "Pyrrolit-Gas",
     "en": "Pyrrolite Gas"
+  },
+  "item_gas_copper_enr_heng": {
+    "de": "Equprium-Gas",
+    "en": "Equprium Gas"
   },
   "item_gas_inert": {
     "de": "Inergen",
@@ -222,6 +350,10 @@
   "item_gas_xiranite_enr": {
     "de": "Schweres Xiragen",
     "en": "Heavy Xiragen"
+  },
+  "item_gas_xiranite_enr_heng": {
+    "de": "Equiragen",
+    "en": "Equiragen"
   },
   "item_glass_bottle": {
     "de": "Amethyst-Flasche",
@@ -335,6 +467,14 @@
     "de": "Xircon-Abwasser",
     "en": "Xircon Effluent"
   },
+  "item_muck_feces_1": {
+    "de": "Monsterbestien-Dung",
+    "en": "Burdo-Muck"
+  },
+  "item_muck_xiranite_1": {
+    "de": "Erntesegen",
+    "en": "Bumper-Rich"
+  },
   "item_originium_enr_powder": {
     "de": "Verdichtetes Originium-Pulver",
     "en": "Dense Originium Powder"
@@ -443,6 +583,26 @@
     "de": "Bernsteinreis",
     "en": "Amber Rice"
   },
+  "item_plant_sp_seed_1": {
+    "de": "Schilfroggen-Saat",
+    "en": "Reed Rye Seeds"
+  },
+  "item_plant_sp_seed_2": {
+    "de": "Scharfpaprika-Saat",
+    "en": "Tartpepper Seeds"
+  },
+  "item_plant_sp_seed_3": {
+    "de": "Rotjade-Ginseng-Saat",
+    "en": "Redjade Ginseng Seeds"
+  },
+  "item_plant_sp_seed_4": {
+    "de": "Bernsteinreis-Saat",
+    "en": "Amber Rice Seeds"
+  },
+  "item_plant_tundra_wood": {
+    "de": "Holz",
+    "en": "Wood"
+  },
   "item_proc_battery_1": {
     "de": "Tal-LC-Batterie",
     "en": "LC Valley Battery"
@@ -510,6 +670,14 @@
   "item_xiranite_enr_powder": {
     "de": "Schweres Xiranit",
     "en": "Heavy Xiranite"
+  },
+  "item_xiranite_hui": {
+    "de": "Turbidarit",
+    "en": "Turbidarite"
+  },
+  "item_xiranite_ming": {
+    "de": "Luminarit",
+    "en": "Luminarite"
   },
   "item_xiranite_poly": {
     "de": "Xircon",

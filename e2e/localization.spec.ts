@@ -164,6 +164,24 @@ test('uses sourced material names in the depot without changing saved IDs or rat
   const depot = page.getByRole('dialog', { name: 'Depot' });
   const dePicker = depot.getByLabel('Item hinzufügen');
   const catalog = [
+    ['item_corp_cabbage_1', 'Kohl', 'Cabbage'],
+    ['item_corp_cabbage_2', 'Kohl [A]', 'Cabbage [A]'],
+    ['item_corp_cabbage_seed_1', 'Kohl-Saat', 'Cabbage Seeds'],
+    [
+      'item_byproduct_potato_moss_1',
+      'Pingknollenblattpulver',
+      'Pingtuber Leaf Powder',
+    ],
+    [
+      'item_gas_copper_bright_clear',
+      'Klares Luzidolit-Gas',
+      'Clean Lucidolite Gas',
+    ],
+    [
+      'item_gas_copper_bright_turbid',
+      'Trübes Luzidolit-Gas',
+      'Turbid Lucidolite Gas',
+    ],
     ['item_plant_moss_2', 'Zitrome', 'Citrome'],
     ['item_plant_moss_powder_2', 'Zitromen-Pulver', 'Citrome Powder'],
     [
