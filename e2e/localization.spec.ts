@@ -164,6 +164,14 @@ test('uses sourced material names in the depot without changing saved IDs or rat
   const depot = page.getByRole('dialog', { name: 'Depot' });
   const dePicker = depot.getByLabel('Item hinzufügen');
   const catalog = [
+    ['item_plant_moss_2', 'Zitrome', 'Citrome'],
+    ['item_plant_moss_powder_2', 'Zitromen-Pulver', 'Citrome Powder'],
+    [
+      'item_plant_moss_enr_powder_2',
+      'Gemahlenes Zitromen-Pulver',
+      'Ground Citrome Powder',
+    ],
+    ['item_plant_moss_seed_2', 'Zitromen-Saat', 'Citrome Seed'],
     ['item_carbon_powder', 'Carbon-Pulver', 'Carbon Powder'],
     ['item_quartz_glass', 'Amethyst-Fasern', 'Amethyst Fiber'],
     ['item_filter_core', 'Separatorkern', 'Separator Core'],

@@ -67,9 +67,29 @@ individual German and English entries by ID, not by translated prose:
 - `item_plant_moss_powder_1`: [DE](https://warfarin.wiki/de/items/item_plant_moss_powder_1) · [EN](https://warfarin.wiki/en/items/item_plant_moss_powder_1)
 - `item_quartz_glass`: [DE](https://warfarin.wiki/de/items/item_quartz_glass) · [EN](https://warfarin.wiki/en/items/item_quartz_glass)
 
+### Cultivation and plant processing
+
+- `item_plant_bbflower_1`: [DE](https://warfarin.wiki/de/items/item_plant_bbflower_1) · [EN](https://warfarin.wiki/en/items/item_plant_bbflower_1)
+- `item_plant_bbflower_powder_1`: [DE](https://warfarin.wiki/de/items/item_plant_bbflower_powder_1) · [EN](https://warfarin.wiki/en/items/item_plant_bbflower_powder_1)
+- `item_plant_bbflower_seed_1`: [DE](https://warfarin.wiki/de/items/item_plant_bbflower_seed_1) · [EN](https://warfarin.wiki/en/items/item_plant_bbflower_seed_1)
+- `item_plant_grass_powder_1`: [DE](https://warfarin.wiki/de/items/item_plant_grass_powder_1) · [EN](https://warfarin.wiki/en/items/item_plant_grass_powder_1)
+- `item_plant_grass_powder_2`: [DE](https://warfarin.wiki/de/items/item_plant_grass_powder_2) · [EN](https://warfarin.wiki/en/items/item_plant_grass_powder_2)
+- `item_plant_grass_seed_1`: [DE](https://warfarin.wiki/de/items/item_plant_grass_seed_1) · [EN](https://warfarin.wiki/en/items/item_plant_grass_seed_1)
+- `item_plant_grass_seed_2`: [DE](https://warfarin.wiki/de/items/item_plant_grass_seed_2) · [EN](https://warfarin.wiki/en/items/item_plant_grass_seed_2)
+- `item_plant_moss_1`: [DE](https://warfarin.wiki/de/items/item_plant_moss_1) · [EN](https://warfarin.wiki/en/items/item_plant_moss_1)
+- `item_plant_moss_2`: [DE](https://warfarin.wiki/de/items/item_plant_moss_2) · [EN](https://warfarin.wiki/en/items/item_plant_moss_2)
+- `item_plant_moss_enr_powder_1`: [DE](https://warfarin.wiki/de/items/item_plant_moss_enr_powder_1) · [EN](https://warfarin.wiki/en/items/item_plant_moss_enr_powder_1)
+- `item_plant_moss_enr_powder_2`: [DE](https://warfarin.wiki/de/items/item_plant_moss_enr_powder_2) · [EN](https://warfarin.wiki/en/items/item_plant_moss_enr_powder_2)
+- `item_plant_moss_powder_2`: [DE](https://warfarin.wiki/de/items/item_plant_moss_powder_2) · [EN](https://warfarin.wiki/en/items/item_plant_moss_powder_2)
+- `item_plant_moss_seed_1`: [DE](https://warfarin.wiki/de/items/item_plant_moss_seed_1) · [EN](https://warfarin.wiki/en/items/item_plant_moss_seed_1)
+- `item_plant_moss_seed_2`: [DE](https://warfarin.wiki/de/items/item_plant_moss_seed_2) · [EN](https://warfarin.wiki/en/items/item_plant_moss_seed_2)
+- `item_plant_moss_seed_3`: [DE](https://warfarin.wiki/de/items/item_plant_moss_seed_3) · [EN](https://warfarin.wiki/en/items/item_plant_moss_seed_3)
+- `item_plant_sp_1`: [DE](https://warfarin.wiki/de/items/item_plant_sp_1) · [EN](https://warfarin.wiki/en/items/item_plant_sp_1)
+- `item_plant_sp_2`: [DE](https://warfarin.wiki/de/items/item_plant_sp_2) · [EN](https://warfarin.wiki/en/items/item_plant_sp_2)
+
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 50 verified entries
+The current packs contain 266 distinct item IDs. The 67 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
 canvas controller rules, live machine buffers, and report rows with an item ID.

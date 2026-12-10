@@ -167,6 +167,18 @@
     "de": "Originium-Pulver",
     "en": "Originium Powder"
   },
+  "item_plant_bbflower_1": {
+    "de": "Aketin",
+    "en": "Aketine"
+  },
+  "item_plant_bbflower_powder_1": {
+    "de": "Aketin-Pulver",
+    "en": "Aketine Powder"
+  },
+  "item_plant_bbflower_seed_1": {
+    "de": "Aketin-Saat",
+    "en": "Aketine Seed"
+  },
   "item_plant_grass_1": {
     "de": "Jincao",
     "en": "Jincao"
@@ -175,17 +187,73 @@
     "de": "Yazhen",
     "en": "Yazhen"
   },
+  "item_plant_grass_powder_1": {
+    "de": "Jincao-Pulver",
+    "en": "Jincao Powder"
+  },
+  "item_plant_grass_powder_2": {
+    "de": "Yazhen-Pulver",
+    "en": "Yazhen Powder"
+  },
+  "item_plant_grass_seed_1": {
+    "de": "Jincao-Saat",
+    "en": "Jincao Seed"
+  },
+  "item_plant_grass_seed_2": {
+    "de": "Yazhen-Saat",
+    "en": "Yazhen Seeds"
+  },
+  "item_plant_moss_1": {
+    "de": "Buchweizenblume",
+    "en": "Buckflower"
+  },
+  "item_plant_moss_2": {
+    "de": "Zitrome",
+    "en": "Citrome"
+  },
   "item_plant_moss_3": {
     "de": "Sandblatt",
     "en": "Sandleaf"
+  },
+  "item_plant_moss_enr_powder_1": {
+    "de": "Gemahlenes Buchweizenblumen-Pulver",
+    "en": "Ground Buckflower Powder"
+  },
+  "item_plant_moss_enr_powder_2": {
+    "de": "Gemahlenes Zitromen-Pulver",
+    "en": "Ground Citrome Powder"
   },
   "item_plant_moss_powder_1": {
     "de": "Buchweizenblumen-Pulver",
     "en": "Buckflower Powder"
   },
+  "item_plant_moss_powder_2": {
+    "de": "Zitromen-Pulver",
+    "en": "Citrome Powder"
+  },
   "item_plant_moss_powder_3": {
     "de": "Sandblatt-Pulver",
     "en": "Sandleaf Powder"
+  },
+  "item_plant_moss_seed_1": {
+    "de": "Buchweizenblumen-Saat",
+    "en": "Buckflower Seed"
+  },
+  "item_plant_moss_seed_2": {
+    "de": "Zitromen-Saat",
+    "en": "Citrome Seed"
+  },
+  "item_plant_moss_seed_3": {
+    "de": "Sandblatt-Saat",
+    "en": "Sandleaf Seed"
+  },
+  "item_plant_sp_1": {
+    "de": "Schilfroggen",
+    "en": "Reed Rye"
+  },
+  "item_plant_sp_2": {
+    "de": "Scharfpaprika",
+    "en": "Tartpepper"
   },
   "item_quartz_glass": {
     "de": "Amethyst-Fasern",
