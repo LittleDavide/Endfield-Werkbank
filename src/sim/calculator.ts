@@ -504,6 +504,7 @@ export function calculateFactory(
     goal: FactoryGoal,
     path: readonly string[],
     retry?: PriorityRetry,
+    inheritedDemand = false,
   ): { book?: Book; actual: number; reasons: string[] } {
     const itemId = goal.itemId;
     const options = catalog.filter(
@@ -630,17 +631,44 @@ export function calculateFactory(
             routeCapacity(model, 'belt') + epsilon)
       )
         continue;
+      // When several feedstocks must be built, sizing upstream lines at
+      // machine capacity can exhaust the shared depot before assembling the goal.
+      const useDemand =
+        !retry &&
+        !rates.random &&
+        !activation &&
+        !environmentItemId &&
+        (inheritedDemand ||
+          (goal.kind === 'production' &&
+            path.length === 0 &&
+            goal.amount < rates.expected.get(itemId)! * rates.cycleRate &&
+            [...rates.inputs.keys()].filter(
+              (input) => (state.rates.get(input) ?? 0) <= epsilon,
+            ).length >= 2));
       const requestedFraction = retry
         ? Math.min(
             1,
             retry.remaining / (rates.expected.get(itemId)! * rates.cycleRate),
           )
-        : 1;
+        : useDemand
+          ? Math.min(
+              1,
+              goal.amount / (rates.expected.get(itemId)! * rates.cycleRate),
+            )
+          : 1;
+      const recipeInputs = [...rates.inputs];
+      // Give pipe-fed dependency chains access to the layout before belt-only chains.
+      if (useDemand)
+        recipeInputs.sort(
+          ([a], [b]) =>
+            Number(items.get(b)?.transport === 'pipe') -
+            Number(items.get(a)?.transport === 'pipe'),
+        );
       const inputs = [
         ...(activation
           ? [[activation.itemId, activation.perMinute, true] as const]
           : []),
-        ...[...rates.inputs].map(
+        ...recipeInputs.map(
           ([input, quantity]) =>
             [
               input,
@@ -669,10 +697,14 @@ export function calculateFactory(
               kind: 'production',
               siteId: undefined,
               recipeId: undefined,
-              amount: required + protectedRate,
+              amount: useDemand
+                ? required - previous
+                : required + protectedRate,
               reservePerMinute: undefined,
             },
             [...path, itemId],
+            undefined,
+            useDemand,
           );
           if (
             built.book &&
@@ -726,10 +758,11 @@ export function calculateFactory(
           const definition = items.get(item);
           const medium = definition?.transport ?? 'belt';
           const cap = routeCapacity(model, medium);
-          // A deterministic line with several solid inputs only needs bands
-          // for what it can continuously consume. Keep the full output peak.
+          // Use the full output peak in the ordinary search. Demand-sized
+          // lines use limited belt inlets to share the depot with other lines.
           const routeFraction =
             retry ||
+            useDemand ||
             (kind === 'in' && medium === 'belt' && useSustainableSolidInputs)
               ? fraction
               : 1;
@@ -764,7 +797,11 @@ export function calculateFactory(
               kind,
               fluidDomain: definition?.fluidDomain,
               perMinute: Math.min(cap, rate - index * cap),
-              ...(retry && kind === 'in' ? { limitInput: true as const } : {}),
+              ...(kind === 'in' &&
+              (retry ||
+                (useDemand && medium === 'belt' && fraction < 1 - epsilon))
+                ? { limitInput: true as const }
+                : {}),
               reserve,
             });
         }
@@ -781,9 +818,10 @@ export function calculateFactory(
           building,
           recipe.id,
           needs,
-          keepsExistingLayout || environmentItemId
+          keepsExistingLayout || environmentItemId || useDemand
             ? {
-                keepExisting: true,
+                keepExisting: keepsExistingLayout || Boolean(environmentItemId),
+                shareRouteBudget: useDemand,
                 acceptsFootprint: environmentItemId
                   ? (area) =>
                       gasFields.some((field) =>

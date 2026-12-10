@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url';
 import pack from '../data/packs/wuling.json';
 import { fromPackSites } from '../src/data/fromPack';
 import { createPlan, planSite, updatePlanDepot } from '../src/data/plan';
+import {
+  createPlanSimulation,
+  stepPlanSimulation,
+} from '../src/sim/simulation';
 
 const cli = fileURLToPath(new URL('./factory-proposal.ts', import.meta.url));
 
@@ -92,3 +96,90 @@ test.each([
     expect(result.stderr).toMatch(message);
   },
 );
+
+test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', () => {
+  const [main, ...sites] = fromPackSites(pack);
+  const models = [main, ...sites];
+  const siteId = 'wuling_tianwangping_aid';
+  const depot = {
+    initialStock: {},
+    inflowPerMinute: {
+      item_copper_ore: 40,
+      item_liquid_water: 50,
+      item_plant_grass_1: 5,
+    },
+    cap: 100_000,
+  };
+  const plan = updatePlanDepot(createPlan(main, sites), main.region.id, depot);
+  const locked = models.filter(({ site }) => site.id !== siteId);
+  const result = run(
+    JSON.stringify({
+      version: 1,
+      plan,
+      request: {
+        regionId: main.region.id,
+        lockedSiteIds: locked.map(({ site }) => site.id),
+        goals: [
+          {
+            id: 'tea',
+            kind: 'production',
+            siteId,
+            itemId: 'item_bottled_food_5',
+            amount: 2,
+            priority: 1,
+          },
+        ],
+      },
+    }),
+    '-',
+  );
+  expect(result.error).toBeUndefined();
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
+  const { proposal } = JSON.parse(result.stdout);
+  expect(proposal.goals).toMatchObject([
+    { id: 'tea', status: 'met', actual: 2, withoutStartStock: 2 },
+  ]);
+  expect(
+    proposal.plan.regions.find(
+      ({ id }: { id: string }) => id === main.region.id,
+    ).depot,
+  ).toEqual(depot);
+  for (const model of locked)
+    expect(planSite(proposal.plan, model)).toEqual(planSite(plan, model));
+
+  const layouts = models.map((model) => ({
+    model,
+    entities: planSite(proposal.plan, model).entities,
+  }));
+  const target = layouts.find(({ model }) => model.site.id === siteId)!;
+  for (const { config } of target.entities)
+    if (config?.recipeId)
+      expect(
+        pack.recipes.find(({ id }) => id === config.recipeId)!.inputs.length,
+      ).toBeGreaterThan(0);
+
+  let simulation = createPlanSimulation(layouts, {
+    regions: {
+      wuling: {
+        depot: {},
+        inflowPerMinute: depot.inflowPerMinute,
+        depotCap: depot.cap,
+        withoutInitialInputs: true,
+      },
+    },
+  });
+  simulation = stepPlanSimulation(simulation, 600_000);
+  let previous = simulation.regions[0]!.depot;
+  for (let window = 0; window < 3; window++) {
+    simulation = stepPlanSimulation(simulation, 600_000);
+    const current = simulation.regions[0]!.depot;
+    expect(
+      (current.item_bottled_food_5 ?? 0) - (previous.item_bottled_food_5 ?? 0),
+    ).toBe(20);
+    expect(
+      (current.item_liquid_sewage ?? 0) - (previous.item_liquid_sewage ?? 0),
+    ).toBe(400);
+    previous = current;
+  }
+});
