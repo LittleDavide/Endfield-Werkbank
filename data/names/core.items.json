@@ -19,6 +19,78 @@
     "de": "Zucker",
     "en": "Sugar"
   },
+  "item_activity_copper_poly": {
+    "de": "Proto-Xiran-Cuprium",
+    "en": "Proto Xiran-Cuprium"
+  },
+  "item_activity_copper_poly_cmpt": {
+    "de": "Proto-Xiran-Cuprium-Teil",
+    "en": "Proto Xiran-Cuprium Part"
+  },
+  "item_activity_copper_poly_gas": {
+    "de": "Proto-Xiran-Cuprium-Gas",
+    "en": "Proto Xiran-Cuprium Gas"
+  },
+  "item_activity_copper_poly_tool": {
+    "de": "Proto-Xiran-Cuprium-Rahmen",
+    "en": "Proto Xiran-Cuprium Frame"
+  },
+  "item_activity_copper_xiranite_tool": {
+    "de": "Proto-Cuprium-Rahmen",
+    "en": "Proto Cuprium Frame"
+  },
+  "item_activity_xiranite_bottle": {
+    "de": "Experimentelle Xiranit-Flasche",
+    "en": "Experimental Xiranite Bottle"
+  },
+  "item_activity_xiranite_box": {
+    "de": "Proto-Geschoss Chubby Lung",
+    "en": "Proto Chubby Lung Shell"
+  },
+  "item_activity_xiranite_cmpt": {
+    "de": "Experimentelles Xiranit-Teil",
+    "en": "Experimental Xiranite Part"
+  },
+  "item_activity_xiranite_enr_bottle": {
+    "de": "Experimentelle Schwere Xiranit-Flasche",
+    "en": "Experimental Heavy Xiranite Bottle"
+  },
+  "item_activity_xiranite_enr_box": {
+    "de": "Proto-Schweres-Geschoss Chubby Lung",
+    "en": "Proto Chubby Lung Heavy Shell"
+  },
+  "item_activity_xiranite_enr_cmpt": {
+    "de": "Experimentelles Schweres Xiranit-Teil",
+    "en": "Experimental Heavy Xiranite Part"
+  },
+  "item_activity_xiranite_enr_hulu": {
+    "de": "Xiranit-Jadekalebasse",
+    "en": "Xiranite Jade Gourd"
+  },
+  "item_activity_xiranite_enr_lung": {
+    "de": "Schweres-Xiranit-Chubby-Lung",
+    "en": "Heavy Xiranite Chubby Lung"
+  },
+  "item_activity_xiranite_enr_nugget": {
+    "de": "Proto-Schweres-Xiranit",
+    "en": "Proto Heavy Xiranite"
+  },
+  "item_activity_xiranite_enr_tool": {
+    "de": "Experimenteller Xiranit-farbener Zerstäuber",
+    "en": "Experimental Xiran-Hue Atomizer"
+  },
+  "item_activity_xiranite_hulu": {
+    "de": "Xiranit-Kalebasse",
+    "en": "Xiranite Gourd"
+  },
+  "item_activity_xiranite_lung": {
+    "de": "Xiranit-Chubby-Lung",
+    "en": "Xiranite Chubby Lung"
+  },
+  "item_activity_xiranite_nugget": {
+    "de": "Proto-Xiranit",
+    "en": "Proto Xiranite"
+  },
   "item_bottled_food_1": {
     "de": "Dosen-Zitromen [C]",
     "en": "Canned Citrome [C]"

@@ -164,6 +164,16 @@ test('uses sourced material names in the depot without changing saved IDs or rat
   const depot = page.getByRole('dialog', { name: 'Depot' });
   const dePicker = depot.getByLabel('Item hinzufügen');
   const catalog = [
+    [
+      'item_activity_copper_poly_cmpt',
+      'Proto-Xiran-Cuprium-Teil',
+      'Proto Xiran-Cuprium Part',
+    ],
+    [
+      'item_activity_xiranite_enr_bottle',
+      'Experimentelle Schwere Xiranit-Flasche',
+      'Experimental Heavy Xiranite Bottle',
+    ],
     ['item_corp_cabbage_1', 'Kohl', 'Cabbage'],
     ['item_corp_cabbage_2', 'Kohl [A]', 'Cabbage [A]'],
     ['item_corp_cabbage_seed_1', 'Kohl-Saat', 'Cabbage Seeds'],

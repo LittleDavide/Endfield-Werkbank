@@ -204,9 +204,30 @@ individual German and English entries by ID, not by translated prose:
 - `item_xiranite_hui`: [DE](https://warfarin.wiki/de/items/item_xiranite_hui) · [EN](https://warfarin.wiki/en/items/item_xiranite_hui)
 - `item_xiranite_ming`: [DE](https://warfarin.wiki/de/items/item_xiranite_ming) · [EN](https://warfarin.wiki/en/items/item_xiranite_ming)
 
+### Activity items
+
+- `item_activity_copper_poly`: [DE](https://warfarin.wiki/de/items/item_activity_copper_poly) · [EN](https://warfarin.wiki/en/items/item_activity_copper_poly)
+- `item_activity_copper_poly_cmpt`: [DE](https://warfarin.wiki/de/items/item_activity_copper_poly_cmpt) · [EN](https://warfarin.wiki/en/items/item_activity_copper_poly_cmpt)
+- `item_activity_copper_poly_gas`: [DE](https://warfarin.wiki/de/items/item_activity_copper_poly_gas) · [EN](https://warfarin.wiki/en/items/item_activity_copper_poly_gas)
+- `item_activity_copper_poly_tool`: [DE](https://warfarin.wiki/de/items/item_activity_copper_poly_tool) · [EN](https://warfarin.wiki/en/items/item_activity_copper_poly_tool)
+- `item_activity_copper_xiranite_tool`: [DE](https://warfarin.wiki/de/items/item_activity_copper_xiranite_tool) · [EN](https://warfarin.wiki/en/items/item_activity_copper_xiranite_tool)
+- `item_activity_xiranite_bottle`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_bottle) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_bottle)
+- `item_activity_xiranite_box`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_box) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_box)
+- `item_activity_xiranite_cmpt`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_cmpt) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_cmpt)
+- `item_activity_xiranite_enr_bottle`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_enr_bottle) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_enr_bottle)
+- `item_activity_xiranite_enr_box`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_enr_box) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_enr_box)
+- `item_activity_xiranite_enr_cmpt`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_enr_cmpt) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_enr_cmpt)
+- `item_activity_xiranite_enr_hulu`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_enr_hulu) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_enr_hulu)
+- `item_activity_xiranite_enr_lung`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_enr_lung) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_enr_lung)
+- `item_activity_xiranite_enr_nugget`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_enr_nugget) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_enr_nugget)
+- `item_activity_xiranite_enr_tool`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_enr_tool) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_enr_tool)
+- `item_activity_xiranite_hulu`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_hulu) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_hulu)
+- `item_activity_xiranite_lung`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_lung) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_lung)
+- `item_activity_xiranite_nugget`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_nugget) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_nugget)
+
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 172 verified entries
+The current packs contain 266 distinct item IDs. The 190 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
 canvas controller rules, live machine buffers, and report rows with an item ID.
@@ -220,16 +241,58 @@ own ID evidence; for example, an empty bottle and a filled bottle are distinct.
 
 ### Remaining pack names
 
-94 distinct item IDs still use their pack labels.
+76 distinct item IDs still use their pack labels.
 
 | Group | IDs |
 | --- | ---: |
 | Filled liquid bottles outside activity items | 66 |
 | Filled gas canisters | 8 |
-| Activity items | 19 |
+| Filled activity bottle | 1 |
 | Other industrial solids | 1 |
 
-Filled containers need evidence for the exact filled variant. The direct DE
-and EN item URLs for all six filled-water bottle IDs returned HTTP 404. The
-other container and activity IDs still await source review. The German `item_proc_bomb_1` heading
-contains a hyphen and line break. Its display spelling awaits clarification.
+#### Filled container provenance
+
+The [importer](../../scripts/import-data.ts) copies item IDs, recipe inputs and
+outputs, and English item labels from the pinned registry into the
+[Wuling pack](../packs/wuling.json). The pack records source commit
+`d21b34c7bccf6d10c24fd83d6ab9ed34a8164ab0`. The importer has no
+container renaming or label-building step.
+
+The 74 regular variants each have one filling recipe in the pack. The
+66 liquid variants cover six bottle materials (Amethyst, Cryston, Ferrium,
+Steel, Cuprium, Hetonite) by eleven liquids. The eight gas variants use
+Cuprium Canisters. The activity bottle adds one distinct recipe with five
+units of Yazhen Solution.
+
+| Pack output | Matching v1.7 recipe evidence | ID finding |
+| --- | --- | --- |
+| `item_iron_bottle_filled_water` | Empty Ferrium Bottle + Clean Water, filling and separation | [DE](https://warfarin.wiki/de/items/item_fbottle_iron_water) · [EN](https://warfarin.wiki/en/items/item_fbottle_iron_water) use `item_fbottle_iron_water`. |
+| `item_iron_bottle_filled_liquid_plant_grass_1` | Empty Ferrium Bottle + Jincao Solution, filling and separation | [DE](https://warfarin.wiki/de/items/item_fbottle_iron_grass_1) · [EN](https://warfarin.wiki/en/items/item_fbottle_iron_grass_1) use `item_fbottle_iron_grass_1`. |
+| `item_activity_xiranite_enr_bottle_filled_liquid_plant_grass_2` | Empty Experimental Heavy Xiranite Bottle + five Yazhen Solution, filling and separation | [DE](https://warfarin.wiki/de/items/item_fbottle_xiranenr_grass_2) · [EN](https://warfarin.wiki/en/items/item_fbottle_xiranenr_grass_2) use `item_fbottle_xiranenr_grass_2`. |
+| `item_gasjar_copper_gas_xiranite` | Empty Cuprium Canister + Xiragen, filling and separation | [DE](https://warfarin.wiki/de/items/item_gasjar_copper_gas_xiranite) · [EN](https://warfarin.wiki/en/items/item_gasjar_copper_gas_xiranite) use the same ID as the pack. |
+
+The sampled outputs have separate item records. In those records the heading
+repeats the empty container name and the description identifies the contents.
+The pack's parenthetical labels distinguish the products in a flat item
+picker. The recipe heading tells the user what gets bottled, and the record
+heading alone cannot establish the in-game picker format. The direct DE/EN URLs
+for the six pack water IDs returned HTTP 404. Follow the filling recipe's output
+link from the empty container record to find its corresponding filled record.
+Both v1.7 locale records for all eight canisters match their exact pack IDs
+and use the empty canister heading. The other liquid variants have no
+per-variant comparison in this audit. Keep the pack labels until the in-game
+display can be verified.
+
+To verify in-game on v1.7, open a Wuling Filling Unit and select the exact
+empty container and fluid pair. Record the recipe title and output tooltip,
+then move a sample to the Depot. Record its picker label and tooltip alongside
+the empty container and a second fill of the same container. Repeat with
+German and English selected. Start with Ferrium and water, Ferrium and Jincao
+Solution, and Cuprium Canister and Xiragen. Compare these with the activity
+recipe if available. If the title repeats, record where the game shows the
+contents and whether the picker itself distinguishes the two fills.
+
+The German [Industrial Explosive record](https://warfarin.wiki/de/items/item_proc_bomb_1)
+contains a hyphen followed by a line break in both its heading and embedded
+name. Keep the pack label pending a single-line in-game label in German,
+for example in the production recipe's output tooltip or Depot.
