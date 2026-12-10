@@ -163,6 +163,9 @@ test('uses sourced material names in the depot without changing saved IDs or rat
     ['item_iron_enr', 'Stahl', 'Steel'],
     ['item_liquid_water', 'Sauberes Wasser', 'Clean Water'],
     ['item_liquid_sewage', 'Schmutzwasser', 'Sewage'],
+    ['item_copper_enr_bottle', 'Hetonit-Flasche', 'Hetonite Bottle'],
+    ['item_liquid_xiranite', 'Flüssiges Xiranit', 'Liquid Xiranite'],
+    ['item_gas_copper_enr', 'Hetonit-Gas', 'Hetonite Gas'],
   ] as const;
   for (const [id, de] of catalog) {
     await expect(dePicker.locator(`option[value="${id}"]`)).toHaveText(de);

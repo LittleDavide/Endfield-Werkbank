@@ -1,4 +1,52 @@
 {
+  "item_carbon_mtl": {
+    "de": "Carbon",
+    "en": "Carbon"
+  },
+  "item_copper_bottle": {
+    "de": "Cuprium-Flasche",
+    "en": "Cuprium Bottle"
+  },
+  "item_copper_enr": {
+    "de": "Hetonit",
+    "en": "Hetonite"
+  },
+  "item_copper_enr_bottle": {
+    "de": "Hetonit-Flasche",
+    "en": "Hetonite Bottle"
+  },
+  "item_copper_jar": {
+    "de": "Cuprium-Behälter",
+    "en": "Cuprium Canister"
+  },
+  "item_copper_nugget": {
+    "de": "Cuprium",
+    "en": "Cuprium"
+  },
+  "item_gas_copper": {
+    "de": "Cuprium-Gas",
+    "en": "Cuprium Gas"
+  },
+  "item_gas_copper_enr": {
+    "de": "Hetonit-Gas",
+    "en": "Hetonite Gas"
+  },
+  "item_gas_xiranite": {
+    "de": "Xiragen",
+    "en": "Xiragen"
+  },
+  "item_gas_xiranite_enr": {
+    "de": "Schweres Xiragen",
+    "en": "Heavy Xiragen"
+  },
+  "item_glass_bottle": {
+    "de": "Amethyst-Flasche",
+    "en": "Amethyst Bottle"
+  },
+  "item_glass_enr_bottle": {
+    "de": "Cryston-Flasche",
+    "en": "Cryston Bottle"
+  },
   "item_iron_bottle": {
     "de": "Ferrium-Flasche",
     "en": "Ferrium Bottle"
@@ -10,6 +58,10 @@
   "item_iron_enr": {
     "de": "Stahl",
     "en": "Steel"
+  },
+  "item_iron_enr_bottle": {
+    "de": "Stahl-Flasche",
+    "en": "Steel Bottle"
   },
   "item_iron_enr_cmpt": {
     "de": "Stahl-Teil",
@@ -31,9 +83,25 @@
     "de": "Ferrium-Pulver",
     "en": "Ferrium Powder"
   },
+  "item_liquid_acid": {
+    "de": "Niederschlagssäure",
+    "en": "Precipitation Acid"
+  },
   "item_liquid_copper": {
     "de": "Cuprium-Lösung",
     "en": "Cuprium Solution"
+  },
+  "item_liquid_copper_enr": {
+    "de": "Hetonit-Lösung",
+    "en": "Hetonite Solution"
+  },
+  "item_liquid_plant_grass_1": {
+    "de": "Jincao-Lösung",
+    "en": "Jincao Solution"
+  },
+  "item_liquid_plant_grass_2": {
+    "de": "Yazhen-Lösung",
+    "en": "Yazhen Solution"
   },
   "item_liquid_sewage": {
     "de": "Schmutzwasser",
@@ -43,6 +111,22 @@
     "de": "Sauberes Wasser",
     "en": "Clean Water"
   },
+  "item_liquid_xiranite": {
+    "de": "Flüssiges Xiranit",
+    "en": "Liquid Xiranite"
+  },
+  "item_liquid_xiranite_enr": {
+    "de": "Flüssiges Schweres Xiranit",
+    "en": "Liquid Heavy Xiranite"
+  },
+  "item_liquid_xiranite_lowpoly": {
+    "de": "Inaktives Xircon-Abwasser",
+    "en": "Inert Xircon Effluent"
+  },
+  "item_liquid_xiranite_poly": {
+    "de": "Xircon-Abwasser",
+    "en": "Xircon Effluent"
+  },
   "item_originium_ore": {
     "de": "Originium-Erz",
     "en": "Originium Ore"
@@ -50,5 +134,17 @@
   "item_originium_powder": {
     "de": "Originium-Pulver",
     "en": "Originium Powder"
+  },
+  "item_plant_moss_powder_3": {
+    "de": "Sandblatt-Pulver",
+    "en": "Sandleaf Powder"
+  },
+  "item_xiranite_enr_powder": {
+    "de": "Schweres Xiranit",
+    "en": "Heavy Xiranite"
+  },
+  "item_xiranite_powder": {
+    "de": "Xiranit",
+    "en": "Xiranite"
   }
 }

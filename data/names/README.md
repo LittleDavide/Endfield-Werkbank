@@ -28,13 +28,41 @@ individual German and English entries by ID, not by translated prose:
 - `item_iron_enr_cmpt`: [DE](https://warfarin.wiki/de/items/item_iron_enr_cmpt) · [EN](https://warfarin.wiki/en/items/item_iron_enr_cmpt)
 - `item_liquid_sewage`: [DE](https://warfarin.wiki/de/items/item_liquid_sewage) · [EN](https://warfarin.wiki/en/items/item_liquid_sewage)
 - `item_liquid_copper`: [DE](https://warfarin.wiki/de/items/item_liquid_copper) · [EN](https://warfarin.wiki/en/items/item_liquid_copper)
+- `item_carbon_mtl`: [DE](https://warfarin.wiki/de/items/item_carbon_mtl) · [EN](https://warfarin.wiki/en/items/item_carbon_mtl)
+- `item_copper_bottle`: [DE](https://warfarin.wiki/de/items/item_copper_bottle) · [EN](https://warfarin.wiki/en/items/item_copper_bottle)
+- `item_copper_enr`: [DE](https://warfarin.wiki/de/items/item_copper_enr) · [EN](https://warfarin.wiki/en/items/item_copper_enr)
+- `item_copper_enr_bottle`: [DE](https://warfarin.wiki/de/items/item_copper_enr_bottle) · [EN](https://warfarin.wiki/en/items/item_copper_enr_bottle)
+- `item_copper_jar`: [DE](https://warfarin.wiki/de/items/item_copper_jar) · [EN](https://warfarin.wiki/en/items/item_copper_jar)
+- `item_copper_nugget`: [DE](https://warfarin.wiki/de/items/item_copper_nugget) · [EN](https://warfarin.wiki/en/items/item_copper_nugget)
+- `item_gas_copper`: [DE](https://warfarin.wiki/de/items/item_gas_copper) · [EN](https://warfarin.wiki/en/items/item_gas_copper)
+- `item_gas_copper_enr`: [DE](https://warfarin.wiki/de/items/item_gas_copper_enr) · [EN](https://warfarin.wiki/en/items/item_gas_copper_enr)
+- `item_gas_xiranite`: [DE](https://warfarin.wiki/de/items/item_gas_xiranite) · [EN](https://warfarin.wiki/en/items/item_gas_xiranite)
+- `item_gas_xiranite_enr`: [DE](https://warfarin.wiki/de/items/item_gas_xiranite_enr) · [EN](https://warfarin.wiki/en/items/item_gas_xiranite_enr)
+- `item_glass_bottle`: [DE](https://warfarin.wiki/de/items/item_glass_bottle) · [EN](https://warfarin.wiki/en/items/item_glass_bottle)
+- `item_glass_enr_bottle`: [DE](https://warfarin.wiki/de/items/item_glass_enr_bottle) · [EN](https://warfarin.wiki/en/items/item_glass_enr_bottle)
+- `item_iron_enr_bottle`: [DE](https://warfarin.wiki/de/items/item_iron_enr_bottle) · [EN](https://warfarin.wiki/en/items/item_iron_enr_bottle)
+- `item_liquid_acid`: [DE](https://warfarin.wiki/de/items/item_liquid_acid) · [EN](https://warfarin.wiki/en/items/item_liquid_acid)
+- `item_liquid_copper_enr`: [DE](https://warfarin.wiki/de/items/item_liquid_copper_enr) · [EN](https://warfarin.wiki/en/items/item_liquid_copper_enr)
+- `item_liquid_plant_grass_1`: [DE](https://warfarin.wiki/de/items/item_liquid_plant_grass_1) · [EN](https://warfarin.wiki/en/items/item_liquid_plant_grass_1)
+- `item_liquid_plant_grass_2`: [DE](https://warfarin.wiki/de/items/item_liquid_plant_grass_2) · [EN](https://warfarin.wiki/en/items/item_liquid_plant_grass_2)
+- `item_liquid_xiranite`: [DE](https://warfarin.wiki/de/items/item_liquid_xiranite) · [EN](https://warfarin.wiki/en/items/item_liquid_xiranite)
+- `item_liquid_xiranite_enr`: [DE](https://warfarin.wiki/de/items/item_liquid_xiranite_enr) · [EN](https://warfarin.wiki/en/items/item_liquid_xiranite_enr)
+- `item_liquid_xiranite_lowpoly`: [DE](https://warfarin.wiki/de/items/item_liquid_xiranite_lowpoly) · [EN](https://warfarin.wiki/en/items/item_liquid_xiranite_lowpoly)
+- `item_liquid_xiranite_poly`: [DE](https://warfarin.wiki/de/items/item_liquid_xiranite_poly) · [EN](https://warfarin.wiki/en/items/item_liquid_xiranite_poly)
+- `item_plant_moss_powder_3`: [DE](https://warfarin.wiki/de/items/item_plant_moss_powder_3) · [EN](https://warfarin.wiki/en/items/item_plant_moss_powder_3)
+- `item_xiranite_enr_powder`: [DE](https://warfarin.wiki/de/items/item_xiranite_enr_powder) · [EN](https://warfarin.wiki/en/items/item_xiranite_enr_powder)
+- `item_xiranite_powder`: [DE](https://warfarin.wiki/de/items/item_xiranite_powder) · [EN](https://warfarin.wiki/en/items/item_xiranite_powder)
 
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 13 verified entries
+The current packs contain 266 distinct item IDs. The 37 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, and report rows that carry an item ID.
 Unmapped items keep their pack label. Calculator diagnostics and the report's
 legacy ingredient strings do not carry consistently structured item IDs;
 do not infer IDs from name substrings. Map and factory-site names are a separate
 verification task and are not inferred from item, mission, or outpost names.
+
+Prioritize names by how often their IDs appear as recipe inputs or outputs,
+excluding activity-only recipes. A name used by multiple forms still needs its
+own ID evidence; for example, an empty bottle and a filled bottle are distinct.
