@@ -864,7 +864,7 @@ function SitePreview({
                 <tr key={route.ids[0]}>
                   <th scope="row">
                     {route.medium === 'pipe' ? t.pipe : t.calcBelt} ·{' '}
-                    {route.item} ·{' '}
+                    {itemName(route.itemId, route.item, language)} ·{' '}
                     {proposalMachineName(route.machineId, route.machine)}
                   </th>
                   <td>

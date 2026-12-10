@@ -527,7 +527,7 @@ test('shows the same Ferrium proposal in English and German and exports identica
     return readFile((await (await pending).path())!, 'utf8');
   };
   await expect(
-    en.getByRole('rowheader', { name: /Refining Unit/ }).first(),
+    en.getByRole('rowheader', { name: /Ferrium Ore · Refining Unit/ }),
   ).toBeVisible();
   await expect(en.getByTestId('proposal-machine-counts')).toHaveText(
     'Refining Unit × 1',
@@ -547,6 +547,9 @@ test('shows the same Ferrium proposal in English and German and exports identica
   await expect(de.getByTestId('proposal-machine-counts')).toHaveText(
     'Veredelungseinheit × 1',
   );
+  await expect(
+    de.getByRole('rowheader', { name: /Ferrium-Erz · Veredelungseinheit/ }),
+  ).toBeVisible();
   expect(await download('Vorschlag als JSON')).toBe(exported);
   await de.getByRole('button', { name: 'Als Planvariante übernehmen' }).click();
   await expect(
