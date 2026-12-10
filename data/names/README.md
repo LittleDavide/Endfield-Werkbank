@@ -51,9 +51,16 @@ Seed and Jincao Tea respectively. The other mode IDs share their source
 facility and retain their Workbench suffix. The fluid pump and thermal bank
 use the matching names and roles shown in their facility records.
 
-`water_purifier_node_1` uses its existing pack/catalog label. Its direct
-facility record returned HTTP 404 in both languages, and the facility index
-did not establish a matching record. Other palette entries outside the audited groups retain their existing labels.
+The existing labels for `water_purifier_node_1`, Reinigungsknoten and
+Purification Node, match the v1.7 game tutorial. Its upgrade tutorial
+describes the same Sewage input and Xircon Effluent output as
+`r_water_purifier_node_xiranite_waste_from_sewage_basic` in the Wuling pack.
+This corroborates the facility through its operation. The tutorial ID is
+`wiki_tut_fac_liquid_clean_node_2`. The pack ID has no direct facility
+record. [DE tutorial](https://warfarin.wiki/de/tutorials/wiki_tut_fac_liquid_clean_node_2) ·
+[EN tutorial](https://warfarin.wiki/en/tutorials/wiki_tut_fac_liquid_clean_node_2)
+
+Other palette entries outside the audited groups retain their existing labels.
 
 The override layer applies to display only.
 
@@ -303,9 +310,13 @@ individual German and English entries by ID, not by translated prose:
 - `item_activity_xiranite_lung`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_lung) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_lung)
 - `item_activity_xiranite_nugget`: [DE](https://warfarin.wiki/de/items/item_activity_xiranite_nugget) · [EN](https://warfarin.wiki/en/items/item_activity_xiranite_nugget)
 
+### Industrial Explosive
+
+- `item_proc_bomb_1`: [DE item and production recipe](https://warfarin.wiki/de/items/item_proc_bomb_1) · [EN item](https://warfarin.wiki/en/items/item_proc_bomb_1). The German item heading and embedded name have a hyphen followed by a line break. The production recipe on that record uses the unbroken spelling **Industriesprengstoff** and matches the pack recipe by facility, inputs and output ID. The corresponding game mission uses the same unbroken spelling in the objective to put that item in the backpack. [DE mission](https://warfarin.wiki/de/missions/m1m24) · [EN mission](https://warfarin.wiki/en/missions/m1m24)
+
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 190 verified entries
+The current packs contain 266 distinct item IDs. The 191 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
 canvas controller rules, live machine buffers, and report rows with an item ID.
@@ -319,14 +330,13 @@ own ID evidence; for example, an empty bottle and a filled bottle are distinct.
 
 ### Remaining pack names
 
-76 distinct item IDs still use their pack labels.
+75 distinct item IDs still use their pack labels.
 
 | Group | IDs |
 | --- | ---: |
 | Filled liquid bottles outside activity items | 66 |
 | Filled gas canisters | 8 |
 | Filled activity bottle | 1 |
-| Other industrial solids | 1 |
 
 #### Filled container provenance
 
@@ -361,16 +371,27 @@ and use the empty canister heading. The other liquid variants have no
 per-variant comparison in this audit. Keep the pack labels until the in-game
 display can be verified.
 
-To verify in-game on v1.7, open a Wuling Filling Unit and select the exact
-empty container and fluid pair. Record the recipe title and output tooltip,
-then move a sample to the Depot. Record its picker label and tooltip alongside
-the empty container and a second fill of the same container. Repeat with
-German and English selected. Start with Ferrium and water, Ferrium and Jincao
-Solution, and Cuprium Canister and Xiragen. Compare these with the activity
-recipe if available. If the title repeats, record where the game shows the
-contents and whether the picker itself distinguishes the two fills.
+The v1.7 Filling Unit tutorials describe how formulas produce filled
+containers. Their examples and illustrations show the separate contents and
+container, but do not establish an item title or a picker naming rule. The
+Separating Unit tutorial describes the reverse operation. A title in a formula
+list and a contents description describe different surfaces. [Fluid mode DE](https://warfarin.wiki/de/tutorials/wiki_tut_fac_liquid_fill_pd_mc) ·
+[Fluid mode EN](https://warfarin.wiki/en/tutorials/wiki_tut_fac_liquid_fill_pd_mc) ·
+[Gas and fluid mode](https://warfarin.wiki/en/tutorials/wiki_tut_fac_filling_pd_mc_gas) ·
+[Separating Unit](https://warfarin.wiki/en/tutorials/wiki_tut_fac_dismantler_gas)
 
-The German [Industrial Explosive record](https://warfarin.wiki/de/items/item_proc_bomb_1)
-contains a hyphen followed by a line break in both its heading and embedded
-name. Keep the pack label pending a single-line in-game label in German,
-for example in the production recipe's output tooltip or Depot.
+All 75 variants are belt items in both packs. In the Workbench they can appear
+as distinct choices in Depot stock or inflow, in regional transfers, as
+calculator targets, and in compatible belt output or controller filters.
+Recipe previews and simulation reports display their pack labels when those
+IDs occur. Formula availability still depends on the machine, mode and site.
+
+To verify in-game on v1.7, capture the formula list and the output item
+tooltip in the Filling Unit, then capture the corresponding Depot slot and
+tooltip. Compare the empty container with two different fills of the same
+material. Repeat the captures in both DE and EN. Start with Ferrium and water
+or Jincao Solution, and Cuprium Canister with Xiragen or Inergen. Check the
+activity formula separately if available. Record separately the visible
+formula title, item title, any separate contents line, and how the picker
+distinguishes the fills. Apply a shared naming rule only if it fits all
+captured surfaces and both languages.

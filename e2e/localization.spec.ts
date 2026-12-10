@@ -295,6 +295,17 @@ test('uses sourced material names in the depot without changing saved IDs or rat
     ['item_iron_nugget', 'Ferrium', 'Ferrium'],
     ['item_iron_ore', 'Ferrium-Erz', 'Ferrium Ore'],
     ['item_iron_powder', 'Ferrium-Pulver', 'Ferrium Powder'],
+    ['item_proc_bomb_1', 'Industriesprengstoff', 'Industrial Explosive'],
+    [
+      'item_iron_bottle_filled_water',
+      'Ferrium Bottle (Clean Water)',
+      'Ferrium Bottle (Clean Water)',
+    ],
+    [
+      'item_iron_bottle_filled_liquid_sewage',
+      'Ferrium Bottle (Sewage)',
+      'Ferrium Bottle (Sewage)',
+    ],
     ['item_iron_bottle', 'Ferrium-Flasche', 'Ferrium Bottle'],
     ['item_iron_enr', 'Stahl', 'Steel'],
     ['item_liquid_water', 'Sauberes Wasser', 'Clean Water'],

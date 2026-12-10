@@ -699,6 +699,10 @@
     "de": "Wuling-HC-Batterie",
     "en": "HC Wuling Battery"
   },
+  "item_proc_bomb_1": {
+    "de": "Industriesprengstoff",
+    "en": "Industrial Explosive"
+  },
   "item_quartz_enr": {
     "de": "Cryston-Fasern",
     "en": "Cryston Fiber"
