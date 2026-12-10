@@ -1,4 +1,4 @@
-import type { PlannerFixture } from '../data/schema';
+import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { portContact, straightBelt, type BeltLane } from '../domain/belts';
 import { conduitPairs } from '../domain/conduits';
 import {
@@ -15,7 +15,7 @@ import {
 } from '../domain/placement';
 import { portKey, rotatePort, type Port } from '../domain/ports';
 import { resolvePowerCoverage } from '../domain/power';
-import { recipeOutcomes } from '../domain/recipes';
+import { recipeOutcomes, type ProductionRecipe } from '../domain/recipes';
 
 export const TICK_MS = 100;
 
@@ -63,6 +63,24 @@ interface LinkPort {
   fluidDomain?: Port['fluidDomain'];
   activation?: Port['activation'];
   delay: number;
+}
+
+export function dispersionInput(
+  building: BuildingDefinition,
+  recipe: ProductionRecipe,
+  fluidDomain: (id: string) => Port['fluidDomain'],
+) {
+  const [input] = recipe.inputs;
+  if (
+    building.environmentPadding !== undefined &&
+    input &&
+    recipe.inputs.length === 1 &&
+    fluidDomain(input.itemId) === 'gas' &&
+    recipe.tags?.includes('ConsumptionChannelRecipe') &&
+    !recipe.outputs.length
+  )
+    return input;
+  return undefined;
 }
 
 export function coversEnvironment(
@@ -377,14 +395,9 @@ export function compileTopology(
         ...rotateFootprint(building.width, building.height, entity.rotation),
       };
       const padding = building.environmentPadding;
-      const gas =
-        source?.inputs.length === 1 ? source.inputs[0]?.itemId : undefined;
-      const isDispersal =
-        padding !== undefined &&
-        gas &&
-        fluidDomains.get(gas) === 'gas' &&
-        source?.tags?.includes('ConsumptionChannelRecipe') &&
-        !source.outputs.length;
+      const dispersion =
+        source &&
+        dispersionInput(building, source, (id) => fluidDomains.get(id));
       const needsFluid = source
         ? source.inputs.some(({ itemId }) => fluidItems.has(itemId))
         : !building.recipes?.length &&
@@ -403,17 +416,18 @@ export function compileTopology(
           environmentDemand: source?.environmentItemId
             ? { itemId: source.environmentItemId, area }
             : undefined,
-          environmentSupply: isDispersal
-            ? {
-                itemId: gas,
-                area: {
-                  x: area.x - padding,
-                  y: area.y - padding,
-                  width: area.width + 2 * padding,
-                  height: area.height + 2 * padding,
-                },
-              }
-            : undefined,
+          environmentSupply:
+            dispersion && padding !== undefined
+              ? {
+                  itemId: dispersion.itemId,
+                  area: {
+                    x: area.x - padding,
+                    y: area.y - padding,
+                    width: area.width + 2 * padding,
+                    height: area.height + 2 * padding,
+                  },
+                }
+              : undefined,
           needsActivation: building.ports.some(({ activation }) =>
             Boolean(activation),
           ),
