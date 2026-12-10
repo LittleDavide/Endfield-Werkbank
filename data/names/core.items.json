@@ -1,4 +1,12 @@
 {
+  "item_carbon_enr": {
+    "de": "Stabilisiertes Carbon",
+    "en": "Stabilized Carbon"
+  },
+  "item_carbon_enr_powder": {
+    "de": "Verdichtetes Carbon-Pulver",
+    "en": "Dense Carbon Powder"
+  },
   "item_carbon_mtl": {
     "de": "Carbon",
     "en": "Carbon"
@@ -11,13 +19,41 @@
     "de": "Cuprium-Flasche",
     "en": "Cuprium Bottle"
   },
+  "item_copper_bright": {
+    "de": "Luzidolit",
+    "en": "Lucidolite"
+  },
+  "item_copper_bright_cmpt": {
+    "de": "Luzidolit-Teil",
+    "en": "Lucidolite Part"
+  },
+  "item_copper_cmpt": {
+    "de": "Cuprium-Teil",
+    "en": "Cuprium Part"
+  },
   "item_copper_enr": {
     "de": "Hetonit",
     "en": "Hetonite"
   },
+  "item_copper_enr2": {
+    "de": "Pyrrolit",
+    "en": "Pyrrolite"
+  },
+  "item_copper_enr2_cmpt": {
+    "de": "Pyrrolit-Teil",
+    "en": "Pyrrolite Part"
+  },
   "item_copper_enr_bottle": {
     "de": "Hetonit-Flasche",
     "en": "Hetonite Bottle"
+  },
+  "item_copper_enr_cmpt": {
+    "de": "Hetonit-Teil",
+    "en": "Hetonite Part"
+  },
+  "item_copper_enr_heng": {
+    "de": "Equprium",
+    "en": "Equprium"
   },
   "item_copper_jar": {
     "de": "Cuprium-Behälter",
@@ -26,6 +62,26 @@
   "item_copper_nugget": {
     "de": "Cuprium",
     "en": "Cuprium"
+  },
+  "item_copper_ore": {
+    "de": "Cuprium-Erz",
+    "en": "Cuprium Ore"
+  },
+  "item_copper_powder": {
+    "de": "Cuprium-Pulver",
+    "en": "Cuprium Powder"
+  },
+  "item_crystal_enr": {
+    "de": "Gepackte Origo-Kruste",
+    "en": "Packed Origocrust"
+  },
+  "item_crystal_enr_powder": {
+    "de": "Verdichtetes Origo-Krusten-Pulver",
+    "en": "Dense Origocrust Powder"
+  },
+  "item_crystal_powder": {
+    "de": "Origo-Krusten-Pulver",
+    "en": "Origocrust Powder"
   },
   "item_crystal_shell": {
     "de": "Origo-Kruste",
@@ -71,9 +127,17 @@
     "de": "Amethyst-Flasche",
     "en": "Amethyst Bottle"
   },
+  "item_glass_cmpt": {
+    "de": "Amethyst-Teil",
+    "en": "Amethyst Part"
+  },
   "item_glass_enr_bottle": {
     "de": "Cryston-Flasche",
     "en": "Cryston Bottle"
+  },
+  "item_glass_enr_cmpt": {
+    "de": "Cryston-Teil",
+    "en": "Cryston Part"
   },
   "item_iron_bottle": {
     "de": "Ferrium-Flasche",
@@ -255,13 +319,37 @@
     "de": "Scharfpaprika",
     "en": "Tartpepper"
   },
+  "item_quartz_enr": {
+    "de": "Cryston-Fasern",
+    "en": "Cryston Fiber"
+  },
+  "item_quartz_enr_powder": {
+    "de": "Cryston-Pulver",
+    "en": "Cryston Powder"
+  },
   "item_quartz_glass": {
     "de": "Amethyst-Fasern",
     "en": "Amethyst Fiber"
   },
+  "item_quartz_powder": {
+    "de": "Amethyst-Pulver",
+    "en": "Amethyst Powder"
+  },
+  "item_quartz_sand": {
+    "de": "Amethyst-Erz",
+    "en": "Amethyst Ore"
+  },
+  "item_xiranite_enr_heng": {
+    "de": "Equiranit",
+    "en": "Equiranite"
+  },
   "item_xiranite_enr_powder": {
     "de": "Schweres Xiranit",
     "en": "Heavy Xiranite"
+  },
+  "item_xiranite_poly": {
+    "de": "Xircon",
+    "en": "Xircon"
   },
   "item_xiranite_powder": {
     "de": "Xiranit",

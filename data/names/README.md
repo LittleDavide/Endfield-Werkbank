@@ -87,9 +87,34 @@ individual German and English entries by ID, not by translated prose:
 - `item_plant_sp_1`: [DE](https://warfarin.wiki/de/items/item_plant_sp_1) · [EN](https://warfarin.wiki/en/items/item_plant_sp_1)
 - `item_plant_sp_2`: [DE](https://warfarin.wiki/de/items/item_plant_sp_2) · [EN](https://warfarin.wiki/en/items/item_plant_sp_2)
 
+### Solid industrial materials
+
+- `item_carbon_enr`: [DE](https://warfarin.wiki/de/items/item_carbon_enr) · [EN](https://warfarin.wiki/en/items/item_carbon_enr)
+- `item_carbon_enr_powder`: [DE](https://warfarin.wiki/de/items/item_carbon_enr_powder) · [EN](https://warfarin.wiki/en/items/item_carbon_enr_powder)
+- `item_copper_bright`: [DE](https://warfarin.wiki/de/items/item_copper_bright) · [EN](https://warfarin.wiki/en/items/item_copper_bright)
+- `item_copper_bright_cmpt`: [DE](https://warfarin.wiki/de/items/item_copper_bright_cmpt) · [EN](https://warfarin.wiki/en/items/item_copper_bright_cmpt)
+- `item_copper_cmpt`: [DE](https://warfarin.wiki/de/items/item_copper_cmpt) · [EN](https://warfarin.wiki/en/items/item_copper_cmpt)
+- `item_copper_enr2`: [DE](https://warfarin.wiki/de/items/item_copper_enr2) · [EN](https://warfarin.wiki/en/items/item_copper_enr2)
+- `item_copper_enr2_cmpt`: [DE](https://warfarin.wiki/de/items/item_copper_enr2_cmpt) · [EN](https://warfarin.wiki/en/items/item_copper_enr2_cmpt)
+- `item_copper_enr_cmpt`: [DE](https://warfarin.wiki/de/items/item_copper_enr_cmpt) · [EN](https://warfarin.wiki/en/items/item_copper_enr_cmpt)
+- `item_copper_enr_heng`: [DE](https://warfarin.wiki/de/items/item_copper_enr_heng) · [EN](https://warfarin.wiki/en/items/item_copper_enr_heng)
+- `item_copper_ore`: [DE](https://warfarin.wiki/de/items/item_copper_ore) · [EN](https://warfarin.wiki/en/items/item_copper_ore)
+- `item_copper_powder`: [DE](https://warfarin.wiki/de/items/item_copper_powder) · [EN](https://warfarin.wiki/en/items/item_copper_powder)
+- `item_crystal_enr`: [DE](https://warfarin.wiki/de/items/item_crystal_enr) · [EN](https://warfarin.wiki/en/items/item_crystal_enr)
+- `item_crystal_enr_powder`: [DE](https://warfarin.wiki/de/items/item_crystal_enr_powder) · [EN](https://warfarin.wiki/en/items/item_crystal_enr_powder)
+- `item_crystal_powder`: [DE](https://warfarin.wiki/de/items/item_crystal_powder) · [EN](https://warfarin.wiki/en/items/item_crystal_powder)
+- `item_glass_cmpt`: [DE](https://warfarin.wiki/de/items/item_glass_cmpt) · [EN](https://warfarin.wiki/en/items/item_glass_cmpt)
+- `item_glass_enr_cmpt`: [DE](https://warfarin.wiki/de/items/item_glass_enr_cmpt) · [EN](https://warfarin.wiki/en/items/item_glass_enr_cmpt)
+- `item_quartz_enr`: [DE](https://warfarin.wiki/de/items/item_quartz_enr) · [EN](https://warfarin.wiki/en/items/item_quartz_enr)
+- `item_quartz_enr_powder`: [DE](https://warfarin.wiki/de/items/item_quartz_enr_powder) · [EN](https://warfarin.wiki/en/items/item_quartz_enr_powder)
+- `item_quartz_powder`: [DE](https://warfarin.wiki/de/items/item_quartz_powder) · [EN](https://warfarin.wiki/en/items/item_quartz_powder)
+- `item_quartz_sand`: [DE](https://warfarin.wiki/de/items/item_quartz_sand) · [EN](https://warfarin.wiki/en/items/item_quartz_sand)
+- `item_xiranite_enr_heng`: [DE](https://warfarin.wiki/de/items/item_xiranite_enr_heng) · [EN](https://warfarin.wiki/en/items/item_xiranite_enr_heng)
+- `item_xiranite_poly`: [DE](https://warfarin.wiki/de/items/item_xiranite_poly) · [EN](https://warfarin.wiki/en/items/item_xiranite_poly)
+
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 67 verified entries
+The current packs contain 266 distinct item IDs. The 89 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
 canvas controller rules, live machine buffers, and report rows with an item ID.
