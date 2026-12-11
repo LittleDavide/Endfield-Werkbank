@@ -3,6 +3,7 @@ import { unknownBuilding } from '../data/unknownBuilding';
 import { portContact } from '../domain/belts';
 import { groupFormationRows } from '../domain/formations';
 import {
+  cellKey,
   rotateFootprint,
   type Cell,
   type CellRectangle,
@@ -21,7 +22,11 @@ import {
   type TransportMedium,
 } from '../domain/ports';
 import { resolvePowerCoverage } from '../domain/power';
-import { connectFactoryRoute, type Track } from './factoryRoutes';
+import {
+  connectFactoryRoute,
+  removeTransportTracks,
+  type Track,
+} from './factoryRoutes';
 
 export interface RouteNeed {
   itemId: string;
@@ -73,6 +78,124 @@ export function routeCapacity(model: PlannerFixture, medium: TransportMedium) {
     : (model.logistics?.beltItemsPerMinute ?? 0);
 }
 
+// Replace two generated depot routes without reusing any occupied lane.
+export function bypassBeltDepot(
+  model: PlannerFixture,
+  draft: Draft,
+  outbound: ProposedRoute,
+  inbound: ProposedRoute,
+) {
+  const endpoint = (route: ProposedRoute) => {
+    const entity = draft.entities.find(({ id }) => id === route.machineId);
+    const building = model.buildings.find(({ id }) => id === entity?.typeId);
+    if (!entity || !building) return undefined;
+    const track = route.kind === 'out' ? route.tracks[0] : route.tracks.at(-1);
+    const tile = draft.entities.find(({ id }) => id === track?.id);
+    if (!tile) return undefined;
+    const port = building.ports.find((port) => {
+      const contact = portContact(entity, building, port);
+      return (
+        port.kind === route.kind &&
+        accepts(port, route) &&
+        cellKey(contact.adjacent) === cellKey(tile) &&
+        cellKey(contact.inside) ===
+          cellKey(route.kind === 'out' ? route.from : route.to)
+      );
+    });
+    return port ? { entity, port, building } : undefined;
+  };
+  const source = endpoint(outbound);
+  const target = endpoint(inbound);
+  if (!source || !target || !target.entity.config?.recipeId) return undefined;
+  const beltTypes = new Set(
+    model.buildings
+      .filter(
+        ({ transport, transportMedium }) =>
+          transportMedium !== 'pipe' &&
+          (transport === 'belt' ||
+            transport === 'bridge' ||
+            transport === 'admission'),
+      )
+      .map(({ id }) => id),
+  );
+  const beltCells = (entities: readonly PlacedEntity[]) =>
+    entities.filter(({ typeId }) => beltTypes.has(typeId)).length;
+  const before = beltCells(draft.entities);
+  const rebuild = (
+    moving: Endpoint,
+    fixed: Endpoint,
+    directKind: 'in' | 'out',
+  ) => {
+    const recipeId = moving.entity.config?.recipeId;
+    if (!recipeId) return undefined;
+    const movingRoutes = draft.routes.filter(
+      (route) => route.machineId === moving.entity.id,
+    );
+    if (
+      movingRoutes.length !== 2 ||
+      movingRoutes.some(
+        ({ medium, reserve, activation }) =>
+          medium !== 'belt' || reserve || activation,
+      )
+    )
+      return undefined;
+    const taken = new Set([outbound, inbound, ...movingRoutes]);
+    const removed = [...taken].flatMap(({ tracks }) => tracks);
+    const others = draft.routes.filter((route) => !taken.has(route));
+    if (
+      others.some(({ tracks }) =>
+        tracks.some(({ id, lane }) =>
+          removed.some(
+            (track) =>
+              track.id === id &&
+              track.lane.from === lane.from &&
+              track.lane.to === lane.to,
+          ),
+        ),
+      )
+    )
+      return undefined;
+    const base = removeTransportTracks(model, draft.entities, removed).filter(
+      ({ id }) => id !== moving.entity.id,
+    );
+    const revised = buildProductionModule(
+      model,
+      { entities: base, routes: others },
+      moving.building,
+      recipeId,
+      movingRoutes.map(({ kind, medium, itemId, perMinute, tracks }) => ({
+        kind,
+        medium,
+        itemId,
+        perMinute,
+        limitInput:
+          kind === 'in' &&
+          kind !== directKind &&
+          tracks.some(({ id }) => {
+            const typeId = draft.entities.find(
+              (entity) => entity.id === id,
+            )?.typeId;
+            return (
+              model.buildings.find((building) => building.id === typeId)
+                ?.transport === 'admission'
+            );
+          })
+            ? true
+            : undefined,
+      })),
+      {
+        keepExisting: false,
+        demandSized: true,
+        direct: { kind: directKind, fixed },
+      },
+    );
+    return revised && beltCells(revised.entities) < before
+      ? revised
+      : undefined;
+  };
+  return rebuild(target, source, 'in') ?? rebuild(source, target, 'out');
+}
+
 export function buildProductionModule(
   model: PlannerFixture,
   initial: Draft,
@@ -82,6 +205,7 @@ export function buildProductionModule(
   placement?: {
     keepExisting: boolean;
     demandSized?: boolean;
+    direct?: { kind: 'in' | 'out'; fixed: Endpoint };
     acceptsFootprint?: (area: CellRectangle) => boolean;
   },
 ) {
@@ -169,10 +293,14 @@ export function buildProductionModule(
     ({ id, typeId }) =>
       definitions.get(typeId)?.depot && !baseline.issues.has(id),
   );
-  const origin = depotAnchors[0] ?? {
-    x: model.site.width / 2,
-    y: model.site.height / 2,
-  };
+  const direct = placement?.direct;
+  const origin = direct
+    ? portContact(direct.fixed.entity, direct.fixed.building, direct.fixed.port)
+        .adjacent
+    : (depotAnchors[0] ?? {
+        x: model.site.width / 2,
+        y: model.site.height / 2,
+      });
   const cells = Array.from(
     { length: model.site.width * model.site.height },
     (_, index) => ({
@@ -494,6 +622,8 @@ export function buildProductionModule(
           : configure(connected, out, need.itemId))
       );
     }
+    if (direct && need.kind === direct.kind)
+      return tryConnection(draft, direct.fixed);
     // Compare local connections within the current candidate budget and
     // keep a valid existing route as the fallback.
     const compareDepot =

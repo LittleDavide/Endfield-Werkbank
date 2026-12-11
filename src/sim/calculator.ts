@@ -15,6 +15,7 @@ import { optimizeMachineInputs, type Track } from './factoryRoutes';
 import { statusLabels } from './report';
 import {
   buildProductionModule,
+  bypassBeltDepot,
   routeCapacity,
   type ProposedRoute,
   type RouteNeed,
@@ -1224,6 +1225,92 @@ export function calculateFactory(
       reasons.push('Das Suchlimit für dieses Ziel wurde erreicht.');
     plans.set(goal.id, { expected, reasons });
     progress?.(plans.size, goals.length + 1);
+  }
+
+  // Private, same-site solid intermediates need not occupy the regional depot.
+  // Keep this pass bounded and leave layouts with existing production alone.
+  if (
+    !keepsExistingLayout &&
+    transfers.length === 0 &&
+    goals.length === 1 &&
+    goals[0]!.kind === 'production' &&
+    goalScore(goals[0]!, study, fullStudy, sustainable) + epsilon >=
+      goals[0]!.amount
+  ) {
+    const goal = goals[0]!;
+    const nodes = study.end.sites.flatMap(({ id, topology }) =>
+      topology.nodes.flatMap((node) =>
+        node.recipe ? [{ siteId: id, node }] : [],
+      ),
+    );
+    let attempts = 0;
+    bypass: for (const model of models) {
+      const siteId = model.site.id;
+      if (
+        locked.has(siteId) ||
+        drafts.get(siteId)!.entities.some(({ config }) => config?.recipeId)
+      )
+        continue;
+      const draft = book.sites.get(siteId)!;
+      for (const outbound of draft.routes) {
+        const { itemId } = outbound;
+        if (
+          outbound.kind !== 'out' ||
+          outbound.medium !== 'belt' ||
+          outbound.reserve ||
+          itemId === goal.itemId ||
+          amount(depots?.initialStock, itemId) > epsilon ||
+          amount(depots?.inflowPerMinute, itemId) > epsilon
+        )
+          continue;
+        const routes = draft.routes.filter((route) => route.itemId === itemId);
+        const inbound = routes.find((route) => route.kind === 'in');
+        if (routes.length !== 2 || !inbound || inbound.medium !== 'belt')
+          continue;
+        const producers = nodes.filter(({ node }) =>
+          node.recipe!.outputs.some(({ item }) => item === itemId),
+        );
+        const consumers = nodes.filter(({ node }) =>
+          node.recipe!.inputs.some(({ item }) => item === itemId),
+        );
+        if (
+          producers.length !== 1 ||
+          consumers.length !== 1 ||
+          producers[0]!.siteId !== siteId ||
+          consumers[0]!.siteId !== siteId ||
+          producers[0]!.node.id !== outbound.machineId ||
+          consumers[0]!.node.id !== inbound.machineId ||
+          producers[0]!.node.recipe!.outputs.length !== 1 ||
+          consumers[0]!.node.recipe!.inputs.length !== 1 ||
+          producers[0]!.node.recipe!.outcomes ||
+          consumers[0]!.node.recipe!.outcomes
+        )
+          continue;
+        if (attempts++ >= 3) break bypass;
+        const compact = bypassBeltDepot(model, draft, outbound, inbound);
+        if (!compact) continue;
+        const layouts = new Map(book.sites);
+        layouts.set(siteId, compact);
+        const candidate = simulate(layouts);
+        const filled = hasReserves(layouts)
+          ? simulate(layouts, true)
+          : candidate;
+        const longRun = hasStartupStock
+          ? simulate(layouts, false, undefined, undefined, true)
+          : candidate;
+        if (
+          goalScore(goal, candidate, filled, longRun) + epsilon >=
+            goalScore(goal, study, fullStudy, sustainable) &&
+          !disruptsBookings(candidate)
+        ) {
+          book = { ...book, sites: layouts };
+          study = candidate;
+          fullStudy = filled;
+          sustainable = longRun;
+        }
+        break bypass;
+      }
+    }
   }
 
   let proposal = source;
