@@ -446,6 +446,25 @@ h1 {
   cursor: default;
 }
 
+.plan-event-groups {
+  min-inline-size: 0;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+}
+
+.plan-event-groups label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+
+.plan-event-groups p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+}
+
 .plan-list {
   margin-block-start: var(--space-1);
   padding-block-start: var(--space-1);

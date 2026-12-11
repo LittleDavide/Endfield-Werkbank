@@ -19,6 +19,7 @@ const simulationKeys = [
   'simulationLayoutReset',
   'simulationDepotReset',
   'simulationTransferReset',
+  'simulationEventReset',
   'simulationWorkerFailed',
   'simulationTransferFailed',
   'fastForwardFailed',

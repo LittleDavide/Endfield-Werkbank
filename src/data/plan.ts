@@ -64,6 +64,7 @@ const regionSchema = z
     message: 'Bauflächen-IDs müssen je Region eindeutig sein.',
   });
 const planShape = {
+  eventTags: z.array(id).optional(),
   dataVersion: z.string().min(1),
   regions: z.array(regionSchema),
   transfers: transfersSchema,

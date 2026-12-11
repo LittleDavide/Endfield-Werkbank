@@ -198,9 +198,27 @@ test.each([
     actual: [0, 30],
   },
   { eventTags: [], kind: 'event', actual: [30, 30] },
+  {
+    planEventTags: [],
+    eventTags: ['activity:activity-limited-formula-1'],
+    kind: 'event',
+    actual: [0, 0],
+  },
+  {
+    planEventTags: ['activity:activity-limited-formula-1'],
+    eventTags: ['activity:activity-limited-formula-2'],
+    kind: 'event',
+    actual: [30, 0],
+  },
+  {
+    planEventTags: ['activity:activity-limited-formula-2'],
+    eventTags: undefined,
+    kind: 'production',
+    actual: [0, 30],
+  },
 ])(
-  'uses eventTags $eventTags for $kind goals',
-  ({ eventTags, kind, actual }) => {
+  'honors plan $planEventTags and request $eventTags for $kind goals',
+  ({ planEventTags, eventTags, kind, actual }) => {
     const [main, ...sites] = fromPackSites(pack);
     const plan = updatePlanDepot(createPlan(main, sites), main.region.id, {
       initialStock: {},
@@ -210,7 +228,7 @@ test.each([
     const result = run(
       JSON.stringify({
         version: 1,
-        plan,
+        plan: { ...plan, eventTags: planEventTags },
         request: {
           regionId: main.region.id,
           lockedSiteIds: sites.map(({ site }) => site.id),
@@ -232,10 +250,10 @@ test.each([
     expect(result.error).toBeUndefined();
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
+    const { proposal } = JSON.parse(result.stdout);
+    expect(proposal.plan.eventTags).toEqual(planEventTags);
     expect(
-      JSON.parse(result.stdout).proposal.goals.map(
-        (goal: { actual: number }) => goal.actual,
-      ),
+      proposal.goals.map((goal: { actual: number }) => goal.actual),
     ).toEqual(actual);
   },
 );
