@@ -137,6 +137,20 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
   expect(result.stderr).toBe('');
   expect(result.status).toBe(0);
   const { proposal } = JSON.parse(result.stdout);
+  const targetProposal = proposal.sites.find(
+    (site: { id: string }) => site.id === siteId,
+  );
+  expect(targetProposal.issues).toEqual({});
+  expect(
+    targetProposal.entities.filter(
+      ({ typeId }: { typeId: string }) => typeId === 'belt_straight_1x1',
+    ).length,
+  ).toBeLessThan(369);
+  const teaRoute = targetProposal.paths.find(
+    (path: { kind: string; itemId: string }) =>
+      path.kind === 'out' && path.itemId === 'item_bottled_food_5',
+  );
+  expect(teaRoute.ids.length).toBeLessThan(20);
   expect(proposal.goals).toMatchObject([
     { id: 'tea', status: 'met', actual: 2, withoutStartStock: 2 },
   ]);
