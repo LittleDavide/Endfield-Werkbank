@@ -313,3 +313,92 @@ test.each([
     ).toEqual(actual);
   },
 );
+
+test('plans raw-feed Hetonite with a depot acid return and no extraction', () => {
+  const [main, ...sites] = fromPackSites(pack);
+  const models = [main, ...sites];
+  const siteId = 'wuling_tianwangping_aid';
+  const locked = models.filter(({ site }) => site.id !== siteId);
+  const depot = {
+    initialStock: {},
+    inflowPerMinute: {
+      item_copper_ore: 24,
+      item_liquid_water: 24,
+      item_liquid_acid: 18,
+      item_iron_ore: 3,
+    },
+    cap: 100_000,
+  };
+  const plan = updatePlanDepot(createPlan(main, sites), main.region.id, depot);
+  const result = run(
+    JSON.stringify({
+      version: 1,
+      plan,
+      request: {
+        regionId: 'wuling',
+        lockedSiteIds: locked.map(({ site }) => site.id),
+        goals: [
+          {
+            id: 'hetonite',
+            kind: 'production',
+            siteId,
+            itemId: 'item_copper_enr_cmpt',
+            amount: 0.6,
+            priority: 1,
+          },
+        ],
+      },
+    }),
+    '-',
+  );
+  expect(result.error).toBeUndefined();
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
+  const { proposal }: { proposal: FactoryProposal } = JSON.parse(result.stdout);
+  expect(proposal.goals).toMatchObject([
+    { id: 'hetonite', status: 'met', actual: 0.6, withoutStartStock: 0.6 },
+  ]);
+  expect(
+    proposal.plan.regions.find(({ id }) => id === 'wuling')?.depot,
+  ).toEqual(depot);
+  for (const model of locked)
+    expect(planSite(proposal.plan, model)).toEqual(planSite(plan, model));
+  const target = proposal.sites.find(({ id }) => id === siteId)!;
+  expect(target.issues).toEqual({});
+  const recipes = new Map(pack.recipes.map((recipe) => [recipe.id, recipe]));
+  for (const { config } of target.entities)
+    if (config?.recipeId)
+      expect(recipes.get(config.recipeId)!.inputs.length).toBeGreaterThan(0);
+  const layouts = models.map((model) => ({
+    model,
+    entities: planSite(proposal.plan, model).entities,
+  }));
+  let sim = createPlanSimulation(layouts, {
+    regions: {
+      wuling: {
+        depot: {},
+        inflowPerMinute: depot.inflowPerMinute,
+        depotCap: depot.cap,
+        withoutInitialInputs: true,
+      },
+    },
+  });
+  sim = stepPlanSimulation(sim, 600_000);
+  for (let i = 0; i < 3; i++) {
+    const previous = sim.regions[0]!.sites.find(({ id }) => id === siteId)!;
+    sim = stepPlanSimulation(sim, 600_000);
+    const current = sim.regions[0]!.sites.find(({ id }) => id === siteId)!;
+    expect(
+      (current.depotStored.item_copper_enr_cmpt ?? 0) -
+        (previous.depotStored.item_copper_enr_cmpt ?? 0),
+    ).toBeGreaterThanOrEqual(6);
+    const acidReturned =
+      current.depotStored.item_liquid_acid! -
+      previous.depotStored.item_liquid_acid!;
+    const acidWithdrawn =
+      current.depotWithdrawn.item_liquid_acid! -
+      previous.depotWithdrawn.item_liquid_acid!;
+    expect(acidReturned).toBeGreaterThan(0);
+    expect(acidWithdrawn).toBeGreaterThan(180);
+  }
+}, 15_000);
