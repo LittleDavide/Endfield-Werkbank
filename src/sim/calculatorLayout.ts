@@ -82,6 +82,7 @@ export function buildProductionModule(
   placement?: {
     keepExisting: boolean;
     shareRouteBudget?: boolean;
+    preferShortBeltOutput?: boolean;
     acceptsFootprint?: (area: CellRectangle) => boolean;
   },
 ) {
@@ -481,6 +482,15 @@ export function buildProductionModule(
           : configure(connected, out, need.itemId))
       );
     }
+    // Only the last belt output may spend the remaining candidate budget
+    // on a local depot alternative. The valid existing route is the fallback.
+    const compareDepot =
+      placement?.preferShortBeltOutput &&
+      need.kind === 'out' &&
+      need.medium === 'belt' &&
+      needs.filter(({ kind, medium }) => kind === 'out' && medium === 'belt')
+        .length === 1;
+    let existingRoute: Draft | undefined;
     if (!need.reserve) {
       const layout = inspect(draft);
       const existing = draft.entities
@@ -504,8 +514,25 @@ export function buildProductionModule(
         );
       for (const other of existing) {
         const connected = tryConnection(draft, other);
-        if (connected) return connected;
+        if (!connected) continue;
+        if (!compareDepot || connected.routes.at(-1)!.tracks.length === 1)
+          return connected;
+        existingRoute = connected;
+        break;
       }
+    }
+    function preferShorter(alternative: Draft | undefined) {
+      if (!existingRoute || !alternative) return alternative ?? existingRoute;
+      const oldLength = existingRoute.routes.at(-1)!.tracks.length;
+      const newLength = alternative.routes.at(-1)!.tracks.length;
+      const originalEntities = new Set(draft.entities.map(({ id }) => id));
+      const footprint = alternative.entities.reduce((area, entity) => {
+        const building = definitions.get(entity.typeId)!;
+        return originalEntities.has(entity.id) || building.transport
+          ? area
+          : area + building.width * building.height;
+      }, 0);
+      return newLength + footprint < oldLength ? alternative : existingRoute;
     }
     const depots = devices.filter(
       (building) =>
@@ -560,7 +587,8 @@ export function buildProductionModule(
       return undefined;
     }
     const connected = placeOther(draft);
-    if (connected || !depots.some(({ busDock }) => busDock)) return connected;
+    if (connected || !depots.some(({ busDock }) => busDock))
+      return preferShorter(connected);
     const first = inspect(draft);
     const busSites = positions(nearby, 14).filter(
       (cell) => distance(cell, nearby) >= 5,
@@ -572,10 +600,10 @@ export function buildProductionModule(
           continue;
         if (tries++ >= 3 || budget.remaining <= 0) break;
         const connected = placeOther(add(draft, make(seed, cell, 0)));
-        if (connected) return connected;
+        if (connected) return preferShorter(connected);
       }
     }
-    return undefined;
+    return existingRoute;
   }
 
   const compareBeltLayouts =

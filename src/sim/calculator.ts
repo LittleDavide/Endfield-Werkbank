@@ -833,6 +833,7 @@ export function calculateFactory(
             ? {
                 keepExisting: keepsExistingLayout || Boolean(environmentItemId),
                 shareRouteBudget: useDemand,
+                preferShortBeltOutput: useDemand && path.length === 0,
                 acceptsFootprint: environmentItemId
                   ? (area) =>
                       gasFields.some((field) =>
