@@ -38,6 +38,8 @@ type Cursor = {
 };
 const sides = ['N', 'E', 'S', 'W'] as const;
 const opposite = { N: 'S', E: 'W', S: 'N', W: 'E' } as const;
+const sameLane = (a: BeltLane, b: BeltLane) =>
+  a.from === b.from && a.to === b.to;
 const distance = (a: Cell, b: Cell) =>
   Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const weight = ({ lane, crossing }: Tile) =>
@@ -379,33 +381,18 @@ function traceSingleInputs(
   return result;
 }
 
-export function optimizeMachineInputs(
+export function removeTransportTracks(
   model: PlannerFixture,
   entities: readonly PlacedEntity[],
-  id: string,
+  tracks: readonly Track[],
 ) {
-  const machine = entities.find((entity) => entity.id === id);
-  if (!machine) return undefined;
-  const original = traceSingleInputs(model, entities, machine);
-  const moving = original.filter(
-    ({ itemId, input }) =>
-      !input.activation &&
-      original.filter(
-        (other) => !other.input.activation && other.itemId === itemId,
-      ).length > 1,
-  );
-  if (moving.length < 2 || moving.length > 4) return undefined;
-  const fixed = original.filter((line) => !moving.includes(line));
-  const sameLane = (a: BeltLane, b: BeltLane) =>
-    a.from === b.from && a.to === b.to;
   const removed = new Map<string, BeltLane[]>();
-  for (const { tracks } of moving)
-    for (const { id, lane } of tracks) {
-      const lanes = removed.get(id) ?? [];
-      lanes.push(lane);
-      removed.set(id, lanes);
-    }
-  const base = entities.flatMap((entity) => {
+  for (const { id, lane } of tracks) {
+    const lanes = removed.get(id) ?? [];
+    lanes.push(lane);
+    removed.set(id, lanes);
+  }
+  const next = entities.flatMap((entity) => {
     if (!removed.has(entity.id)) return [entity];
     const tracks =
       entity.lanes?.filter(
@@ -431,6 +418,29 @@ export function optimizeMachineInputs(
         ]
       : [];
   });
+  return next;
+}
+
+export function optimizeMachineInputs(
+  model: PlannerFixture,
+  entities: readonly PlacedEntity[],
+  id: string,
+) {
+  const machine = entities.find((entity) => entity.id === id);
+  if (!machine) return undefined;
+  const original = traceSingleInputs(model, entities, machine);
+  const moving = original.filter(
+    ({ itemId, input }) =>
+      !input.activation &&
+      original.filter(
+        (other) => !other.input.activation && other.itemId === itemId,
+      ).length > 1,
+  );
+  if (moving.length < 2 || moving.length > 4) return undefined;
+  const fixed = original.filter((line) => !moving.includes(line));
+  const tracks = moving.flatMap(({ tracks }) => tracks);
+  const base = removeTransportTracks(model, entities, tracks);
+  const removed = new Set(tracks.map(({ id }) => id));
   const machineType = model.buildings.find(({ id }) => id === machine.typeId)!;
   const initial = siteLayout(model, entities);
   const before = {

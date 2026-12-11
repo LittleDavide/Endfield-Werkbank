@@ -365,6 +365,16 @@ test('plans raw-feed Hetonite with a depot acid return and no extraction', () =>
     expect(planSite(proposal.plan, model)).toEqual(planSite(plan, model));
   const target = proposal.sites.find(({ id }) => id === siteId)!;
   expect(target.issues).toEqual({});
+  expect(
+    target.entities.filter(({ typeId }) => typeId === 'belt_straight_1x1')
+      .length,
+  ).toBeLessThan(152);
+  const ferriumRoutes = target.paths.filter(
+    ({ itemId }) => itemId === 'item_iron_nugget',
+  );
+  expect(ferriumRoutes).toHaveLength(1);
+  expect(ferriumRoutes[0]!.actualPerMinute).toBeGreaterThan(0);
+
   const recipes = new Map(pack.recipes.map((recipe) => [recipe.id, recipe]));
   for (const { config } of target.entities)
     if (config?.recipeId)
@@ -398,7 +408,9 @@ test('plans raw-feed Hetonite with a depot acid return and no extraction', () =>
     const acidWithdrawn =
       current.depotWithdrawn.item_liquid_acid! -
       previous.depotWithdrawn.item_liquid_acid!;
-    expect(acidReturned).toBeGreaterThan(0);
-    expect(acidWithdrawn).toBeGreaterThan(180);
+    expect(acidReturned).toBe([57, 58, 58][i]!);
+    expect(acidWithdrawn - acidReturned).toBe(180);
+    expect(current.depotStored.item_iron_nugget ?? 0).toBe(0);
+    expect(current.depotWithdrawn.item_iron_nugget ?? 0).toBe(0);
   }
 }, 15_000);
