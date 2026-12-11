@@ -69,3 +69,16 @@ Beispiel für das Feld `request` innerhalb von `{ "version": 1, "plan": …, "re
 ```
 
 Zieltypen: `production`, `repair`, `event`, `battery`, `equipment`, `stock`, `sale`. Optional pro Ziel: `siteId`, `recipeId`, `reservePerMinute`, `price`; optional pro Anfrage: `eventTags`. `amount` ist eine Rate pro Minute, ausser bei `stock` (ganze Stückzahl). Ein gültiger Vorschlag mit nicht erreichten Zielen liefert weiterhin JSON (`status: "limited"`). Ungültige Eingaben liefern eine Fehlermeldung auf stderr und Exitcode 1.
+
+Für gemeinsame Datenmodelle unterstützen `fromPack` und `fromPackSites` eine
+optionale Auswahl `{ eventTags: [...] }`. Ohne Auswahl bleiben alle bisher
+verfügbaren Rezepte im Modell. Eine leere Liste schaltet Event-Rezepte aus.
+Die Gruppen heissen in den Paketen `activity:activity-limited-formula-1` und
+`activity:activity-limited-formula-2`. Die Auswahl betrifft Rezepte. Gebäude,
+Items, Standorte und gespeicherte Rezept-IDs bleiben erhalten. Eine Maschine
+mit deaktiviertem Rezept führt es erst nach dem erneuten Aktivieren aus.
+
+Der CLI-Parameter `request.eventTags` begrenzt wie bisher die Suche für reguläre
+Ziele. Ein explizites `event`-Ziel sucht in den Event-Rezepten des geladenen
+Modells. Bereits gespeicherte Rezeptzuweisungen laufen mit dem bisherigen
+CLI-Datenmodell weiter. Die Oberfläche lädt weiterhin das vollständige Modell.
