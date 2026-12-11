@@ -75,6 +75,26 @@ it('imports the Wuling gas disposal recipe and its compatible pipe input', () =>
   });
 });
 
+it('uses the German outpost names without changing Wuling site IDs', () => {
+  const sites = fromPackSites(wuling).map(({ site }) => site);
+  expect(sites).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: 'stm_hongs_3',
+        name: 'Xiranfluss-Wolkensäer-Station',
+      }),
+      expect.objectContaining({
+        id: 'wuling_tianwangping_aid',
+        name: 'Baustelle auf den Himmelskönigebenen',
+      }),
+      expect.objectContaining({
+        id: 'wuling_heart_repair_station',
+        name: 'Kardiologische Sanierungsstation',
+      }),
+    ]),
+  );
+});
+
 it('imports the source dimensions, borders, PACs and separately positioned farm infrastructure', () => {
   const { sites } = packSchema.parse(wuling);
   expect(sites).toHaveLength(7);

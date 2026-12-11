@@ -1,5 +1,14 @@
 {
   "sites": {
+    "stm_hongs_3": {
+      "name": "Xiranfluss-Wolkensäer-Station"
+    },
+    "wuling_heart_repair_station": {
+      "name": "Kardiologische Sanierungsstation"
+    },
+    "wuling_tianwangping_aid": {
+      "name": "Baustelle auf den Himmelskönigebenen"
+    },
     "wuling_protocol_core": {
       "name": "Haupt-AIC"
     },
