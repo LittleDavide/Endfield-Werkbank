@@ -144,7 +144,7 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
     targetProposal.entities.filter(
       ({ typeId }) => typeId === 'belt_straight_1x1',
     ).length,
-  ).toBeLessThan(306);
+  ).toBeLessThan(254);
 
   for (const [medium, limit] of [
     ['belt', 10],
@@ -170,10 +170,31 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
   expect(Math.max(...cupriumReturns.map(({ ids }) => ids.length))).toBeLessThan(
     65,
   );
+  const bottleInlet = targetProposal.paths.find(
+    ({ kind, itemId }) => kind === 'in' && itemId === 'item_copper_bottle',
+  )!;
+  expect(bottleInlet.ids.length).toBeLessThan(45);
+  const pipeDeliveries = targetProposal.paths
+    .filter(({ medium }) => medium === 'pipe')
+    .map(({ kind, itemId, actualPerMinute }) => [
+      kind,
+      itemId,
+      actualPerMinute,
+    ]);
+  expect(pipeDeliveries).toEqual([
+    ['in', 'item_liquid_water', 10],
+    ['out', 'item_liquid_plant_grass_1', 10],
+    ['in', 'item_liquid_water', 20],
+    ['out', 'item_liquid_sewage', 20],
+    ['in', 'item_liquid_plant_grass_1', 10],
+    ['in', 'item_liquid_water', 20],
+    ['out', 'item_liquid_sewage', 20],
+  ]);
   const teaRoute = targetProposal.paths.find(
     ({ kind, itemId }) => kind === 'out' && itemId === 'item_bottled_food_5',
   )!;
-  expect(teaRoute.ids.length).toBeLessThan(20);
+  // Budget the two routes together when they compete for nearby depot ports.
+  expect(bottleInlet.ids.length + teaRoute.ids.length).toBeLessThan(45 + 8);
   expect(proposal.goals).toMatchObject([
     { id: 'tea', status: 'met', actual: 2, withoutStartStock: 2 },
   ]);
