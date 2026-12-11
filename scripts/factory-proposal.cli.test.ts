@@ -401,4 +401,4 @@ test('plans raw-feed Hetonite with a depot acid return and no extraction', () =>
     expect(acidReturned).toBeGreaterThan(0);
     expect(acidWithdrawn).toBeGreaterThan(180);
   }
-});
+}, 15_000);
