@@ -81,8 +81,7 @@ export function buildProductionModule(
   needs: readonly RouteNeed[],
   placement?: {
     keepExisting: boolean;
-    shareRouteBudget?: boolean;
-    preferShortBeltOutput?: boolean;
+    demandSized?: boolean;
     acceptsFootprint?: (area: CellRectangle) => boolean;
   },
 ) {
@@ -114,7 +113,7 @@ export function buildProductionModule(
         .map(({ itemId }) => itemId),
     ).size > 1;
   const boundCandidateRoutes =
-    multipleSolidInputs || (placement?.shareRouteBudget && needs.length > 1);
+    multipleSolidInputs || (placement?.demandSized && needs.length > 1);
   let budget = totalBudget;
   const inletBudget = { remaining: alternateInletRouteBudget };
   const endpoints = new WeakMap<
@@ -485,7 +484,7 @@ export function buildProductionModule(
     // Only the last belt output may spend the remaining candidate budget
     // on a local depot alternative. The valid existing route is the fallback.
     const compareDepot =
-      placement?.preferShortBeltOutput &&
+      placement?.demandSized &&
       need.kind === 'out' &&
       need.medium === 'belt' &&
       needs.filter(({ kind, medium }) => kind === 'out' && medium === 'belt')

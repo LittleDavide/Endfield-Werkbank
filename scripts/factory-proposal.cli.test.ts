@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import pack from '../data/packs/wuling.json';
 import { fromPackSites } from '../src/data/fromPack';
 import { createPlan, planSite, updatePlanDepot } from '../src/data/plan';
+import type { FactoryProposal } from '../src/sim/calculator';
 import {
   createPlanSimulation,
   stepPlanSimulation,
@@ -136,28 +137,48 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
   expect(result.error).toBeUndefined();
   expect(result.stderr).toBe('');
   expect(result.status).toBe(0);
-  const { proposal } = JSON.parse(result.stdout);
-  const targetProposal = proposal.sites.find(
-    (site: { id: string }) => site.id === siteId,
-  );
+  const { proposal }: { proposal: FactoryProposal } = JSON.parse(result.stdout);
+  const targetProposal = proposal.sites.find(({ id }) => id === siteId)!;
   expect(targetProposal.issues).toEqual({});
   expect(
     targetProposal.entities.filter(
-      ({ typeId }: { typeId: string }) => typeId === 'belt_straight_1x1',
+      ({ typeId }) => typeId === 'belt_straight_1x1',
     ).length,
-  ).toBeLessThan(369);
-  const teaRoute = targetProposal.paths.find(
-    (path: { kind: string; itemId: string }) =>
-      path.kind === 'out' && path.itemId === 'item_bottled_food_5',
+  ).toBeLessThan(306);
+
+  for (const [medium, limit] of [
+    ['belt', 10],
+    ['pipe', 0],
+  ] as const) {
+    const bridges = new Set(
+      main.buildings
+        .filter(
+          ({ transport, transportMedium }) =>
+            transport === 'bridge' && (transportMedium ?? 'belt') === medium,
+        )
+        .map(({ id }) => id),
+    );
+    expect(
+      targetProposal.entities.filter(({ typeId }) => bridges.has(typeId))
+        .length,
+    ).toBeLessThanOrEqual(limit);
+  }
+  const cupriumReturns = targetProposal.paths.filter(
+    ({ kind, itemId }) => kind === 'out' && itemId === 'item_copper_nugget',
   );
+  expect(cupriumReturns).toHaveLength(2);
+  expect(Math.max(...cupriumReturns.map(({ ids }) => ids.length))).toBeLessThan(
+    65,
+  );
+  const teaRoute = targetProposal.paths.find(
+    ({ kind, itemId }) => kind === 'out' && itemId === 'item_bottled_food_5',
+  )!;
   expect(teaRoute.ids.length).toBeLessThan(20);
   expect(proposal.goals).toMatchObject([
     { id: 'tea', status: 'met', actual: 2, withoutStartStock: 2 },
   ]);
   expect(
-    proposal.plan.regions.find(
-      ({ id }: { id: string }) => id === main.region.id,
-    ).depot,
+    proposal.plan.regions.find(({ id }) => id === main.region.id)?.depot,
   ).toEqual(depot);
   for (const model of locked)
     expect(planSite(proposal.plan, model)).toEqual(planSite(plan, model));
