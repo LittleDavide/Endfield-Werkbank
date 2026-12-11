@@ -523,6 +523,8 @@ export function calculateFactory(
     const options = catalog.filter(
       ({ recipe, model, rates }) =>
         rates.expected.has(itemId) &&
+        // A recursive demand-sized chain must use depot feeds, not assume a new extraction source.
+        !(inheritedDemand && recipe.tags?.includes('自然资源采集')) &&
         (!goal.recipeId || recipe.id === goal.recipeId) &&
         (!goal.siteId || model.site.id === goal.siteId) &&
         (goal.kind === 'event'
@@ -555,6 +557,13 @@ export function calculateFactory(
       ).length;
       return (
         shortage * 100 +
+        (option.building.ports.some(
+          ({ activation }) =>
+            activation &&
+            (state.rates.get(activation.itemId) ?? 0) < activation.perMinute,
+        )
+          ? 300
+          : 0) +
         option.building.width * option.building.height -
         Math.min(
           40,
@@ -642,8 +651,8 @@ export function calculateFactory(
             routeCapacity(model, 'belt') + epsilon)
       )
         continue;
-      // When several feedstocks must be built, sizing upstream lines at
-      // machine capacity can exhaust the shared depot before assembling the goal.
+      // Even a single missing direct input can have several upstream feeds.
+      // Build a sub-capacity goal's missing chain for its requested rate.
       const useDemand =
         !retry &&
         !rates.random &&
@@ -655,7 +664,7 @@ export function calculateFactory(
             goal.amount < rates.expected.get(itemId)! * rates.cycleRate &&
             [...rates.inputs.keys()].filter(
               (input) => (state.rates.get(input) ?? 0) <= epsilon,
-            ).length >= 2));
+            ).length >= 1));
       const requestedFraction = retry
         ? Math.min(
             1,
@@ -688,6 +697,35 @@ export function calculateFactory(
             ] as const,
         ),
       ];
+      // Allow a deterministic two-stage fluid loop to use part of this
+      // recipe's expected return when planning its direct precursor. A real
+      // depot feed must bootstrap the loop; the simulation still validates it.
+      const returnCredits = new Map<string, number>();
+      if (useDemand && rates.inputs.size === 1 && onlyInput) {
+        for (const [output, quantity] of rates.expected) {
+          const supplied = state.rates.get(output) ?? 0;
+          const credit = quantity * rates.cycleRate * requestedFraction;
+          if (
+            output === itemId ||
+            items.get(output)?.transport !== 'pipe' ||
+            supplied <= epsilon ||
+            amount(depots?.inflowPerMinute, output) <= epsilon ||
+            !catalog.some(
+              ({ model: producerSite, rates: producer }) =>
+                producerSite.site.id === model.site.id &&
+                !producer.random &&
+                producer.expected.has(onlyInput) &&
+                (producer.inputs.get(output) ?? 0) *
+                  (rates.inputs.get(onlyInput)! /
+                    producer.expected.get(onlyInput)!) >
+                  quantity + epsilon,
+            )
+          )
+            continue;
+          returnCredits.set(output, credit);
+          next.rates.set(output, supplied + credit);
+        }
+      }
       for (const [input, required, isActivation] of inputs) {
         const available = () =>
           Math.max(0, (next.rates.get(input) ?? 0) - protectedRate);
@@ -889,7 +927,12 @@ export function calculateFactory(
         if (goal.kind === 'stock' && output === itemId) continue;
         next.rates.set(
           output,
-          (next.rates.get(output) ?? 0) + quantity * rates.cycleRate * fraction,
+          Math.max(
+            0,
+            (next.rates.get(output) ?? 0) +
+              quantity * rates.cycleRate * fraction -
+              (returnCredits.get(output) ?? 0),
+          ),
         );
       }
       return {
