@@ -445,6 +445,19 @@ export function buildProductionModule(
     };
   }
 
+  // A mixed-feed module can use the belt output's depot bus for its
+  // controlled inlet. Route the pipe first and the controlled inlet last.
+  const outputs = needs.filter(({ kind }) => kind === 'out');
+  const limitedInlets = needs.filter(({ limitInput }) => limitInput);
+  const deferredInlet =
+    placement?.demandSized &&
+    outputs.length === 1 &&
+    outputs[0]?.medium === 'belt' &&
+    limitedInlets.length === 1 &&
+    needs.some(({ kind, medium }) => kind === 'in' && medium === 'pipe')
+      ? limitedInlets[0]
+      : undefined;
+
   function connect(
     draft: Draft,
     endpoint: Endpoint,
@@ -481,14 +494,14 @@ export function buildProductionModule(
           : configure(connected, out, need.itemId))
       );
     }
-    // Only the last belt output may spend the remaining candidate budget
-    // on a local depot alternative. The valid existing route is the fallback.
+    // Compare local connections within the current candidate budget and
+    // keep a valid existing route as the fallback.
     const compareDepot =
       placement?.demandSized &&
-      need.kind === 'out' &&
       need.medium === 'belt' &&
-      needs.filter(({ kind, medium }) => kind === 'out' && medium === 'belt')
-        .length === 1;
+      (need === deferredInlet ||
+        (need.kind === 'out' &&
+          outputs.filter(({ medium }) => medium === 'belt').length === 1));
     let existingRoute: Draft | undefined;
     if (!need.reserve) {
       const layout = inspect(draft);
@@ -586,7 +599,11 @@ export function buildProductionModule(
       return undefined;
     }
     const connected = placeOther(draft);
-    if (connected || !depots.some(({ busDock }) => busDock))
+    if (
+      connected ||
+      (need === deferredInlet && existingRoute) ||
+      !depots.some(({ busDock }) => busDock)
+    )
       return preferShorter(connected);
     const first = inspect(draft);
     const busSites = positions(nearby, 14).filter(
@@ -615,9 +632,9 @@ export function buildProductionModule(
   let best: { draft: Draft; beltCells: number } | undefined;
   let stopAtAttempt = 36;
   let attempts = 0;
-  const ordered = needs.toSorted(
-    (a, b) => Number(b.medium === 'pipe') - Number(a.medium === 'pipe'),
-  );
+  const routeOrder = (need: RouteNeed) =>
+    need.medium === 'pipe' ? 0 : need === deferredInlet ? 2 : 1;
+  const ordered = needs.toSorted((a, b) => routeOrder(a) - routeOrder(b));
   for (const cell of positions(origin, Infinity)) {
     for (const rotation of rotations) {
       if (attempts >= stopAtAttempt || totalBudget.remaining <= 0)
