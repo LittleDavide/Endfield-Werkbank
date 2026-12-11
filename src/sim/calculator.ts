@@ -1,5 +1,9 @@
 import gasFieldRecipes from '../../data/planning/gas-fields.json';
-import { isEventRecipe, selectEventRecipes } from '../data/eventRecipes';
+import {
+  isEventRecipe,
+  selectEventRecipes,
+  selectFixtureEventRecipes,
+} from '../data/eventRecipes';
 import { planSite, updatePlanSite, type Plan } from '../data/plan';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { groupFormationRows } from '../domain/formations';
@@ -240,12 +244,18 @@ export type FactoryDetailItems = {
 
 export function calculateFactory(
   source: Plan,
-  fixtures: readonly PlannerFixture[],
+  allFixtures: readonly PlannerFixture[],
   request: FactoryRequest,
   progress?: (done: number, total: number) => void,
   onMachineCounts?: (siteId: string, counts: FactoryMachineCount[]) => void,
   onDetailItems?: (items: FactoryDetailItems) => void,
 ) {
+  const fixtures =
+    source.eventTags === undefined
+      ? allFixtures
+      : allFixtures.map((fixture) =>
+          selectFixtureEventRecipes(fixture, source.eventTags),
+        );
   const region = source.regions.find(({ id }) => id === request.regionId);
   const models = fixtures.filter(
     ({ region, site }) =>
@@ -397,7 +407,9 @@ export function calculateFactory(
   };
   const plans = new Map<string, { expected: number; reasons: string[] }>();
   const preserved: FactoryGoal[] = [];
-  const recipeSelected = selectEventRecipes(request.eventTags ?? []);
+  const recipeSelected = selectEventRecipes(
+    source.eventTags ?? request.eventTags ?? [],
+  );
   const goals = request.goals.toSorted(
     (a, b) => a.priority - b.priority || a.id.localeCompare(b.id, 'en'),
   );

@@ -28,7 +28,8 @@ export function PlanMenu({ session }: { session: PlanSession }) {
     duplicate: { title: t.duplicatePlan, submit: t.duplicate },
     delete: { title: t.deletePlan, submit: t.delete },
   } satisfies Record<Action, { title: string; submit: string }>;
-  const { active, plans, busy, error, notice } = useStore(session);
+  const { active, plans, busy, error, notice, eventTags } = useStore(session);
+  const activeGroups = eventTags ?? session.eventGroups;
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -152,6 +153,36 @@ export function PlanMenu({ session }: { session: PlanSession }) {
               {t.importJson}
             </button>
           </div>
+          {active && session.eventGroups.length > 0 && (
+            <fieldset className="plan-event-groups">
+              <legend>{t.planEventRecipes}</legend>
+              {session.eventGroups.map((tag, index) => (
+                <label key={tag}>
+                  <input
+                    type="checkbox"
+                    checked={activeGroups.includes(tag)}
+                    onChange={(event) => {
+                      const value = new Set(activeGroups);
+                      if (event.currentTarget.checked) value.add(tag);
+                      else value.delete(tag);
+                      session.setEventTags([...value].sort());
+                    }}
+                  />
+                  {t.planEventGroup} {index + 1}
+                </label>
+              ))}
+              {eventTags === undefined ? (
+                <p>{t.planEventDefault}</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => session.setEventTags(undefined)}
+                >
+                  {t.planEventReset}
+                </button>
+              )}
+            </fieldset>
+          )}
           {plans.length > 0 && (
             <div className="plan-list" role="group" aria-label={t.savedPlans}>
               {plans.map((plan) => (

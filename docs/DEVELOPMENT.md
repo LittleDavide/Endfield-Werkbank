@@ -78,7 +78,14 @@ Die Gruppen heissen in den Paketen `activity:activity-limited-formula-1` und
 Items, Standorte und gespeicherte Rezept-IDs bleiben erhalten. Eine Maschine
 mit deaktiviertem Rezept führt es erst nach dem erneuten Aktivieren aus.
 
-Der CLI-Parameter `request.eventTags` begrenzt wie bisher die Suche für reguläre
-Ziele. Ein explizites `event`-Ziel sucht in den Event-Rezepten des geladenen
-Modells. Bereits gespeicherte Rezeptzuweisungen laufen mit dem bisherigen
-CLI-Datenmodell weiter. Die Oberfläche lädt weiterhin das vollständige Modell.
+Native v2-Pläne speichern mit `eventTags` optional eine explizite Auswahl pro
+Plan. Das Planmenü schaltet die Gruppen unabhängig voneinander. Editor,
+Simulation und Fabrikrechner übernehmen dieselbe Auswahl. Die leere Liste
+deaktiviert alle Event-Rezepte. Auch ein explizites `event`-Ziel kann keine
+deaktivierte Gruppe verwenden. Die Planauswahl hat Vorrang vor
+`request.eventTags`.
+
+Ohne `plan.eventTags` gilt die bisherige Regel. Editor und Simulation laden
+das vollständige Modell. Der CLI-Parameter `request.eventTags` begrenzt die
+Rezeptwahl für reguläre Ziele. Ein explizites `event`-Ziel sucht im vollständigen
+Event-Katalog.

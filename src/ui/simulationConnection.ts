@@ -1,9 +1,11 @@
+import { selectFixtureEventRecipes } from '../data/eventRecipes';
 import type { SimulationRunner } from '../sim/runner';
 import type { PlanSession } from './planSession';
 
 export function simulationSites(plans: PlanSession) {
+  const { eventTags } = plans.getState();
   return plans.getAllSites().map(({ editor, fixture }) => ({
-    model: fixture,
+    model: selectFixtureEventRecipes(fixture, eventTags),
     entities: editor.getState().layout.entities,
   }));
 }
@@ -44,6 +46,8 @@ export function connectSimulation(
   );
   const unwatchPlan = plans.subscribe((next, previous) => {
     if (next.active?.id !== previous.active?.id) reset();
+    else if (next.eventTags !== previous.eventTags)
+      reset('Event-Auswahl geändert – Simulation zurückgesetzt');
     else if (next.depots !== previous.depots)
       reset('Depot geändert – Simulation zurückgesetzt');
     else if (next.transfers !== previous.transfers)

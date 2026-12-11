@@ -1,3 +1,4 @@
+import { eventRecipeGroups } from '../data/eventRecipes';
 import { createStore } from 'zustand/vanilla';
 import {
   createPlan,
@@ -34,6 +35,7 @@ const AUTOSAVE_MS = 500;
 const DEFAULT_NAME = 'Mein Plan';
 
 interface PlanSessionState {
+  eventTags?: readonly string[];
   plans: PlanSummary[];
   active: PlanSummary | null;
   busy: boolean;
@@ -63,6 +65,7 @@ export function createPlanSession(
       editor: createEditor(fixture),
     })),
   ];
+  const eventGroups = eventRecipeGroups([fixture, ...additionalSites]);
   const regions = new Map<string, Map<string, (typeof allSites)[number]>>();
   for (const site of allSites) {
     const { region, site: bounds } = site.fixture;
@@ -237,6 +240,7 @@ export function createPlanSession(
     replacing = true;
     try {
       for (const site of allSites) {
+        site.editor.setState({ eventTags: entry?.plan.eventTags });
         site.editor
           .getState()
           .replaceLayout(
@@ -262,6 +266,7 @@ export function createPlanSession(
         depot: depots[location.regionId],
         depots,
         transfers: entry?.plan.transfers ?? [],
+        eventTags: entry?.plan.eventTags,
         canUndoTransfer: false,
         canRedoTransfer: false,
       });
@@ -341,6 +346,17 @@ export function createPlanSession(
   return {
     ...state,
     watchEditor,
+    eventGroups,
+    setEventTags(eventTags: readonly string[] | undefined) {
+      if (!current || state.getState().busy) return;
+      const plan = { ...current.plan };
+      if (eventTags === undefined) delete plan.eventTags;
+      else plan.eventTags = [...eventTags];
+      queueSave({ ...current, plan });
+      for (const { editor } of allSites)
+        editor.setState({ eventTags: plan.eventTags });
+      state.setState({ eventTags: plan.eventTags });
+    },
     getFactorySites: (regionId = state.getState().regionId) =>
       [...(regions.get(regionId)?.values() ?? [])].filter(
         ({ fixture }) => fixture.site.factoryPlanning !== false,

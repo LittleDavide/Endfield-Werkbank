@@ -1,3 +1,4 @@
+import { selectEventRecipes } from '../data/eventRecipes';
 import { buildingName } from './localization/buildingName';
 import { memo, type CSSProperties } from 'react';
 import { useStore } from 'zustand';
@@ -80,6 +81,8 @@ export const Inspector = memo(function Inspector({
   const recipeLabel = (
     recipe: NonNullable<BuildingDefinition['recipes']>[number],
   ) => formatRecipe(recipe, t, language, format);
+  const eventTags = useStore(editor, (state) => state.eventTags);
+  const recipeSelected = selectEventRecipes(eventTags);
   const selectedIds = useStore(editor, (state) => state.selectedIds);
   const entities = useStore(editor, (state) => state.layout.entities);
   const issues = useStore(editor, (state) => state.getIssues());
@@ -166,9 +169,10 @@ export const Inspector = memo(function Inspector({
         const ports = state.inspectPorts(entity);
         const connected = ports.filter((port) => port.connected).length;
         const recipeId = entity.config?.recipeId ?? '';
-        const selectedRecipe = building.recipes?.find(
-          ({ id }) => id === recipeId,
-        );
+        const recipes = building.recipes?.filter(recipeSelected) ?? [];
+        const savedRecipe = building.recipes?.find(({ id }) => id === recipeId);
+        const disabledRecipe = savedRecipe && !recipeSelected(savedRecipe);
+        const selectedRecipe = disabledRecipe ? undefined : savedRecipe;
         const inletId = claimed.get(entity.id);
         const inlet = inletId && entities.find(({ id }) => id === inletId);
         const partner = links.get(entity.id);
@@ -216,6 +220,9 @@ export const Inspector = memo(function Inspector({
               id={entity.id}
               items={fixture.items}
             />
+            {disabledRecipe && (
+              <p className="tool-lock">{t.disabledEventRecipe}</p>
+            )}
             {!!building.recipes?.length && (
               <label className="inspector-choice">
                 {t.recipe}
@@ -232,13 +239,13 @@ export const Inspector = memo(function Inspector({
                   }
                 >
                   <option value="">{t.noRecipe}</option>
-                  {recipeId &&
-                    !building.recipes.some(({ id }) => id === recipeId) && (
-                      <option value={recipeId} disabled>
-                        {t.unknownRecipe} ({recipeId})
-                      </option>
-                    )}
-                  {building.recipes.map((recipe) => (
+                  {recipeId && !selectedRecipe && (
+                    <option value={recipeId} disabled>
+                      {disabledRecipe ? t.inactiveRecipe : t.unknownRecipe} (
+                      {recipeId})
+                    </option>
+                  )}
+                  {recipes.map((recipe) => (
                     <option
                       key={recipe.id}
                       value={recipe.id}
@@ -287,9 +294,9 @@ export const Inspector = memo(function Inspector({
                 {t.linkedToConduitInlet} · X {inlet.x} · Y {inlet.y}
               </p>
             )}
-            {!!building.recipes?.length && (
+            {!!recipes.length && (
               <RecipeDialog
-                recipes={building.recipes}
+                recipes={recipes}
                 current={recipeId}
                 disabled={editingDisabled}
                 onApply={(id) =>
@@ -444,13 +451,13 @@ export const Inspector = memo(function Inspector({
             ) : (
               <p className="tool-lock">{t.noPorts}</p>
             )}
-            {!!building.recipes?.length && (
+            {!!recipes.length && (
               <details>
                 <summary>
-                  {t.recipes} <span>{building.recipes.length}</span>
+                  {t.recipes} <span>{recipes.length}</span>
                 </summary>
                 <ul>
-                  {building.recipes.map((recipe) => (
+                  {recipes.map((recipe) => (
                     <li key={recipe.id}>{recipeLabel(recipe)}</li>
                   ))}
                 </ul>

@@ -1,3 +1,4 @@
+import { selectEventRecipes } from '../data/eventRecipes';
 import {
   applyPatches,
   enablePatches,
@@ -142,6 +143,7 @@ type SelectedTransportSection = TransportSection & {
 };
 
 interface EditorState {
+  eventTags?: readonly string[];
   powerOverlay: boolean;
   togglePowerOverlay: () => void;
   layout: Layout;
@@ -1174,10 +1176,10 @@ export function createEditor(fixture: PlannerFixture) {
       if (!entity || !building || building.unavailable) return false;
 
       const config = { ...entity.config };
+      const selected = selectEventRecipes(get().eventTags);
+      const recipes = building.recipes?.filter(selected);
       if (command.kind === 'set-recipe') {
-        const recipe = building.recipes?.find(
-          ({ id }) => id === command.recipeId,
-        );
+        const recipe = recipes?.find(({ id }) => id === command.recipeId);
         if (
           command.recipeId === config.recipeId ||
           (command.recipeId && !recipe)
@@ -1234,7 +1236,7 @@ export function createEditor(fixture: PlannerFixture) {
               (output.fluidDomain && output.fluidDomain !== item.fluidDomain) ||
               (building.configurableRecipeOutputs &&
                 !recipeOutputMatchesPort(
-                  building.recipes?.find(({ id }) => id === config.recipeId),
+                  recipes?.find(({ id }) => id === config.recipeId),
                   output,
                   item,
                 ))

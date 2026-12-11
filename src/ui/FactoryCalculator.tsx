@@ -1,3 +1,5 @@
+import { useStore } from 'zustand';
+import { selectEventRecipes } from '../data/eventRecipes';
 import { regionName as displayRegionName } from './localization/regionName';
 import { siteName as displaySiteName } from './localization/siteName';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -92,6 +94,8 @@ export function FactoryCalculator({
   }>();
   const [adopted, setAdopted] = useState(false);
   const [stale, setStale] = useState(false);
+  const eventTags = useStore(plans, (state) => state.eventTags);
+  const recipeSelected = selectEventRecipes(eventTags);
   const models = plans.getFactorySites(regionId).map(({ fixture }) => fixture);
   const items = (models[0]?.items ?? [])
     .map(({ id, name }) => ({ id, name: itemName(id, name, language) }))
@@ -99,12 +103,16 @@ export function FactoryCalculator({
   const recipes =
     models[0]?.buildings.flatMap((building) =>
       (building.recipes ?? [])
+        .filter(recipeSelected)
         .filter(({ outputs }) => outputs.some(({ itemId }) => itemId === item))
         .map((recipe) => ({
           ...recipe,
           machine: buildingName(building, language),
         })),
     ) ?? [];
+  const selectedRecipeId = recipes.some(({ id }) => id === recipeId)
+    ? recipeId
+    : undefined;
   const visible = result?.proposal.sites.find(({ id }) => id === selectedSite);
   const model = models.find(({ site }) => site.id === selectedSite);
 
@@ -181,7 +189,7 @@ export function FactoryCalculator({
         kind,
         itemId: item,
         siteId: goalSite || undefined,
-        recipeId: recipeId || undefined,
+        recipeId: selectedRecipeId,
         amount: amountValue,
         priority: priorityValue,
         reservePerMinute: reserveValue,
@@ -363,7 +371,7 @@ export function FactoryCalculator({
               <label className="inspector-choice">
                 {t.recipe}
                 <select
-                  value={recipeId}
+                  value={selectedRecipeId ?? ''}
                   onChange={(event) => setRecipeId(event.currentTarget.value)}
                 >
                   <option value="">{t.automatic}</option>
