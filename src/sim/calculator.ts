@@ -1,4 +1,5 @@
 import gasFieldRecipes from '../../data/planning/gas-fields.json';
+import { isEventRecipe, selectEventRecipes } from '../data/eventRecipes';
 import { planSite, updatePlanSite, type Plan } from '../data/plan';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { groupFormationRows } from '../domain/formations';
@@ -396,7 +397,7 @@ export function calculateFactory(
   };
   const plans = new Map<string, { expected: number; reasons: string[] }>();
   const preserved: FactoryGoal[] = [];
-  const activeEvents = new Set(request.eventTags ?? []);
+  const recipeSelected = selectEventRecipes(request.eventTags ?? []);
   const goals = request.goals.toSorted(
     (a, b) => a.priority - b.priority || a.id.localeCompare(b.id, 'en'),
   );
@@ -513,10 +514,8 @@ export function calculateFactory(
         (!goal.recipeId || recipe.id === goal.recipeId) &&
         (!goal.siteId || model.site.id === goal.siteId) &&
         (goal.kind === 'event'
-          ? recipe.tags?.some((tag) => tag.startsWith('activity:'))
-          : !recipe.tags?.some(
-              (tag) => tag.startsWith('activity:') && !activeEvents.has(tag),
-            )),
+          ? isEventRecipe(recipe)
+          : recipeSelected(recipe)),
     );
     const initialReasons: string[] = [];
     if (goal.siteId && locked.has(goal.siteId))

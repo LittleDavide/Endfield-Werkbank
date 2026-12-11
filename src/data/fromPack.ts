@@ -1,3 +1,4 @@
+import { selectEventRecipes } from './eventRecipes';
 import { packSchema } from './pack';
 import {
   fixtureSchema,
@@ -5,12 +6,18 @@ import {
   type PlannerFixture,
 } from './schema';
 
-export function fromPack(raw: unknown): PlannerFixture {
-  return fromPackSites(raw)[0];
+type PackSelection = { eventTags?: readonly string[] };
+
+export function fromPack(
+  raw: unknown,
+  selection?: PackSelection,
+): PlannerFixture {
+  return fromPackSites(raw, selection)[0];
 }
 
 export function fromPackSites(
   raw: unknown,
+  selection?: PackSelection,
 ): [PlannerFixture, ...PlannerFixture[]] {
   const pack = packSchema.parse(raw);
   const mainSites = pack.sites.filter(({ kind }) => kind === 'main');
@@ -56,8 +63,10 @@ export function fromPackSites(
       .filter(({ ports }) => ports.some(({ activation }) => activation))
       .map(({ id }) => id),
   );
+  const recipeSelected = selectEventRecipes(selection?.eventTags);
   for (const recipe of pack.recipes) {
     if (
+      !recipeSelected(recipe) ||
       recipe.powerFuel ||
       (activationBuildings.has(recipe.buildingId) &&
         recipe.tags.includes('ConsumptionChannelRecipe'))

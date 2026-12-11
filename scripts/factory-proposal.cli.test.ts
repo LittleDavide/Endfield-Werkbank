@@ -183,3 +183,59 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
     previous = current;
   }
 });
+
+test.each([
+  { eventTags: undefined, kind: 'production', actual: [0, 0] },
+  { eventTags: [], kind: 'production', actual: [0, 0] },
+  {
+    eventTags: ['activity:activity-limited-formula-1'],
+    kind: 'production',
+    actual: [30, 0],
+  },
+  {
+    eventTags: ['activity:activity-limited-formula-2'],
+    kind: 'production',
+    actual: [0, 30],
+  },
+  { eventTags: [], kind: 'event', actual: [30, 30] },
+])(
+  'uses eventTags $eventTags for $kind goals',
+  ({ eventTags, kind, actual }) => {
+    const [main, ...sites] = fromPackSites(pack);
+    const plan = updatePlanDepot(createPlan(main, sites), main.region.id, {
+      initialStock: {},
+      inflowPerMinute: { item_xiranite_powder: 60 },
+      cap: 100_000,
+    });
+    const result = run(
+      JSON.stringify({
+        version: 1,
+        plan,
+        request: {
+          regionId: main.region.id,
+          lockedSiteIds: sites.map(({ site }) => site.id),
+          eventTags,
+          goals: [
+            { id: 'formula-1', itemId: 'item_activity_xiranite_cmpt' },
+            { id: 'formula-2', itemId: 'item_activity_xiranite_nugget' },
+          ].map((goal) => ({
+            ...goal,
+            kind,
+            amount: 30,
+            priority: 1,
+            siteId: main.site.id,
+          })),
+        },
+      }),
+      '-',
+    );
+    expect(result.error).toBeUndefined();
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(
+      JSON.parse(result.stdout).proposal.goals.map(
+        (goal: { actual: number }) => goal.actual,
+      ),
+    ).toEqual(actual);
+  },
+);
