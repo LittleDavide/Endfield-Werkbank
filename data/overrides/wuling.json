@@ -305,5 +305,221 @@
     "liquid_purifier_gas_copper_enr_2": "item_gas_inert",
     "liquid_purifier_gas_xiranite_enr_2": "item_gas_inert",
     "xiranite_oven_xiranite_powder_2": "item_gas_inert"
-  }
+  },
+  "additionalItems": [
+    {
+      "id": "item_gasjar_copper_gas_copper_bright_clear",
+      "name": "Cuprium Canister (Clean Lucidolite Gas)",
+      "transport": "belt"
+    },
+    {
+      "id": "item_gasjar_copper_gas_copper_bright_turbid",
+      "name": "Cuprium Canister (Turbid Lucidolite Gas)",
+      "transport": "belt"
+    },
+    {
+      "id": "item_gasjar_copper_gas_copper_enr_heng",
+      "name": "Cuprium Canister (Equprium Gas)",
+      "transport": "belt"
+    },
+    {
+      "id": "item_gasjar_copper_gas_xiranite_enr_heng",
+      "name": "Cuprium Canister (Equiragen)",
+      "transport": "belt"
+    }
+  ],
+  "additionalRecipes": [
+    {
+      "id": "dismantler_copperjar_gas_copper_bright_clear_1",
+      "buildingId": "dismantler_1",
+      "duration": 2,
+      "inputs": [
+        {
+          "itemId": "item_gasjar_copper_gas_copper_bright_clear",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "item_copper_jar",
+          "quantity": 1
+        },
+        {
+          "itemId": "item_gas_copper_bright_clear",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "liquid_bottle_dismantle"
+      ]
+    },
+    {
+      "id": "dismantler_copperjar_gas_copper_bright_turbid_1",
+      "buildingId": "dismantler_1",
+      "duration": 2,
+      "inputs": [
+        {
+          "itemId": "item_gasjar_copper_gas_copper_bright_turbid",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "item_copper_jar",
+          "quantity": 1
+        },
+        {
+          "itemId": "item_gas_copper_bright_turbid",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "liquid_bottle_dismantle"
+      ]
+    },
+    {
+      "id": "dismantler_copperjar_gas_copper_enr_heng_1",
+      "buildingId": "dismantler_1",
+      "duration": 2,
+      "inputs": [
+        {
+          "itemId": "item_gasjar_copper_gas_copper_enr_heng",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "item_copper_jar",
+          "quantity": 1
+        },
+        {
+          "itemId": "item_gas_copper_enr_heng",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "liquid_bottle_dismantle"
+      ]
+    },
+    {
+      "id": "dismantler_copperjar_xiranite_enr_heng_1",
+      "buildingId": "dismantler_1",
+      "duration": 2,
+      "inputs": [
+        {
+          "itemId": "item_gasjar_copper_gas_xiranite_enr_heng",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "item_copper_jar",
+          "quantity": 1
+        },
+        {
+          "itemId": "item_gas_xiranite_enr_heng",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "liquid_bottle_dismantle"
+      ]
+    },
+    {
+      "id": "filling_copperjar_gas_copper_bright_clear_1",
+      "buildingId": "filling_pd_mc_1_liquid",
+      "duration": 2,
+      "inputs": [
+        {
+          "itemId": "item_copper_jar",
+          "quantity": 1
+        },
+        {
+          "itemId": "item_gas_copper_bright_clear",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "item_gasjar_copper_gas_copper_bright_clear",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "bottle_filling"
+      ]
+    },
+    {
+      "id": "filling_copperjar_gas_copper_bright_turbid_1",
+      "buildingId": "filling_pd_mc_1_liquid",
+      "duration": 2,
+      "inputs": [
+        {
+          "itemId": "item_copper_jar",
+          "quantity": 1
+        },
+        {
+          "itemId": "item_gas_copper_bright_turbid",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "item_gasjar_copper_gas_copper_bright_turbid",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "bottle_filling"
+      ]
+    },
+    {
+      "id": "filling_copperjar_gas_copper_enr_heng_1",
+      "buildingId": "filling_pd_mc_1_liquid",
+      "duration": 2,
+      "inputs": [
+        {
+          "itemId": "item_copper_jar",
+          "quantity": 1
+        },
+        {
+          "itemId": "item_gas_copper_enr_heng",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "item_gasjar_copper_gas_copper_enr_heng",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "bottle_filling"
+      ]
+    },
+    {
+      "id": "filling_copperjar_gas_xiranite_enr_heng_1",
+      "buildingId": "filling_pd_mc_1_liquid",
+      "duration": 2,
+      "inputs": [
+        {
+          "itemId": "item_copper_jar",
+          "quantity": 1
+        },
+        {
+          "itemId": "item_gas_xiranite_enr_heng",
+          "quantity": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "item_gasjar_copper_gas_xiranite_enr_heng",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "bottle_filling"
+      ]
+    }
+  ]
 }

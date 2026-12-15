@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import talIv from '../../data/packs/tal-iv.json';
+import overrides from '../../data/overrides/wuling.json';
 import wuling from '../../data/packs/wuling.json';
 import { fromPackSites } from './fromPack';
 import { packSchema } from './pack';
-import { serializePack } from './pack-import';
+import { applyOverrides, serializePack } from './pack-import';
 import {
   createPlan,
   planSite,
@@ -41,6 +42,24 @@ it.each([
     );
   },
 );
+
+it('rebuilds the Wuling pack from its catalog without the canister additions', () => {
+  const original = packSchema.parse(wuling);
+  const items = new Set(overrides.additionalItems.map((item) => item.id));
+  const recipes = new Set(
+    overrides.additionalRecipes.map((recipe) => recipe.id),
+  );
+  expect(items.size).toBe(4);
+  expect(recipes.size).toBe(8);
+  const base = {
+    ...original,
+    items: original.items.filter((item) => !items.has(item.id)),
+    recipes: original.recipes.filter((recipe) => !recipes.has(recipe.id)),
+  };
+  expect(serializePack(applyOverrides(base, overrides))).toBe(
+    serializePack(original),
+  );
+});
 
 it('imports the HC Wuling Battery fuel recipe for both regions', () => {
   for (const raw of [talIv, wuling]) {

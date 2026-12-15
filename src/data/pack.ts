@@ -272,6 +272,15 @@ const overrideSchema = z
   );
 export const packOverridesSchema = z.strictObject({
   buildings: z.record(id, overrideSchema),
+  additionalItems: z.array(itemSchema.strict()).default([]),
+  additionalRecipes: z
+    .array(
+      recipeSchema.strict().extend({
+        inputs: z.array(ingredient.strict()),
+        outputs: z.array(ingredient.strict()),
+      }),
+    )
+    .default([]),
   recipeEnvironments: z.record(id, id).default({}),
   categories: z.record(id, z.strictObject({ label: id })).default({}),
   sites: z

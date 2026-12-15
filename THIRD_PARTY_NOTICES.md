@@ -15,4 +15,4 @@ Die Zuordnung einzelner Dateien und die Datenquellen sind in `reference/game/man
 
 ## Daten, Schriften und Bibliotheken
 
-Herkunft und Revision der IndustrialPlanner-Daten stehen in den mitgelieferten Datenpaketen. Für die im Web-Build verwendeten Inter-, Barlow-Semi-Condensed- und JetBrains-Mono-Schriften gilt die SIL Open Font License; für Bibliotheken gelten ihre jeweiligen Lizenzen. Die Lizenztexte der installierten App-Abhängigkeiten liegen im Web-ZIP als `DEPENDENCY_LICENSES.txt` bei.
+Herkunft und Revision der IndustrialPlanner-Daten stehen in den mitgelieferten Datenpaketen. Die [Wuling-Rezeptprüfung](docs/WULING_RECIPES.md) dokumentiert die zusätzlichen Gasbehälter und Rezeptwerte nach Warfarin Wiki v1.7. Für die im Web-Build verwendeten Inter-, Barlow-Semi-Condensed- und JetBrains-Mono-Schriften gilt die SIL Open Font License; für Bibliotheken gelten ihre jeweiligen Lizenzen. Die Lizenztexte der installierten App-Abhängigkeiten liegen im Web-ZIP als `DEPENDENCY_LICENSES.txt` bei.

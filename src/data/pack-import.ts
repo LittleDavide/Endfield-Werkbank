@@ -42,8 +42,17 @@ export function convertPort(
   return { side, index: indices[side], kind };
 }
 
-export function applyOverrides(pack: DataPack, raw: unknown): DataPack {
+export function applyOverrides(base: DataPack, raw: unknown): DataPack {
   const parsed = packOverridesSchema.parse(raw);
+  // Stop on a collision when a newer import supplies a previously missing row.
+  const pack =
+    parsed.additionalItems.length || parsed.additionalRecipes.length
+      ? packSchema.parse({
+          ...base,
+          items: [...base.items, ...parsed.additionalItems],
+          recipes: [...base.recipes, ...parsed.additionalRecipes],
+        })
+      : base;
   const overrides = new Map(Object.entries(parsed.buildings));
   const knownIds = new Set(pack.buildings.map(({ id }) => id));
   for (const id of overrides.keys()) {
