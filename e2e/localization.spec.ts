@@ -28,7 +28,7 @@ test('switches the workbench language without leaving the current Wuling site', 
   const selectedSite = 'wuling_tianwangping_aid';
   await site.selectOption(selectedSite);
   await expect(site.locator('option:checked')).toHaveText(
-    'Tianwangping Aid Site',
+    'Baustelle auf den Himmelskönigebenen',
   );
 
   await language.selectOption('en');

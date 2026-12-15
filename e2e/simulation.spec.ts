@@ -207,7 +207,7 @@ test('matches the local JSON proposal with the web calculator and imports it as 
     .click();
   const dialog = page.getByRole('dialog', { name: 'Fabrikrechner' });
   await dialog
-    .getByRole('checkbox', { name: 'Yingtian Platform Construction Station' })
+    .getByRole('checkbox', { name: 'Xiranfluss-Wolkensäer-Station' })
     .check();
   await dialog.getByRole('combobox', { name: 'Item' }).selectOption(ferrium);
   await dialog.getByLabel('Mindestmenge').fill('30');

@@ -3,7 +3,7 @@
 Für den nativen JSON-Import in der Werkbank dient
 [`wuling-jingyu-hetonite.v2.json`](./wuling-jingyu-hetonite.v2.json).
 Die Referenz verwendet die vorhandene Wuling-Baufläche
-`wuling_tianwangping_aid` (im Planner «Tianwangping Aid Site»). Die übrigen
+`wuling_tianwangping_aid` (im Planner «Baustelle auf den Himmelskönigebenen»). Die übrigen
 Bauflächen enthalten nur ihre feste Infrastruktur.
 
 Für **0,6 Hetonit-Teile/min** benötigt die Montage 3 Hetonit/min. Die

@@ -6,9 +6,15 @@ test('proposes a supplied Tianwangping tea line alongside Hetonite parts', async
 }) => {
   await page.goto('/');
   await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
-  await page.getByTestId('site-select').selectOption({
-    label: 'Tianwangping Aid Site',
-  });
+  const picker = page.getByTestId('site-select');
+  for (const [id, name] of [
+    ['stm_hongs_3', 'Xiranfluss-Wolkensäer-Station'],
+    ['wuling_heart_repair_station', 'Kardiologische Sanierungsstation'],
+    ['wuling_tianwangping_aid', 'Baustelle auf den Himmelskönigebenen'],
+  ] as const) {
+    await expect(picker.locator(`option[value="${id}"]`)).toHaveText(name);
+  }
+  await picker.selectOption('wuling_tianwangping_aid');
   await page.getByRole('button', { name: 'Depot', exact: true }).click();
   const depot = page.getByRole('dialog', { name: 'Depot' });
   for (const [itemId, rate] of [
