@@ -4,6 +4,7 @@ import talIv from '../../data/packs/tal-iv.json';
 import data from '../../data/packs/wuling.json';
 import { fromPackSites } from '../data/fromPack';
 import { createPlan, planSite, updatePlanDepot } from '../data/plan';
+import { buildProductionModule } from './calculatorLayout';
 import { calculateFactory, type FactoryDetailItems } from './calculator';
 
 const [main, ...otherSites] = fromPackSites(data);
@@ -26,6 +27,37 @@ function plan(inflowPerMinute: Record<string, number>) {
     cap: 100_000,
   });
 }
+
+it.each([
+  [23.999999999999996, 24],
+  [12.5, 12.5],
+])(
+  'removes only numeric noise from generated belt limits (%f/min)',
+  (rate, expected) => {
+    const draft = buildProductionModule(
+      main,
+      { entities: [...(main.fixedEntities ?? [])], routes: [] },
+      main.buildings.find(({ id }) => id === 'furnance_1')!,
+      'r_furnace_iron_nugget_from_iron_ore_basic',
+      [
+        {
+          kind: 'in',
+          medium: 'belt',
+          itemId: ore,
+          perMinute: rate,
+          limitInput: true,
+        },
+        { kind: 'out', medium: 'belt', itemId: ferrium, perMinute: rate },
+      ],
+      { keepExisting: false, demandSized: true },
+    );
+    expect(
+      draft?.entities.flatMap(({ config }) =>
+        Object.values(config?.portLimits ?? {}),
+      ),
+    ).toEqual([expected]);
+  },
+);
 
 it('suggests a connected, powered Wuling line and verifies individual path loads and surplus', () => {
   const source = plan({ [ore]: 30 });

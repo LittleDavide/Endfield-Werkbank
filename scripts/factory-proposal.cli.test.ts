@@ -144,10 +144,10 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
     targetProposal.entities.filter(
       ({ typeId }) => typeId === 'belt_straight_1x1',
     ).length,
-  ).toBeLessThan(254);
+  ).toBeLessThanOrEqual(238);
 
   for (const [medium, limit] of [
-    ['belt', 10],
+    ['belt', 8],
     ['pipe', 0],
   ] as const) {
     const bridges = new Set(
@@ -170,10 +170,23 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
   expect(Math.max(...cupriumReturns.map(({ ids }) => ids.length))).toBeLessThan(
     65,
   );
-  const bottleInlet = targetProposal.paths.find(
-    ({ kind, itemId }) => kind === 'in' && itemId === 'item_copper_bottle',
-  )!;
-  expect(bottleInlet.ids.length).toBeLessThan(45);
+  const bottles = targetProposal.paths.filter(
+    ({ itemId }) => itemId === 'item_copper_bottle',
+  );
+  expect(bottles).toHaveLength(1);
+  expect(bottles[0]!.actualPerMinute).toBe(10);
+  expect(bottles[0]!.ids.length).toBeLessThan(45);
+  expect(
+    targetProposal.entities.filter(
+      ({ typeId }) => typeId === 'pipe_straight_1x1',
+    ),
+  ).toHaveLength(9);
+  for (const path of targetProposal.paths) {
+    for (const { id, lane } of path.crossings)
+      expect(
+        targetProposal.entities.find((entity) => entity.id === id)?.lanes,
+      ).toContainEqual(lane);
+  }
   const pipeDeliveries = targetProposal.paths
     .filter(({ medium }) => medium === 'pipe')
     .map(({ kind, itemId, actualPerMinute }) => [
@@ -194,7 +207,7 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
     ({ kind, itemId }) => kind === 'out' && itemId === 'item_bottled_food_5',
   )!;
   // Budget the two routes together when they compete for nearby depot ports.
-  expect(bottleInlet.ids.length + teaRoute.ids.length).toBeLessThan(45 + 8);
+  expect(bottles[0]!.ids.length + teaRoute.ids.length).toBeLessThan(45 + 8);
   expect(proposal.goals).toMatchObject([
     { id: 'tea', status: 'met', actual: 2, withoutStartStock: 2 },
   ]);
@@ -238,7 +251,7 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
     ).toBe(400);
     previous = current;
   }
-});
+}, 15_000);
 
 test.each([
   { eventTags: undefined, kind: 'production', actual: [0, 0] },
@@ -368,12 +381,31 @@ test('plans raw-feed Hetonite with a depot acid return and no extraction', () =>
   expect(
     target.entities.filter(({ typeId }) => typeId === 'belt_straight_1x1')
       .length,
-  ).toBeLessThan(152);
-  const ferriumRoutes = target.paths.filter(
-    ({ itemId }) => itemId === 'item_iron_nugget',
-  );
-  expect(ferriumRoutes).toHaveLength(1);
-  expect(ferriumRoutes[0]!.actualPerMinute).toBeGreaterThan(0);
+  ).toBeLessThanOrEqual(40);
+  expect(
+    target.entities.filter(({ typeId }) => typeId === 'log_connector'),
+  ).toHaveLength(0);
+  expect(target.paths.flatMap(({ crossings }) => crossings)).toEqual([]);
+  expect(
+    target.entities.filter(({ typeId }) => typeId === 'pipe_straight_1x1'),
+  ).toHaveLength(19);
+  expect(
+    target.entities
+      .flatMap(({ config }) => Object.values(config?.portLimits ?? {}))
+      .sort((a, b) => a - b),
+  ).toEqual([3, 24]);
+  const intermediates = {
+    item_iron_nugget: 3,
+    item_iron_powder: 3,
+    item_copper_nugget: 24,
+    item_copper_powder: 24,
+    item_copper_enr: 3,
+  };
+  for (const [item, rate] of Object.entries(intermediates)) {
+    const direct = target.paths.filter(({ itemId }) => itemId === item);
+    expect(direct).toHaveLength(1);
+    expect(direct[0]!.actualPerMinute).toBe(rate);
+  }
 
   const recipes = new Map(pack.recipes.map((recipe) => [recipe.id, recipe]));
   for (const { config } of target.entities)
@@ -394,7 +426,8 @@ test('plans raw-feed Hetonite with a depot acid return and no extraction', () =>
     },
   });
   sim = stepPlanSimulation(sim, 600_000);
-  for (let i = 0; i < 3; i++) {
+  // The fourth window catches a near-integer controller rate losing a tick.
+  for (let i = 0; i < 4; i++) {
     const previous = sim.regions[0]!.sites.find(({ id }) => id === siteId)!;
     sim = stepPlanSimulation(sim, 600_000);
     const current = sim.regions[0]!.sites.find(({ id }) => id === siteId)!;
@@ -408,9 +441,11 @@ test('plans raw-feed Hetonite with a depot acid return and no extraction', () =>
     const acidWithdrawn =
       current.depotWithdrawn.item_liquid_acid! -
       previous.depotWithdrawn.item_liquid_acid!;
-    expect(acidReturned).toBe([57, 58, 58][i]!);
+    expect(acidReturned).toBe(60);
     expect(acidWithdrawn - acidReturned).toBe(180);
-    expect(current.depotStored.item_iron_nugget ?? 0).toBe(0);
-    expect(current.depotWithdrawn.item_iron_nugget ?? 0).toBe(0);
+    for (const item of Object.keys(intermediates)) {
+      expect(current.depotStored[item] ?? 0).toBe(0);
+      expect(current.depotWithdrawn[item] ?? 0).toBe(0);
+    }
   }
 }, 15_000);
