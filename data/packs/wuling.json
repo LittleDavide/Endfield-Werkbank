@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "dataVersion": "5a86f3cbd5ec14638f9b90f835c2d7ab7f29deee5b1b3898545a92efd8fa732d",
+  "dataVersion": "e8975457932fee1ed27d73a6feec6a7575b3ea9ce8b0c5671ee6f94d7f9e5460",
   "region": {
     "id": "wuling",
     "name": "Wuling"
@@ -66,7 +66,7 @@
   "sites": [
     {
       "id": "stm_hongs_3",
-      "name": "Yingtian Platform Construction Station",
+      "name": "Xiranfluss-Wolkensäer-Station",
       "kind": "sub",
       "width": 70,
       "height": 70,
@@ -376,7 +376,7 @@
     },
     {
       "id": "wuling_heart_repair_station",
-      "name": "Heart Repair Station",
+      "name": "Kardiologische Sanierungsstation",
       "kind": "sub",
       "width": 70,
       "height": 70,
@@ -439,7 +439,7 @@
     },
     {
       "id": "wuling_tianwangping_aid",
-      "name": "Tianwangping Aid Site",
+      "name": "Baustelle auf den Himmelskönigebenen",
       "kind": "sub",
       "width": 70,
       "height": 70,
