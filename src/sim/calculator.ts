@@ -519,6 +519,7 @@ export function calculateFactory(
     path: readonly string[],
     retry?: PriorityRetry,
     inheritedDemand = false,
+    preferredSite = goal.siteId,
   ): { book?: Book; actual: number; reasons: string[] } {
     const itemId = goal.itemId;
     const options = catalog.filter(
@@ -572,10 +573,15 @@ export function calculateFactory(
         )
       );
     }
+    // Prefer the selected site for precursors before spending the shared search
+    // budget on other sites. Keep those sites available as valid fallbacks.
     const ranked = options
       .toSorted(
         (a, b) =>
-          rank(a) - rank(b) || a.recipe.id.localeCompare(b.recipe.id, 'en'),
+          Number(b.model.site.id === preferredSite) -
+            Number(a.model.site.id === preferredSite) ||
+          rank(a) - rank(b) ||
+          a.recipe.id.localeCompare(b.recipe.id, 'en'),
       )
       .slice(0, 16);
     const fieldFallbacks =
@@ -755,6 +761,7 @@ export function calculateFactory(
             [...path, itemId],
             undefined,
             useDemand,
+            preferredSite,
           );
           if (
             built.book &&

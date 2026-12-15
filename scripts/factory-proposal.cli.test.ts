@@ -98,7 +98,10 @@ test.each([
   },
 );
 
-test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', () => {
+test.each([
+  { lockOtherSites: true, otherSites: 'locked' },
+  { lockOtherSites: false, otherSites: 'unlocked' },
+])('proposes sustainable Jincao Tea at Tianwangping with other sites $otherSites', ({ lockOtherSites }) => {
   const [main, ...sites] = fromPackSites(pack);
   const models = [main, ...sites];
   const siteId = 'wuling_tianwangping_aid';
@@ -112,14 +115,14 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
     cap: 100_000,
   };
   const plan = updatePlanDepot(createPlan(main, sites), main.region.id, depot);
-  const locked = models.filter(({ site }) => site.id !== siteId);
+  const otherModels = models.filter(({ site }) => site.id !== siteId);
   const result = run(
     JSON.stringify({
       version: 1,
       plan,
       request: {
         regionId: main.region.id,
-        lockedSiteIds: locked.map(({ site }) => site.id),
+        lockedSiteIds: lockOtherSites ? otherModels.map(({ site }) => site.id) : [],
         goals: [
           {
             id: 'tea',
@@ -138,16 +141,19 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
   expect(result.stderr).toBe('');
   expect(result.status).toBe(0);
   const { proposal }: { proposal: FactoryProposal } = JSON.parse(result.stdout);
+  expect(proposal.goals).toMatchObject([
+    { id: 'tea', status: 'met', actual: 2, withoutStartStock: 2 },
+  ]);
   const targetProposal = proposal.sites.find(({ id }) => id === siteId)!;
   expect(targetProposal.issues).toEqual({});
   expect(
     targetProposal.entities.filter(
       ({ typeId }) => typeId === 'belt_straight_1x1',
     ).length,
-  ).toBeLessThanOrEqual(238);
+  ).toBeLessThanOrEqual(194);
 
   for (const [medium, limit] of [
-    ['belt', 8],
+    ['belt', 6],
     ['pipe', 0],
   ] as const) {
     const bridges = new Set(
@@ -208,13 +214,10 @@ test('proposes sustainable Jincao Tea at Tianwangping from raw depot inflow', ()
   )!;
   // Budget the two routes together when they compete for nearby depot ports.
   expect(bottles[0]!.ids.length + teaRoute.ids.length).toBeLessThan(45 + 8);
-  expect(proposal.goals).toMatchObject([
-    { id: 'tea', status: 'met', actual: 2, withoutStartStock: 2 },
-  ]);
   expect(
     proposal.plan.regions.find(({ id }) => id === main.region.id)?.depot,
   ).toEqual(depot);
-  for (const model of locked)
+  for (const model of otherModels)
     expect(planSite(proposal.plan, model)).toEqual(planSite(plan, model));
 
   const layouts = models.map((model) => ({
