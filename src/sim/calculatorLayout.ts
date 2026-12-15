@@ -78,16 +78,41 @@ export function routeCapacity(model: PlannerFixture, medium: TransportMedium) {
     : (model.logistics?.beltItemsPerMinute ?? 0);
 }
 
-// Replace two generated depot routes without reusing any occupied lane.
-export function bypassBeltDepot(
+type DirectPorts = Partial<Record<Port['kind'], Endpoint>>;
+
+function adjacent({ entity, building, port }: Endpoint) {
+  return portContact(entity, building, port).adjacent;
+}
+
+// Floating-point demand (e.g. 23.999999999999996) must not add a full
+// simulation tick to the controller interval. Never round fractional demand.
+function controllerRate(rate: number) {
+  const nearest = Math.round(rate);
+  return Math.abs(rate - nearest) <= 4 * Number.EPSILON * rate ? nearest : rate;
+}
+
+// Move only simple belt machines. Mixed modules remain fixed anchors, with
+// their configured ports, pipes, and other products left exactly as planned.
+export function compactBeltChains(
   model: PlannerFixture,
-  draft: Draft,
-  outbound: ProposedRoute,
-  inbound: ProposedRoute,
+  initial: Draft,
+  links: ReadonlyMap<ProposedRoute, ProposedRoute>,
+  original: readonly PlacedEntity[],
 ) {
-  const endpoint = (route: ProposedRoute) => {
+  const definitions = new Map(
+    model.buildings.map((building) => [building.id, building]),
+  );
+  const protectedIds = new Map(original.map((e) => [e.id, e]));
+  const layoutIssues = (entities: PlacedEntity[]) =>
+    inspectLayout(model.site, entities, definitions, new Set(), infrastructure)
+      .issues;
+  const infrastructure = createSiteInfrastructure(
+    model.infrastructure ?? [],
+    definitions,
+  );
+  function endpoint(draft: Draft, route: ProposedRoute) {
     const entity = draft.entities.find(({ id }) => id === route.machineId);
-    const building = model.buildings.find(({ id }) => id === entity?.typeId);
+    const building = entity && definitions.get(entity.typeId);
     if (!entity || !building) return undefined;
     const track = route.kind === 'out' ? route.tracks[0] : route.tracks.at(-1);
     const tile = draft.entities.find(({ id }) => id === track?.id);
@@ -103,97 +128,232 @@ export function bypassBeltDepot(
       );
     });
     return port ? { entity, port, building } : undefined;
-  };
-  const source = endpoint(outbound);
-  const target = endpoint(inbound);
-  if (!source || !target || !target.entity.config?.recipeId) return undefined;
-  const beltTypes = new Set(
-    model.buildings
-      .filter(
-        ({ transport, transportMedium }) =>
-          transportMedium !== 'pipe' &&
-          (transport === 'belt' ||
-            transport === 'bridge' ||
-            transport === 'admission'),
+  }
+  function cost({ entities }: Draft) {
+    let cells = 0;
+    let bridges = 0;
+    for (const entity of entities) {
+      const b = definitions.get(entity.typeId)!;
+      if (b.transportMedium === 'pipe') continue;
+      if (b.transport === 'bridge') bridges++;
+      if (
+        b.transport === 'belt' ||
+        b.transport === 'bridge' ||
+        b.transport === 'admission'
       )
-      .map(({ id }) => id),
-  );
-  const beltCells = (entities: readonly PlacedEntity[]) =>
-    entities.filter(({ typeId }) => beltTypes.has(typeId)).length;
-  const before = beltCells(draft.entities);
-  const rebuild = (
-    moving: Endpoint,
-    fixed: Endpoint,
-    directKind: 'in' | 'out',
-  ) => {
-    const recipeId = moving.entity.config?.recipeId;
-    if (!recipeId) return undefined;
-    const movingRoutes = draft.routes.filter(
-      (route) => route.machineId === moving.entity.id,
+        cells++;
+    }
+    return { cells, bridges };
+  }
+  function prune(draft: Draft) {
+    // Release only planner-generated support. In particular, never remove
+    // the user's dock, change an existing hub selection or detach a live bus.
+    const used = new Set(
+      draft.routes.flatMap((r) => [cellKey(r.from), cellKey(r.to)]),
     );
-    if (
-      movingRoutes.length !== 2 ||
-      movingRoutes.some(
-        ({ medium, reserve, activation }) =>
-          medium !== 'belt' || reserve || activation,
+    let entities = draft.entities.filter((e) => {
+      const b = definitions.get(e.typeId)!;
+      return (
+        protectedIds.has(e.id) ||
+        !b.busDock ||
+        !b.depot ||
+        b.ports.some((p) => used.has(cellKey(portContact(e, b, p).inside)))
+      );
+    });
+    for (const e of entities.toReversed()) {
+      if (protectedIds.has(e.id)) continue;
+      const b = definitions.get(e.typeId)!;
+      if (!b.powerRange && b.busRole !== 'seed') continue;
+      const next = entities.filter((other) => other !== e);
+      if (
+        b.powerRange
+          ? !resolvePowerCoverage(next, definitions).unpowered.size
+          : !layoutIssues(next).size
       )
+        entities = next;
+    }
+    return { ...draft, entities };
+  }
+  function detach(
+    draft: Draft,
+    taken: Set<ProposedRoute>,
+    moving: Set<string>,
+  ) {
+    const removed = [...taken].flatMap((r) => r.tracks);
+    const routes = draft.routes.filter((route) => !taken.has(route));
+    const removedLane = ({ id, lane }: Track) =>
+      removed.some(
+        (t) =>
+          t.id === id && t.lane.from === lane.from && t.lane.to === lane.to,
+      );
+    if (routes.some((r) => r.tracks.some(removedLane))) return undefined;
+    const released = new Set(
+      [...taken].filter((r) => r.kind === 'in').map((r) => cellKey(r.from)),
+    );
+    const entities = removeTransportTracks(model, draft.entities, removed)
+      .filter((e) => !moving.has(e.id))
+      .map((e) => {
+        const b = definitions.get(e.typeId)!;
+        if (!b.depot || !e.config?.portItems) return e;
+        const portItems = { ...e.config.portItems };
+        for (const port of b.ports)
+          if (
+            port.kind === 'out' &&
+            released.has(cellKey(portContact(e, b, port).inside)) &&
+            !protectedIds.get(e.id)?.config?.portItems?.[portKey(port)]
+          )
+            delete portItems[portKey(port)];
+        return { ...e, config: { ...e.config, portItems } };
+      });
+    return { entities, routes };
+  }
+  function moduleFor(id: string) {
+    const routes = initial.routes.filter((r) => r.machineId === id);
+    const input = routes.find((r) => r.kind === 'in');
+    const output = routes.find((r) => r.kind === 'out');
+    if (
+      !input ||
+      !output ||
+      routes.length !== 2 ||
+      routes.some((r) => r.medium !== 'belt' || r.reserve || r.activation)
     )
       return undefined;
-    const taken = new Set([outbound, inbound, ...movingRoutes]);
-    const removed = [...taken].flatMap(({ tracks }) => tracks);
-    const others = draft.routes.filter((route) => !taken.has(route));
+    const moving = endpoint(initial, input);
+    const recipe = moving?.entity.config?.recipeId;
+    if (!moving || !recipe || protectedIds.has(id)) return undefined;
+    return { id, input, output, recipe, building: moving.building };
+  }
+
+  type Module = NonNullable<ReturnType<typeof moduleFor>>;
+  function rebuild(
+    draft: Draft,
+    chain: Module[],
+    source?: Endpoint,
+    sink?: Endpoint,
+  ) {
+    const taken = new Set(chain.flatMap((m) => [m.input, m.output]));
+    for (const route of taken) {
+      const peer = links.get(route);
+      if (peer) taken.add(peer);
+    }
+    if ([...taken].some((route) => !draft.routes.includes(route)))
+      return undefined;
+    const base = detach(draft, taken, new Set(chain.map((m) => m.id)));
+    if (!base) return undefined;
+    let current = prune(base);
+    if (source && sink) {
+      // Clear the corridor before placement. The module builder must restore
+      // power to every affected consumer before the move can be accepted.
+      const from = adjacent(source);
+      const to = adjacent(sink);
+      current.entities = current.entities.filter(
+        (e) =>
+          protectedIds.has(e.id) ||
+          !definitions.get(e.typeId)?.powerRange ||
+          distance(from, e) + distance(e, to) > distance(from, to),
+      );
+    }
+    let downstream = sink;
+    for (const part of chain) {
+      const first = part === chain.at(-1);
+      const direct: DirectPorts = {
+        in: first ? source : undefined,
+        out: downstream,
+      };
+      const needs = [part.input, part.output].map(
+        ({ kind, medium, itemId, perMinute, tracks }) => ({
+          kind,
+          medium,
+          itemId,
+          perMinute,
+          limitInput:
+            first &&
+            kind === 'in' &&
+            !source &&
+            tracks.some(({ id }) => {
+              const tile = draft.entities.find((e) => e.id === id);
+              return (
+                tile && definitions.get(tile.typeId)?.transport === 'admission'
+              );
+            })
+              ? (true as const)
+              : undefined,
+        }),
+      );
+      const next = buildProductionModule(
+        model,
+        current,
+        part.building,
+        part.recipe,
+        needs,
+        { keepExisting: false, demandSized: true, direct },
+      );
+      if (!next) return undefined;
+      if (first) return prune(next);
+      // The temporary inlet proves that the next upstream stage has a
+      // reachable receiving port. Remove its lane before routing that stage.
+      const inlet = next.routes.slice(-2).find((r) => r.kind === 'in')!;
+      downstream = endpoint(next, inlet);
+      const pending = detach(next, new Set([inlet]), new Set());
+      if (!downstream || !pending) return undefined;
+      current = pending;
+    }
+    return undefined;
+  }
+
+  let draft = initial;
+  const improvements: Draft[] = [];
+  const seen = new Set<string>();
+  let remaining = 12;
+  for (const route of links.keys()) {
+    if (seen.has(route.machineId)) continue;
+    const tail = moduleFor(route.machineId);
+    if (!tail) continue;
+    const after = links.get(tail.output);
+    if (after && moduleFor(after.machineId)) continue;
+    const chain = [tail];
+    let before = links.get(tail.input);
+    while (before && chain.length < remaining) {
+      const previous = moduleFor(before.machineId);
+      if (!previous || chain.some((m) => m.id === previous.id)) break;
+      // A fully flexible chain needs one fixed end to place against.
+      if (!after && !links.has(previous.input)) break;
+      chain.push(previous);
+      before = links.get(previous.input);
+    }
+    if (!before && !after) continue;
+    const source = before && endpoint(draft, before);
+    const sink = after && endpoint(draft, after);
+    if ((before && !source) || (after && !sink)) continue;
+    for (const part of chain) seen.add(part.id);
+    remaining -= chain.length;
+    const next = rebuild(draft, chain, source, sink);
     if (
-      others.some(({ tracks }) =>
-        tracks.some(({ id, lane }) =>
-          removed.some(
-            (track) =>
-              track.id === id &&
-              track.lane.from === lane.from &&
-              track.lane.to === lane.to,
+      next &&
+      cost(next).cells < cost(draft).cells &&
+      cost(next).bridges <= cost(draft).bridges &&
+      !layoutIssues(next.entities).size
+    ) {
+      improvements.push(next);
+      draft = next;
+    }
+    if (remaining <= 0) break;
+  }
+  // Detaching one lane can turn an old bridge into a plain belt. Keep
+  // route identity for the pairing pass, then drop retired crossing lanes.
+  return improvements.reverse().map(({ entities, routes }) => ({
+    entities,
+    routes: routes.map((route) => ({
+      ...route,
+      crossings: route.crossings.filter(({ id, lane }) =>
+        entities
+          .find((e) => e.id === id)
+          ?.lanes?.some(
+            (other) => other.from === lane.from && other.to === lane.to,
           ),
-        ),
-      )
-    )
-      return undefined;
-    const base = removeTransportTracks(model, draft.entities, removed).filter(
-      ({ id }) => id !== moving.entity.id,
-    );
-    const revised = buildProductionModule(
-      model,
-      { entities: base, routes: others },
-      moving.building,
-      recipeId,
-      movingRoutes.map(({ kind, medium, itemId, perMinute, tracks }) => ({
-        kind,
-        medium,
-        itemId,
-        perMinute,
-        limitInput:
-          kind === 'in' &&
-          kind !== directKind &&
-          tracks.some(({ id }) => {
-            const typeId = draft.entities.find(
-              (entity) => entity.id === id,
-            )?.typeId;
-            return (
-              model.buildings.find((building) => building.id === typeId)
-                ?.transport === 'admission'
-            );
-          })
-            ? true
-            : undefined,
-      })),
-      {
-        keepExisting: false,
-        demandSized: true,
-        direct: { kind: directKind, fixed },
-      },
-    );
-    return revised && beltCells(revised.entities) < before
-      ? revised
-      : undefined;
-  };
-  return rebuild(target, source, 'in') ?? rebuild(source, target, 'out');
+      ),
+    })),
+  }));
 }
 
 export function buildProductionModule(
@@ -205,7 +365,7 @@ export function buildProductionModule(
   placement?: {
     keepExisting: boolean;
     demandSized?: boolean;
-    direct?: { kind: 'in' | 'out'; fixed: Endpoint };
+    direct?: DirectPorts;
     acceptsFootprint?: (area: CellRectangle) => boolean;
   },
 ) {
@@ -294,9 +454,9 @@ export function buildProductionModule(
       definitions.get(typeId)?.depot && !baseline.issues.has(id),
   );
   const direct = placement?.direct;
-  const origin = direct
-    ? portContact(direct.fixed.entity, direct.fixed.building, direct.fixed.port)
-        .adjacent
+  const fixed = direct?.out ?? direct?.in;
+  const origin = fixed
+    ? portContact(fixed.entity, fixed.building, fixed.port).adjacent
     : (depotAnchors[0] ?? {
         x: model.site.width / 2,
         y: model.site.height / 2,
@@ -447,7 +607,7 @@ export function buildProductionModule(
               rotation,
               config: {
                 portItems: { [key]: need.itemId },
-                portLimits: { [key]: need.perMinute },
+                portLimits: { [key]: controllerRate(need.perMinute) },
               },
             }
           : entry,
@@ -471,7 +631,12 @@ export function buildProductionModule(
     const input = draft.routes
       .slice(initial.routes.length)
       .find(({ kind }) => kind === 'in');
-    if (!input || input.crossings.length || input.tracks.length < 2)
+    if (
+      direct?.in ||
+      !input ||
+      input.crossings.length ||
+      input.tracks.length < 2
+    )
       return draft;
     const pair = endpoints.get(input);
     if (!pair) return draft;
@@ -613,7 +778,7 @@ export function buildProductionModule(
         need,
         current,
         endpoint.entity.id,
-        keepFree,
+        direct?.in && direct?.out ? [] : keepFree,
       );
       return (
         connected &&
@@ -622,14 +787,15 @@ export function buildProductionModule(
           : configure(connected, out, need.itemId))
       );
     }
-    if (direct && need.kind === direct.kind)
-      return tryConnection(draft, direct.fixed);
+    const peer = direct?.[need.kind];
+    if (peer) return tryConnection(draft, peer);
     // Compare local connections within the current candidate budget and
     // keep a valid existing route as the fallback.
     const compareDepot =
       placement?.demandSized &&
       need.medium === 'belt' &&
-      (need === deferredInlet ||
+      ((direct?.out && need.limitInput) ||
+        need === deferredInlet ||
         (need.kind === 'out' &&
           outputs.filter(({ medium }) => medium === 'belt').length === 1));
     let existingRoute: Draft | undefined;
@@ -806,7 +972,14 @@ export function buildProductionModule(
       for (const need of ordered) {
         if (!draft) break;
         let connected: Draft | undefined;
-        for (const port of type.ports) {
+        const fixedPeer = direct?.[need.kind];
+        const target = fixedPeer && adjacent(fixedPeer);
+        const proximity = (p: Port) =>
+          target ? distance(target, portContact(machine, type, p).adjacent) : 0;
+        const ports = target
+          ? type.ports.toSorted((a, b) => proximity(a) - proximity(b))
+          : type.ports;
+        for (const port of ports) {
           const key = portKey(port);
           if (
             port.kind !== need.kind ||
@@ -828,6 +1001,15 @@ export function buildProductionModule(
         }
         draft = connected;
       }
+      if (direct && draft) {
+        const unsupplied = resolvePowerCoverage(
+          draft.entities,
+          definitions,
+        ).unpowered;
+        for (const existing of initial.entities)
+          if (draft && unsupplied.has(existing.id))
+            draft = withPower(draft, existing, keepFree);
+      }
       if (boundCandidateRoutes)
         totalBudget.remaining -= allotment - Math.max(0, budget.remaining);
       if (
@@ -848,7 +1030,7 @@ export function buildProductionModule(
           // Keep the first valid module as a fallback and bound extra search work.
           stopAtAttempt = Math.min(
             stopAtAttempt,
-            attempts + compactBeltExtraAttempts,
+            attempts + (direct ? 6 : compactBeltExtraAttempts),
           );
           budget.remaining = Math.min(
             budget.remaining,

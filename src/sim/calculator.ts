@@ -15,7 +15,7 @@ import { optimizeMachineInputs, type Track } from './factoryRoutes';
 import { statusLabels } from './report';
 import {
   buildProductionModule,
-  bypassBeltDepot,
+  compactBeltChains,
   routeCapacity,
   type ProposedRoute,
   type RouteNeed,
@@ -1243,15 +1243,21 @@ export function calculateFactory(
         node.recipe ? [{ siteId: id, node }] : [],
       ),
     );
-    let attempts = 0;
-    bypass: for (const model of models) {
+    for (const model of models) {
       const siteId = model.site.id;
       if (
         locked.has(siteId) ||
-        drafts.get(siteId)!.entities.some(({ config }) => config?.recipeId)
+        drafts
+          .get(siteId)!
+          .entities.some(
+            ({ id, config }) =>
+              config?.recipeId ||
+              !model.fixedEntities?.some((e) => e.id === id),
+          )
       )
         continue;
       const draft = book.sites.get(siteId)!;
+      const links = new Map<ProposedRoute, ProposedRoute>();
       for (const outbound of draft.routes) {
         const { itemId } = outbound;
         if (
@@ -1265,7 +1271,13 @@ export function calculateFactory(
           continue;
         const routes = draft.routes.filter((route) => route.itemId === itemId);
         const inbound = routes.find((route) => route.kind === 'in');
-        if (routes.length !== 2 || !inbound || inbound.medium !== 'belt')
+        if (
+          routes.length !== 2 ||
+          !inbound ||
+          inbound.medium !== 'belt' ||
+          inbound.machineId === outbound.machineId ||
+          Math.abs(inbound.perMinute - outbound.perMinute) > epsilon
+        )
           continue;
         const producers = nodes.filter(({ node }) =>
           node.recipe!.outputs.some(({ item }) => item === itemId),
@@ -1280,15 +1292,21 @@ export function calculateFactory(
           consumers[0]!.siteId !== siteId ||
           producers[0]!.node.id !== outbound.machineId ||
           consumers[0]!.node.id !== inbound.machineId ||
-          producers[0]!.node.recipe!.outputs.length !== 1 ||
-          consumers[0]!.node.recipe!.inputs.length !== 1 ||
           producers[0]!.node.recipe!.outcomes ||
           consumers[0]!.node.recipe!.outcomes
         )
           continue;
-        if (attempts++ >= 3) break bypass;
-        const compact = bypassBeltDepot(model, draft, outbound, inbound);
-        if (!compact) continue;
+        links.set(inbound, outbound);
+        links.set(outbound, inbound);
+      }
+      if (!links.size) continue;
+      const options = compactBeltChains(
+        model,
+        draft,
+        links,
+        drafts.get(siteId)!.entities,
+      );
+      for (const compact of options) {
         const layouts = new Map(book.sites);
         layouts.set(siteId, compact);
         const candidate = simulate(layouts);
@@ -1307,8 +1325,8 @@ export function calculateFactory(
           study = candidate;
           fullStudy = filled;
           sustainable = longRun;
+          break;
         }
-        break bypass;
       }
     }
   }
