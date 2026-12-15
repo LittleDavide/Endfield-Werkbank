@@ -316,7 +316,7 @@ individual German and English entries by ID, not by translated prose:
 
 ### Coverage
 
-The current packs contain 266 distinct item IDs. The 191 verified entries
+The current packs contain 270 distinct item IDs. The 191 verified entries
 above are wired into the depot, transfer form and list, recipe previews,
 calculator item and recipe choices, port filters and activation requirements,
 canvas controller rules, live machine buffers, and report rows with an item ID.
@@ -330,12 +330,12 @@ own ID evidence; for example, an empty bottle and a filled bottle are distinct.
 
 ### Remaining pack names
 
-75 distinct item IDs still use their pack labels.
+79 distinct item IDs still use their pack labels.
 
 | Group | IDs |
 | --- | ---: |
 | Filled liquid bottles outside activity items | 66 |
-| Filled gas canisters | 8 |
+| Filled gas canisters | 12 |
 | Filled activity bottle | 1 |
 
 #### Filled container provenance
@@ -346,9 +346,13 @@ outputs, and English item labels from the pinned registry into the
 `d21b34c7bccf6d10c24fd83d6ab9ed34a8164ab0`. The importer has no
 container renaming or label-building step.
 
-The 74 regular variants each have one filling recipe in the pack. The
+[Wuling overrides](../overrides/wuling.json) add four canisters and their
+paired recipes using the same parenthetical label convention. See the
+[recipe audit](../../docs/WULING_RECIPES.md) for evidence and scope.
+
+The 78 regular variants each have one filling recipe in Wuling. The
 66 liquid variants cover six bottle materials (Amethyst, Cryston, Ferrium,
-Steel, Cuprium, Hetonite) by eleven liquids. The eight gas variants use
+Steel, Cuprium, Hetonite) by eleven liquids. The twelve gas variants use
 Cuprium Canisters. The activity bottle adds one distinct recipe with five
 units of Yazhen Solution.
 
@@ -366,7 +370,7 @@ picker. The recipe heading tells the user what gets bottled, and the record
 heading alone cannot establish the in-game picker format. The direct DE/EN URLs
 for the six pack water IDs returned HTTP 404. Follow the filling recipe's output
 link from the empty container record to find its corresponding filled record.
-Both v1.7 locale records for all eight canisters match their exact pack IDs
+Both v1.7 locale records for the original eight canisters match their exact pack IDs
 and use the empty canister heading. The other liquid variants have no
 per-variant comparison in this audit. Keep the pack labels until the in-game
 display can be verified.
@@ -380,7 +384,8 @@ list and a contents description describe different surfaces. [Fluid mode DE](htt
 [Gas and fluid mode](https://warfarin.wiki/en/tutorials/wiki_tut_fac_filling_pd_mc_gas) ·
 [Separating Unit](https://warfarin.wiki/en/tutorials/wiki_tut_fac_dismantler_gas)
 
-All 75 variants are belt items in both packs. In the Workbench they can appear
+The original 75 variants are belt items in both packs. The four additional
+belt items are Wuling-only. In the Workbench these items can appear
 as distinct choices in Depot stock or inflow, in regional transfers, as
 calculator targets, and in compatible belt output or controller filters.
 Recipe previews and simulation reports display their pack labels when those

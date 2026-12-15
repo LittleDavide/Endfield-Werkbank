@@ -108,6 +108,32 @@ describe('data packs', () => {
     ).toThrow();
   });
 
+  it('validates additions against the combined catalog and never shadows upstream data', () => {
+    const base = packSchema.parse(input);
+    const recipe = {
+      id: 'added',
+      buildingId: 'machine',
+      inputs: [{ itemId: 'a', quantity: 1 }],
+      outputs: [{ itemId: 'product', quantity: 1 }],
+      duration: 2,
+    };
+    const additions = {
+      buildings: {},
+      additionalItems: [{ id: 'product', name: 'Product' }],
+      additionalRecipes: [recipe],
+    };
+    const updated = applyOverrides(base, additions);
+    expect(updated.recipes).toMatchObject([recipe]);
+    expect(base.recipes).toHaveLength(0);
+    expect(() =>
+      applyOverrides(base, { ...additions, additionalItems: [] }),
+    ).toThrow(/unknown building or item/);
+    expect(() => applyOverrides(updated, additions)).toThrow(/Duplicate ID/);
+    expect(() =>
+      applyOverrides(updated, { ...additions, additionalItems: [] }),
+    ).toThrow(/Duplicate ID/);
+  });
+
   it('serializes byte-identically across imports and registry ordering', () => {
     const first = serializePack(input);
     const second = serializePack({

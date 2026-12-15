@@ -187,7 +187,13 @@ test('shows correct port sides and media after rotating Wuling machine modes', a
           .sort(),
     );
     expect(actualRecipeIds).toEqual(expectedRecipeIds);
-    const example = expectedRecipeIds[0];
+    const example =
+      typeId === 'filling_pd_mc_1_liquid'
+        ? 'filling_copperjar_gas_xiranite_enr_heng_1'
+        : typeId === 'dismantler_1'
+          ? 'dismantler_copperjar_xiranite_enr_heng_1'
+          : expectedRecipeIds[0];
+    expect(actualRecipeIds).toContain(example);
     if (!example) throw new Error('Mode has no production recipe: ' + typeId);
     await recipePicker.selectOption(example);
     await expect(recipePicker).toHaveValue(example);

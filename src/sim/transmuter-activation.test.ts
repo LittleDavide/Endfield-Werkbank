@@ -33,7 +33,7 @@ it('imports activation metadata from the actual Wuling consumption channels', ()
         })),
       })),
     },
-    overrides,
+    { buildings: overrides.buildings },
   );
   const activators = regenerated.buildings.flatMap(({ id, ports }) =>
     ports.flatMap((port) =>
