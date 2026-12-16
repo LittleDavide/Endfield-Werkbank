@@ -18,3 +18,12 @@ Die Grafiken unter [`game/`](game/) gehören ihren jeweiligen Rechteinhabern und
 - Das Logo stammt aus dem Header der [offiziellen Spielwebsite](https://endfield.gryphline.com/en-us).
 
 Die IndustrialPlanner-Quellrevision lautet `cf39343723f8c2bacefc505bb98949b170acda64`. Das [Manifest](game/manifest.json) führt Quell-URL, Grösse und SHA-256 je Datei auf.
+
+### Ergänzung für Tal IV (16. Dezember 2026)
+
+Die Rezeptauswahl nutzt 49 zusätzliche Produktbilder anhand der exakten
+Spiel-IDs. 42 kommen aus der oben genannten Revision; sieben neuere Icons
+kommen aus [IndustrialPlanner, Revision 46b0491](https://github.com/hsyhhssyy/IndustrialPlanner/tree/46b0491749740b232f9bc352a1990c6135a6c1b1/public/item-icons).
+Die Herkunft und Prüfsumme jedes Bildes stehen im Manifest. Das Protokolllager
+verwendet in beiden Regionen dieselbe vorhandene, quadratische Draufsicht;
+die Anschlüsse bleiben durch das jeweilige Datenpaket definiert.

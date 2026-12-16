@@ -39,7 +39,7 @@
     "shaper_1_gas": { "name": "Formung (Gas)", "unavailable": "Wuling" },
     "sp_hub_1": { "name": "Haupt-PAC" },
     "sp_sub_hub_1": { "name": "Sub-PAC" },
-    "storager_1": { "name": "Protokolllager" },
+    "storager_1": { "name": "Protokolllager", "icon": "wuling-storager_1" },
     "thickener_1": { "name": "Mahlwerk" },
     "tools_asm_mc_1": { "name": "Verpackung" },
     "unloader_1": { "name": "Depot-Entlader" },
