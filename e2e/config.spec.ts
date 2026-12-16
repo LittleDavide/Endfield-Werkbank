@@ -294,6 +294,7 @@ test('keeps a linked Wuling conduit pair through JSON export and import, then un
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'JSON exportieren' }).click(),
   ]);
+  const beforeImport = await page.evaluateHandle(() => window.__planner);
   await page.locator('input[type=file]').setInputFiles({
     name: 'Rohrkopplung-Rundlauf.json',
     mimeType: 'application/json',
@@ -302,6 +303,11 @@ test('keeps a linked Wuling conduit pair through JSON export and import, then un
   await expect(page.getByTestId('active-plan')).toHaveText(
     'Rohrkopplung-Rundlauf',
   );
+  await page.waitForFunction(
+    (planner) => Boolean(window.__planner && window.__planner !== planner),
+    beforeImport,
+  );
+  await beforeImport.dispose();
   await click(34, 35);
   await expect(link).toHaveValue(outletId);
   await expect(canvas).toHaveAttribute(
