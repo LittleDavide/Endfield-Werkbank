@@ -190,6 +190,202 @@
       "icon": "reference/game/items/hetonite-bottle.webp",
       "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_copper_enr_bottle.webp"
     },
+    "item_Ingredient_flour_1": {
+      "gameId": "item_Ingredient_flour_1",
+      "icon": "reference/game/items/item_Ingredient_flour_1.webp"
+    },
+    "item_Ingredient_paprika_1": {
+      "gameId": "item_Ingredient_paprika_1",
+      "icon": "reference/game/items/item_Ingredient_paprika_1.webp"
+    },
+    "item_Ingredient_starch_1": {
+      "gameId": "item_Ingredient_starch_1",
+      "icon": "reference/game/items/item_Ingredient_starch_1.webp"
+    },
+    "item_Ingredient_sugar_1": {
+      "gameId": "item_Ingredient_sugar_1",
+      "icon": "reference/game/items/item_Ingredient_sugar_1.webp"
+    },
+    "item_bottled_food_4": {
+      "gameId": "item_bottled_food_4",
+      "icon": "reference/game/items/item_bottled_food_4.webp"
+    },
+    "item_bottled_food_5": {
+      "gameId": "item_bottled_food_5",
+      "icon": "reference/game/items/item_bottled_food_5.webp"
+    },
+    "item_bottled_rec_hp_4": {
+      "gameId": "item_bottled_rec_hp_4",
+      "icon": "reference/game/items/item_bottled_rec_hp_4.webp"
+    },
+    "item_bottled_rec_hp_5": {
+      "gameId": "item_bottled_rec_hp_5",
+      "icon": "reference/game/items/item_bottled_rec_hp_5.webp"
+    },
+    "item_byproduct_bean_moss_1": {
+      "gameId": "item_byproduct_bean_moss_1",
+      "icon": "reference/game/items/item_byproduct_bean_moss_1.webp"
+    },
+    "item_byproduct_potato_moss_1": {
+      "gameId": "item_byproduct_potato_moss_1",
+      "icon": "reference/game/items/item_byproduct_potato_moss_1.webp"
+    },
+    "item_copper_bright_cmpt": {
+      "gameId": "item_copper_bright_cmpt",
+      "icon": "reference/game/items/item_copper_bright_cmpt.webp"
+    },
+    "item_copper_bright_cube": {
+      "gameId": "item_copper_bright_cube",
+      "icon": "reference/game/items/item_copper_bright_cube.webp"
+    },
+    "item_copper_cmpt": {
+      "gameId": "item_copper_cmpt",
+      "icon": "reference/game/items/item_copper_cmpt.webp"
+    },
+    "item_copper_enr2_cmpt": {
+      "gameId": "item_copper_enr2_cmpt",
+      "icon": "reference/game/items/item_copper_enr2_cmpt.webp"
+    },
+    "item_copper_enr_cmpt": {
+      "gameId": "item_copper_enr_cmpt",
+      "icon": "reference/game/items/item_copper_enr_cmpt.webp"
+    },
+    "item_copper_hui_cmpt": {
+      "gameId": "item_copper_hui_cmpt",
+      "icon": "reference/game/items/item_copper_hui_cmpt.webp"
+    },
+    "item_copper_ming_cmpt": {
+      "gameId": "item_copper_ming_cmpt",
+      "icon": "reference/game/items/item_copper_ming_cmpt.webp"
+    },
+    "item_copper_powder": {
+      "gameId": "item_copper_powder",
+      "icon": "reference/game/items/item_copper_powder.webp"
+    },
+    "item_copper_xiranite_hui": {
+      "gameId": "item_copper_xiranite_hui",
+      "icon": "reference/game/items/item_copper_xiranite_hui.webp"
+    },
+    "item_copper_xiranite_ming": {
+      "gameId": "item_copper_xiranite_ming",
+      "icon": "reference/game/items/item_copper_xiranite_ming.webp"
+    },
+    "item_corp_bean_seed_1": {
+      "gameId": "item_corp_bean_seed_1",
+      "icon": "reference/game/items/item_corp_bean_seed_1.webp"
+    },
+    "item_corp_cabbage_seed_1": {
+      "gameId": "item_corp_cabbage_seed_1",
+      "icon": "reference/game/items/item_corp_cabbage_seed_1.webp"
+    },
+    "item_corp_canolaflower_seed_1": {
+      "gameId": "item_corp_canolaflower_seed_1",
+      "icon": "reference/game/items/item_corp_canolaflower_seed_1.webp"
+    },
+    "item_corp_mushroom_seed_1": {
+      "gameId": "item_corp_mushroom_seed_1",
+      "icon": "reference/game/items/item_corp_mushroom_seed_1.webp"
+    },
+    "item_corp_potato_seed_1": {
+      "gameId": "item_corp_potato_seed_1",
+      "icon": "reference/game/items/item_corp_potato_seed_1.webp"
+    },
+    "item_corp_strawberry_seed_1": {
+      "gameId": "item_corp_strawberry_seed_1",
+      "icon": "reference/game/items/item_corp_strawberry_seed_1.webp"
+    },
+    "item_corp_sugarcane_seed_1": {
+      "gameId": "item_corp_sugarcane_seed_1",
+      "icon": "reference/game/items/item_corp_sugarcane_seed_1.webp"
+    },
+    "item_corp_tomato_seed_1": {
+      "gameId": "item_corp_tomato_seed_1",
+      "icon": "reference/game/items/item_corp_tomato_seed_1.webp"
+    },
+    "item_corp_whitegourd_seed_1": {
+      "gameId": "item_corp_whitegourd_seed_1",
+      "icon": "reference/game/items/item_corp_whitegourd_seed_1.webp"
+    },
+    "item_equip_script_4": {
+      "gameId": "item_equip_script_4",
+      "icon": "reference/game/items/item_equip_script_4.webp"
+    },
+    "item_equip_script_4_1": {
+      "gameId": "item_equip_script_4_1",
+      "icon": "reference/game/items/item_equip_script_4_1.webp"
+    },
+    "item_equip_script_4_2": {
+      "gameId": "item_equip_script_4_2",
+      "icon": "reference/game/items/item_equip_script_4_2.webp"
+    },
+    "item_equip_script_4_3": {
+      "gameId": "item_equip_script_4_3",
+      "icon": "reference/game/items/item_equip_script_4_3.webp"
+    },
+    "item_filter_core": {
+      "gameId": "item_filter_core",
+      "icon": "reference/game/items/item_filter_core.webp"
+    },
+    "item_inn_drink_10": {
+      "gameId": "item_inn_drink_10",
+      "icon": "reference/game/items/item_inn_drink_10.webp"
+    },
+    "item_inn_drink_2": {
+      "gameId": "item_inn_drink_2",
+      "icon": "reference/game/items/item_inn_drink_2.webp"
+    },
+    "item_inn_drink_4": {
+      "gameId": "item_inn_drink_4",
+      "icon": "reference/game/items/item_inn_drink_4.webp"
+    },
+    "item_inn_drink_7": {
+      "gameId": "item_inn_drink_7",
+      "icon": "reference/game/items/item_inn_drink_7.webp"
+    },
+    "item_plant_grass_powder_1": {
+      "gameId": "item_plant_grass_powder_1",
+      "icon": "reference/game/items/item_plant_grass_powder_1.webp"
+    },
+    "item_plant_grass_powder_2": {
+      "gameId": "item_plant_grass_powder_2",
+      "icon": "reference/game/items/item_plant_grass_powder_2.webp"
+    },
+    "item_plant_grass_seed_1": {
+      "gameId": "item_plant_grass_seed_1",
+      "icon": "reference/game/items/item_plant_grass_seed_1.webp"
+    },
+    "item_plant_grass_seed_2": {
+      "gameId": "item_plant_grass_seed_2",
+      "icon": "reference/game/items/item_plant_grass_seed_2.webp"
+    },
+    "item_plant_sp_seed_1": {
+      "gameId": "item_plant_sp_seed_1",
+      "icon": "reference/game/items/item_plant_sp_seed_1.webp"
+    },
+    "item_plant_sp_seed_2": {
+      "gameId": "item_plant_sp_seed_2",
+      "icon": "reference/game/items/item_plant_sp_seed_2.webp"
+    },
+    "item_plant_sp_seed_3": {
+      "gameId": "item_plant_sp_seed_3",
+      "icon": "reference/game/items/item_plant_sp_seed_3.webp"
+    },
+    "item_plant_sp_seed_4": {
+      "gameId": "item_plant_sp_seed_4",
+      "icon": "reference/game/items/item_plant_sp_seed_4.webp"
+    },
+    "item_proc_battery_4": {
+      "gameId": "item_proc_battery_4",
+      "icon": "reference/game/items/item_proc_battery_4.webp"
+    },
+    "item_proc_battery_5": {
+      "gameId": "item_proc_battery_5",
+      "icon": "reference/game/items/item_proc_battery_5.webp"
+    },
+    "item_proc_battery_6": {
+      "gameId": "item_proc_battery_6",
+      "icon": "reference/game/items/item_proc_battery_6.webp"
+    },
     "lc-battery": {
       "gameId": "item_proc_battery_1",
       "icon": "reference/game/items/lc-battery.webp"
@@ -653,6 +849,349 @@
       "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_proc_battery_3.webp",
       "bytes": 32566,
       "sha256": "d2181549b376d09df3251e4fa0d59ed382ad4f469676110a29cbd8f4df4aee5e"
+    },
+    {
+      "path": "reference/game/items/item_Ingredient_flour_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_Ingredient_flour_1.webp",
+      "bytes": 28744,
+      "sha256": "f818249660b79676cb1a6528748ae8e7454ee18d239ebf66a1b0ded303d2aa28"
+    },
+    {
+      "path": "reference/game/items/item_Ingredient_paprika_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_Ingredient_paprika_1.webp",
+      "bytes": 30816,
+      "sha256": "b3845ee73a3b4186af266d2239e57171facbc16d49b759caed6ec5a48c1da0fe"
+    },
+    {
+      "path": "reference/game/items/item_Ingredient_starch_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_Ingredient_starch_1.webp",
+      "bytes": 30282,
+      "sha256": "a398a8aac90bf173460f08584a25bace3b0489f5403f40c7174ca923bd7b1e25"
+    },
+    {
+      "path": "reference/game/items/item_Ingredient_sugar_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_Ingredient_sugar_1.webp",
+      "bytes": 22148,
+      "sha256": "a0cf3a030b55ae9436213f53773d3cb5807f2d5d30dbf577731a601d3775e5eb"
+    },
+    {
+      "path": "reference/game/items/item_bottled_food_4.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_food_4.webp",
+      "bytes": 24968,
+      "sha256": "8c3424450a10f374aa5aef871ed490b06068f5e2483c0ddb874330616fa32c91"
+    },
+    {
+      "path": "reference/game/items/item_bottled_food_5.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_food_5.webp",
+      "bytes": 30820,
+      "sha256": "ce7455334a42ccc7472c3fdbf797ce3d8cc73ad37ff2683b0ce30c11d966a68f"
+    },
+    {
+      "path": "reference/game/items/item_bottled_rec_hp_4.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_rec_hp_4.webp",
+      "bytes": 37892,
+      "sha256": "ac69ee52f82560b72d005c346c099089ae32a8ccf06949db34c0ed44a06b7673"
+    },
+    {
+      "path": "reference/game/items/item_bottled_rec_hp_5.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_bottled_rec_hp_5.webp",
+      "bytes": 30050,
+      "sha256": "9f3a579d98361d5b25203a7b17e7ec3b62b56568f00d170bb9db5f3f0e33e419"
+    },
+    {
+      "path": "reference/game/items/item_byproduct_bean_moss_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_byproduct_bean_moss_1.webp",
+      "bytes": 41656,
+      "sha256": "cff2f0efa0c6895fff3d65e3c3d4fb5f18d5268e88142306301f3555f8ea6351"
+    },
+    {
+      "path": "reference/game/items/item_byproduct_potato_moss_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_byproduct_potato_moss_1.webp",
+      "bytes": 36598,
+      "sha256": "12da84a1dc008256a3f4874dc5d3a8cc001944f7bcc709313692970f7666aef0"
+    },
+    {
+      "path": "reference/game/items/item_copper_bright_cmpt.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/46b0491749740b232f9bc352a1990c6135a6c1b1/public/item-icons/item_copper_bright_cmpt.webp",
+      "bytes": 62310,
+      "sha256": "295e7744180c0e2163bc4ff8e946dd50a2311c1e5f35ce41a0973c12d5db04ad"
+    },
+    {
+      "path": "reference/game/items/item_copper_bright_cube.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/46b0491749740b232f9bc352a1990c6135a6c1b1/public/item-icons/item_copper_bright_cube.webp",
+      "bytes": 48764,
+      "sha256": "895b21d15d1aa3b042188f5bcba3791d4b3e21fb3e3625c6e49197254b056879"
+    },
+    {
+      "path": "reference/game/items/item_copper_cmpt.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_copper_cmpt.webp",
+      "bytes": 50032,
+      "sha256": "5ee23ee6225889f89a35732a5df2360c494596a7f82da7ffde0611ca6a5ae3d3"
+    },
+    {
+      "path": "reference/game/items/item_copper_enr2_cmpt.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_copper_enr2_cmpt.webp",
+      "bytes": 50604,
+      "sha256": "95675baa7cc88dd2ff424858446ece99b9e568efd9f7ade3c9fd604922932db4"
+    },
+    {
+      "path": "reference/game/items/item_copper_enr_cmpt.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_copper_enr_cmpt.webp",
+      "bytes": 51636,
+      "sha256": "31296b5d65d60e6d0f8dc50b108b6158febb01dd83d99cc9011c31b4e666572c"
+    },
+    {
+      "path": "reference/game/items/item_copper_hui_cmpt.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/46b0491749740b232f9bc352a1990c6135a6c1b1/public/item-icons/item_copper_hui_cmpt.webp",
+      "bytes": 47076,
+      "sha256": "143745d0703757b3cfb76e8b2633f2519b8cc543ec99a7e8db5560e0c9fc3f3b"
+    },
+    {
+      "path": "reference/game/items/item_copper_ming_cmpt.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/46b0491749740b232f9bc352a1990c6135a6c1b1/public/item-icons/item_copper_ming_cmpt.webp",
+      "bytes": 46816,
+      "sha256": "85cddde5f2bffcb29b2e787851d980bc2233b086c12d669f8beb808a2f3b7b14"
+    },
+    {
+      "path": "reference/game/items/item_copper_powder.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_copper_powder.webp",
+      "bytes": 34342,
+      "sha256": "d3dd1dfe4bfa4d082eb2e4142c9f551bb486dab3cc29b76440f40df2c00ed4aa"
+    },
+    {
+      "path": "reference/game/items/item_copper_xiranite_hui.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/46b0491749740b232f9bc352a1990c6135a6c1b1/public/item-icons/item_copper_xiranite_hui.webp",
+      "bytes": 54272,
+      "sha256": "8fb855c8da4f79abeef2327b3923d9417fe139621a00dfdf37bab84fa2544e0b"
+    },
+    {
+      "path": "reference/game/items/item_copper_xiranite_ming.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/46b0491749740b232f9bc352a1990c6135a6c1b1/public/item-icons/item_copper_xiranite_ming.webp",
+      "bytes": 37928,
+      "sha256": "54ed65203c9b8211d01b2a528a5856a7c9b84dab8ae0d9324e0c26f6734275af"
+    },
+    {
+      "path": "reference/game/items/item_corp_bean_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_bean_seed_1.webp",
+      "bytes": 33106,
+      "sha256": "32721e14521809da625137ee50e3ae2edddd7021c57b0b743046a4af40e4b5bd"
+    },
+    {
+      "path": "reference/game/items/item_corp_cabbage_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_cabbage_seed_1.webp",
+      "bytes": 19374,
+      "sha256": "70e1412dc8f40140f8113a632eb1a2e3693bcaa129de25b0cee3dc075f6abaeb"
+    },
+    {
+      "path": "reference/game/items/item_corp_canolaflower_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_canolaflower_seed_1.webp",
+      "bytes": 35306,
+      "sha256": "c397c0e3931cc8755785f78dc2dad0aebcc8b8b1a430c47b5044551a1a40f9be"
+    },
+    {
+      "path": "reference/game/items/item_corp_mushroom_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_mushroom_seed_1.webp",
+      "bytes": 28448,
+      "sha256": "f0902a996fdb55b5a461f4be4096e6c8966410c5d80c723e7d4f5d20679d7e2c"
+    },
+    {
+      "path": "reference/game/items/item_corp_potato_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_potato_seed_1.webp",
+      "bytes": 28226,
+      "sha256": "47da9096a9ef4fd0f9e3d352aea36e8e2045fe739496a9c48b925c5a3a40996e"
+    },
+    {
+      "path": "reference/game/items/item_corp_strawberry_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_strawberry_seed_1.webp",
+      "bytes": 28514,
+      "sha256": "e0036edcec3e57c78a40806750601fcee3ed3821418f92efe557eda96d3b277e"
+    },
+    {
+      "path": "reference/game/items/item_corp_sugarcane_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_sugarcane_seed_1.webp",
+      "bytes": 28232,
+      "sha256": "917868ba44c622ce7832d5b69c02ab5b0a4b7fdae834784dd277d542f010030b"
+    },
+    {
+      "path": "reference/game/items/item_corp_tomato_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_tomato_seed_1.webp",
+      "bytes": 34132,
+      "sha256": "dca65f5c5ec0cbc86e8207f66d014830e0663da4584df333be38d2b20c2f1142"
+    },
+    {
+      "path": "reference/game/items/item_corp_whitegourd_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_corp_whitegourd_seed_1.webp",
+      "bytes": 33376,
+      "sha256": "38f4dd5bd1060e49f7eb11c2e21bf651aeda15d3fd0cb16fcfa3b07657874dc2"
+    },
+    {
+      "path": "reference/game/items/item_equip_script_4.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_equip_script_4.webp",
+      "bytes": 48386,
+      "sha256": "1ffd09ed5a612952c16d897f30dfe3868f3dd59ae7f11edf7be8552b7c7b9df3"
+    },
+    {
+      "path": "reference/game/items/item_equip_script_4_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_equip_script_4_1.webp",
+      "bytes": 48976,
+      "sha256": "e35c8d4cb64a3d2266914cdd491f82fa25cb67d4184bc94a2246ff2569882071"
+    },
+    {
+      "path": "reference/game/items/item_equip_script_4_2.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_equip_script_4_2.webp",
+      "bytes": 49350,
+      "sha256": "a669a4d269900bb6504034bdaf61d8e256c66b48ca9e806323ef685e6df87e79"
+    },
+    {
+      "path": "reference/game/items/item_equip_script_4_3.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_equip_script_4_3.webp",
+      "bytes": 61518,
+      "sha256": "c0a29deaca6038d10b09d28be483cbe245d5022c0dd191fe5f8c9bfbe11c1a6f"
+    },
+    {
+      "path": "reference/game/items/item_filter_core.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_filter_core.webp",
+      "bytes": 28136,
+      "sha256": "ecbc4bd1f2bd9106c3f68db7ab0e6d2ca97365d82420667988b276f312a2363e"
+    },
+    {
+      "path": "reference/game/items/item_inn_drink_10.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_inn_drink_10.webp",
+      "bytes": 22698,
+      "sha256": "e2cb075760794449eae7bf2782e8276a05581409df90d6508bdc1f503efd28c9"
+    },
+    {
+      "path": "reference/game/items/item_inn_drink_2.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_inn_drink_2.webp",
+      "bytes": 19652,
+      "sha256": "e6f060d01ba312513061021e09cb8bfb221d72975c78eb695e84725831cdae58"
+    },
+    {
+      "path": "reference/game/items/item_inn_drink_4.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_inn_drink_4.webp",
+      "bytes": 25130,
+      "sha256": "c027fe30bdb7f1e8b112ce453ee6540b314170ba848567e117ededc34d76940e"
+    },
+    {
+      "path": "reference/game/items/item_inn_drink_7.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_inn_drink_7.webp",
+      "bytes": 24752,
+      "sha256": "576791196ab721595002bb63e57470f8d428ae87075adb53d77705f263d2792b"
+    },
+    {
+      "path": "reference/game/items/item_plant_grass_powder_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_grass_powder_1.webp",
+      "bytes": 34244,
+      "sha256": "895961734bbe853ee7d4abe417a86a0e37dfd67265b43588faec9cd0a04a41ec"
+    },
+    {
+      "path": "reference/game/items/item_plant_grass_powder_2.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_grass_powder_2.webp",
+      "bytes": 37656,
+      "sha256": "22f37df1aeb5706324a2c411cf5fc862feb8a1e9fa2f9fc4b718c170d1e0dd70"
+    },
+    {
+      "path": "reference/game/items/item_plant_grass_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_grass_seed_1.webp",
+      "bytes": 33496,
+      "sha256": "d35abc18fc53348aa0150db2fd7331e4b2d058311c783501d00494815c7ad602"
+    },
+    {
+      "path": "reference/game/items/item_plant_grass_seed_2.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_grass_seed_2.webp",
+      "bytes": 22820,
+      "sha256": "8caecc2ecfc1f58ffe85f14a7c8f37cbeaf0636416f3bb5dbf70bef3a85ab6ca"
+    },
+    {
+      "path": "reference/game/items/item_plant_sp_seed_1.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_sp_seed_1.webp",
+      "bytes": 52978,
+      "sha256": "ad56ab57c5f7e9b9a189b1b835c8cacbd502accefe37c6186db9ed46cc14ebab"
+    },
+    {
+      "path": "reference/game/items/item_plant_sp_seed_2.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_sp_seed_2.webp",
+      "bytes": 59742,
+      "sha256": "483d5815f42bc7ca50b0607dd8beadd19acdb13d3322ffba2951fd0de4da5f6b"
+    },
+    {
+      "path": "reference/game/items/item_plant_sp_seed_3.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_sp_seed_3.webp",
+      "bytes": 52406,
+      "sha256": "8b48c9ab8a5596f83d9c2975019cf5e4a16d7311e261b93ba5849503cba070d3"
+    },
+    {
+      "path": "reference/game/items/item_plant_sp_seed_4.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_plant_sp_seed_4.webp",
+      "bytes": 56110,
+      "sha256": "2eb1f41860b004cd7bf1d8e3694aea036b3232a33e0a200a24f5aa674cd56e70"
+    },
+    {
+      "path": "reference/game/items/item_proc_battery_4.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_proc_battery_4.webp",
+      "bytes": 28202,
+      "sha256": "02616345793121953cab97a8463b4efa0784f753080277022bb50cd2ca7ec178"
+    },
+    {
+      "path": "reference/game/items/item_proc_battery_5.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/cf39343723f8c2bacefc505bb98949b170acda64/public/item-icons/item_proc_battery_5.webp",
+      "bytes": 35344,
+      "sha256": "389bf815243ed155b4476e8bc20f3ddfe4397988f150134c8bc341dc49340ccc"
+    },
+    {
+      "path": "reference/game/items/item_proc_battery_6.webp",
+      "kind": "game-item-icon",
+      "source": "https://raw.githubusercontent.com/hsyhhssyy/IndustrialPlanner/46b0491749740b232f9bc352a1990c6135a6c1b1/public/item-icons/item_proc_battery_6.webp",
+      "bytes": 46846,
+      "sha256": "a3c63bb4bb2ca70cb403604fada3d66873ccc2225aa64bf5482e09f18c1eab3d"
     },
     {
       "path": "reference/game/items/lc-battery.webp",

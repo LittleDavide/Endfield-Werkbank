@@ -231,3 +231,61 @@ test('reopens an autosaved layout when a larger footprint makes two buildings ov
   await expect(page.getByTestId('plan-notice')).toHaveCount(0);
   expect(await entities()).toEqual(before);
 });
+
+test('shows the Protocol Stash and a newly illustrated Tal IV recipe', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await ready(page);
+
+  await page.getByTestId('category-warehouse').click();
+  const stash = page.getByTestId('tool-storager_1');
+  const stashArt = stash.locator('img');
+  await expect(stashArt).toHaveAttribute('src', /wuling-storager_1.*\.webp/);
+  await expect
+    .poll(() => stashArt.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await stash.click();
+  await page.keyboard.press('r');
+  const cell = await point(page, 29, 24);
+  await page.mouse.click(cell.x, cell.y);
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          window
+            .__planner!.getState()
+            .layout.entities.find((entity) => entity.typeId === 'storager_1')
+            ?.rotation,
+      ),
+    )
+    .toBe(90);
+
+  await page.getByTestId('category-basicProduction').click();
+  await page.getByTestId('tool-cmpt_mc_1').click();
+  const fitter = await point(page, 36, 24);
+  await page.mouse.click(fitter.x, fitter.y);
+  await page.keyboard.press('Escape');
+  await page.mouse.click(fitter.x, fitter.y);
+  const recipeId = 'component_copper_bright_cmpt_1';
+  const inspector = page.getByRole('complementary', { name: 'Inspektor' });
+  const picker = inspector.getByRole('combobox', {
+    name: 'Rezept',
+    exact: true,
+  });
+  await picker.selectOption(recipeId);
+  await expect(picker.locator(`option[value="${recipeId}"]`)).toHaveAttribute(
+    'style',
+    /item_copper_bright_cmpt.*\.webp/,
+  );
+  await inspector.locator('.recipe-details').click();
+  const product = page.getByRole('dialog').locator('.recipe-product-icon');
+  await expect(product).toHaveAttribute(
+    'src',
+    /item_copper_bright_cmpt.*\.webp/,
+  );
+  await expect
+    .poll(() => product.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+});

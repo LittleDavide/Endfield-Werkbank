@@ -1783,8 +1783,8 @@
       "unique": false,
       "allowsBorder": false,
       "icon": {
-        "name": "storager_1",
-        "available": false
+        "name": "wuling-storager_1",
+        "available": true
       }
     },
     {
