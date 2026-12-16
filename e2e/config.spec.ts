@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('keeps the selected refinery recipe and PAC output item after autosaving', async ({
@@ -231,7 +232,7 @@ test('assigns both products on the rotated Reactor Crucible and clears incompati
     .toBeUndefined();
 });
 
-test('links and unlinks normal Wuling conduits without editing the depot outlet configuration', async ({
+test('keeps a linked Wuling conduit pair through JSON export and import, then unlinks it', async ({
   page,
 }) => {
   await page.goto('/');
@@ -288,6 +289,31 @@ test('links and unlinks normal Wuling conduits without editing the depot outlet 
   await expect(
     inspector.getByText(/Gekoppelt mit Leitungseinlass/),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'JSON exportieren' }).click(),
+  ]);
+  const beforeImport = await page.evaluateHandle(() => window.__planner);
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'Rohrkopplung-Rundlauf.json',
+    mimeType: 'application/json',
+    buffer: await readFile((await download.path())!),
+  });
+  await expect(page.getByTestId('active-plan')).toHaveText(
+    'Rohrkopplung-Rundlauf',
+  );
+  await page.waitForFunction(
+    (planner) => Boolean(window.__planner && window.__planner !== planner),
+    beforeImport,
+  );
+  await beforeImport.dispose();
+  await click(34, 35);
+  await expect(link).toHaveValue(outletId);
+  await expect(canvas).toHaveAttribute(
+    'aria-description',
+    /Gekoppelter Anschluss markiert: Leitungsauslass,/,
+  );
   await click(30, 35);
   await expect(canvas).not.toHaveAttribute(
     'aria-description',

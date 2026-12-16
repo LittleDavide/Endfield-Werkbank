@@ -412,7 +412,21 @@ it('keeps both products of a rotated Crucible on their assigned pipe routes', ()
   expect(tank('right-tank')?.count).toBeGreaterThan(0);
 });
 
-it('bypasses the depot for a paired conduit without disrupting other depot outlets', () => {
+it.each([
+  { fluid: water, tankType: 'liquid_storager_1' },
+  { fluid: 'item_gas_inert', tankType: 'gas_storager_1' },
+])(
+  'moves $fluid through a paired conduit without disrupting other depot outlets',
+  expectPairedConduitFlow,
+);
+
+function expectPairedConduitFlow({
+  fluid,
+  tankType,
+}: {
+  fluid: string;
+  tankType: string;
+}) {
   const [model] = fromPackSites(pack);
   const acid = 'item_liquid_acid';
   const entities: PlacedEntity[] = [
@@ -422,7 +436,7 @@ it('bypasses the depot for a paired conduit without disrupting other depot outle
       x: 20,
       y: 30,
       rotation: 0,
-      config: { portItems: { 'E:1': water }, portLimits: { 'E:1': 30 } },
+      config: { portItems: { 'E:1': fluid }, portLimits: { 'E:1': 30 } },
     },
     pipe(23, 31),
     {
@@ -445,7 +459,7 @@ it('bypasses the depot for a paired conduit without disrupting other depot outle
     pipe(43, 31),
     {
       id: 'paired-tank',
-      typeId: 'liquid_storager_1',
+      typeId: tankType,
       x: 44,
       y: 30,
       rotation: 0,
@@ -469,18 +483,18 @@ it('bypasses the depot for a paired conduit without disrupting other depot outle
   ];
   const state = step(
     createSimulation([{ model, entities }], {
-      depot: { [water]: 200, [acid]: 200 },
+      depot: { [fluid]: 200, [acid]: 200 },
     }),
     60_000,
   );
   const site = state.sites[0]!;
   const tank = (id: string) =>
     site.tanks[site.topology.nodes.findIndex((node) => node.id === id)];
-  expect(tank('paired-tank')).toMatchObject({ item: water });
+  expect(tank('paired-tank')).toMatchObject({ item: fluid });
   expect(tank('paired-tank')?.count).toBeGreaterThan(25);
   expect(tank('depot-tank')).toMatchObject({ item: acid });
   expect(tank('depot-tank')?.count).toBeGreaterThan(25);
-  expect(state.depotDeposited[water] ?? 0).toBe(0);
+  expect(state.depotDeposited[fluid] ?? 0).toBe(0);
   expect(site.portItems.in?.['W:1']).toBeGreaterThan(25);
   expect(site.portItems.out?.['E:1']).toBeGreaterThan(25);
-});
+}
