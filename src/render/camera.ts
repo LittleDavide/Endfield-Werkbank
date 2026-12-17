@@ -16,12 +16,16 @@ export interface Camera extends Point {
 
 const MAX_CELL_SIZE = 48;
 
-export function fitCamera(viewport: Viewport, board: Viewport): Camera {
+export function fitCamera(
+  viewport: Viewport,
+  board: Viewport & { pipeMargin?: number },
+): Camera {
+  const extra = 2 * (board.pipeMargin ?? 0);
   const cellSize = Math.max(
     0.01,
     Math.min(
-      (viewport.width - 2) / board.width,
-      (viewport.height - 2) / board.height,
+      (viewport.width - 2) / (board.width + extra),
+      (viewport.height - 2) / (board.height + extra),
     ),
   );
 

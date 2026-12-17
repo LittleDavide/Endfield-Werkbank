@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest';
 import wuling from '../../data/packs/wuling.json';
 import { fromPack } from '../data/fromPack';
-import { createPlan, updatePlanDepot, updatePlanSite } from '../data/plan';
+import {
+  createPlan,
+  updatePlanDepot,
+  updatePlanSite,
+  withPipeMargin,
+} from '../data/plan';
 import { createEditor } from '../editor/editor';
 import { straightBelt } from '../domain/belts';
 import type { PlacedEntity } from '../domain/placement';
@@ -17,7 +22,7 @@ import {
   sink,
 } from './fixtures';
 import { connectFactoryRoute, optimizeMachineInputs } from './factoryRoutes';
-import { step } from './simulation';
+import { step, createSimulation } from './simulation';
 import { calculateFactory, type FactoryDetailItems } from './calculator';
 
 function path(id: string, points: [number, number][]): PlacedEntity[] {
@@ -259,4 +264,59 @@ it('automatically places a two-lane bridge directly against the machine port', (
   expect(
     end.depotDeposited[crossCargo]! - middle.depotDeposited[crossCargo]!,
   ).toBe(30);
+});
+
+it('routes, previews and simulates a water line across the outermost row', () => {
+  const base = fromPack(wuling);
+  const model = withPipeMargin(base, 1);
+  const water = 'item_liquid_water';
+  const out: PlacedEntity = {
+    id: 'out',
+    typeId: 'udpipe_unloader_1',
+    x: 30,
+    y: 0,
+    rotation: 270,
+    config: { portItems: { 'E:1': water } },
+  };
+  const input: PlacedEntity = {
+    id: 'in',
+    typeId: 'udpipe_loader_1',
+    x: 38,
+    y: 0,
+    rotation: 90,
+  };
+  const machines = [...model.fixedEntities, out, input];
+  const endpoint = (entity: PlacedEntity) => ({
+    entity,
+    port: model.buildings.find((b) => b.id === entity.typeId)!.ports[0]!,
+  });
+  const route = (fixture: typeof model) =>
+    connectFactoryRoute(
+      fixture,
+      machines,
+      endpoint(out),
+      endpoint(input),
+      'pipe',
+    );
+  expect(route(base)).toBeUndefined();
+  expect(route(model)?.cells).toBe(9);
+  const state = createEditor(model).getState;
+  state().replaceLayout(machines);
+  const waypoints = [
+    { x: 31, y: 0 },
+    { x: 31, y: -1 },
+    { x: 39, y: -1 },
+    { x: 39, y: 0 },
+  ];
+  expect(state().previewBelt(waypoints, 'pipe')).toHaveLength(9);
+  expect(
+    state().execute({ kind: 'draw-belt', medium: 'pipe', waypoints }),
+  ).toBe(true);
+  const { entities } = state().layout;
+  expect(entities.filter((e) => e.y === -1)).toHaveLength(9);
+  const end = step(
+    createSimulation([{ model, entities }], { depot: { [water]: 40 } }),
+    60000,
+  );
+  expect(end.depotDeposited[water]).toBeGreaterThan(0);
 });

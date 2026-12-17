@@ -45,8 +45,10 @@ import {
   inspectLayout,
   isPipeDevice,
   layoutDepotBus,
+  isPipeTransport,
   layoutStats,
   manualPipeBridgeLanes,
+  transportMargin,
   transportOccupantAt,
   type EntityIssue,
   type PlacementResult,
@@ -143,6 +145,7 @@ type SelectedTransportSection = TransportSection & {
 };
 
 interface EditorState {
+  site: PlannerFixture['site'];
   eventTags?: readonly string[];
   powerOverlay: boolean;
   togglePowerOverlay: () => void;
@@ -184,6 +187,7 @@ interface EditorState {
   isCellOccupied: (cell: Cell) => boolean;
   getConnectedPorts: () => ReadonlyMap<string, readonly number[]>;
   getSelectedTransportSection: () => SelectedTransportSection | null;
+  requiredPipeMargin: (limit: number) => number;
   getIssues: () => ReadonlyMap<string, EntityIssue>;
   getPowerCoverage: () => PowerCoverage;
   getStats: () => ReturnType<typeof layoutStats>;
@@ -261,11 +265,17 @@ export function createEditor(fixture: PlannerFixture) {
     const future: HistoryEntry[] = [];
     let loadedIds = new Set(fixture.fixedEntities.map(({ id }) => id));
     let selectedTransportCache:
-      | { layout: Layout; id: string; section: SelectedTransportSection | null }
+      | {
+          layout: Layout;
+          site: PlannerFixture['site'];
+          id: string;
+          section: SelectedTransportSection | null;
+        }
       | undefined;
     let derived:
       | {
           layout: Layout;
+          site: PlannerFixture['site'];
           occupied: ReturnType<typeof createOccupancy>;
           bus: ReturnType<typeof layoutDepotBus>;
           stats: ReturnType<typeof layoutStats>;
@@ -276,10 +286,10 @@ export function createEditor(fixture: PlannerFixture) {
       | undefined;
 
     function getDerived() {
-      const { layout } = get();
-      if (derived?.layout !== layout) {
+      const { layout, site } = get();
+      if (derived?.layout !== layout || derived.site !== site) {
         const { occupied, issues, bus } = inspectLayout(
-          fixture.site,
+          site,
           layout.entities,
           buildings,
           unknownTypes,
@@ -325,17 +335,13 @@ export function createEditor(fixture: PlannerFixture) {
         }
         derived = {
           layout,
+          site,
           occupied,
           bus,
           connectedPorts,
           issues,
           power: resolvePowerCoverage(layout.entities, buildings, issues),
-          stats: layoutStats(
-            fixture.site,
-            occupied,
-            layout.entities,
-            buildings,
-          ),
+          stats: layoutStats(site, occupied, layout.entities, buildings),
         };
       }
       return derived;
@@ -411,6 +417,7 @@ export function createEditor(fixture: PlannerFixture) {
       if (!id || selectedIds.length !== 1) return null;
       if (
         selectedTransportCache?.layout === layout &&
+        selectedTransportCache.site === get().site &&
         selectedTransportCache.id === id
       )
         return selectedTransportCache.section;
@@ -458,7 +465,7 @@ export function createEditor(fixture: PlannerFixture) {
           };
         }
       }
-      selectedTransportCache = { layout, id, section };
+      selectedTransportCache = { layout, site: get().site, id, section };
       return section;
     }
 
@@ -523,7 +530,7 @@ export function createEditor(fixture: PlannerFixture) {
         let result: PlacementResult = building.unavailable
           ? { kind: 'unavailable', reason: building.unavailable }
           : classifyPlacement(
-              fixture.site,
+              get().site,
               occupied,
               building,
               position,
@@ -612,7 +619,7 @@ export function createEditor(fixture: PlannerFixture) {
       )
         return { kind: 'unique', name: building.name, typeId: building.id };
       return classifyPlacement(
-        fixture.site,
+        get().site,
         getDerived().occupied,
         building,
         anchor,
@@ -690,7 +697,8 @@ export function createEditor(fixture: PlannerFixture) {
       waypoints: readonly Cell[],
       medium: TransportMedium = 'belt',
     ): BeltTile[] {
-      const { site } = fixture;
+      const { site } = get();
+      const margin = transportMargin(site, medium);
       const [start] = waypoints;
       const segment = medium === 'pipe' ? pipe : belt;
       if (
@@ -700,10 +708,10 @@ export function createEditor(fixture: PlannerFixture) {
           ({ x, y }) =>
             !Number.isInteger(x) ||
             !Number.isInteger(y) ||
-            x < -1 ||
-            y < -1 ||
-            x > site.width ||
-            y > site.height,
+            x < -1 - margin ||
+            y < -1 - margin ||
+            x > site.width + margin ||
+            y > site.height + margin,
         )
       )
         return [];
@@ -1260,6 +1268,7 @@ export function createEditor(fixture: PlannerFixture) {
       powerOverlay: false,
       togglePowerOverlay: () =>
         set(({ powerOverlay }) => ({ powerOverlay: !powerOverlay })),
+      site: fixture.site,
       layout: { entities: fixture.fixedEntities.slice(), nextId: 1 },
       selectedIds: [],
       focusRequest: null,
@@ -1339,6 +1348,29 @@ export function createEditor(fixture: PlannerFixture) {
       isCellOccupied: (cell) => getDerived().occupied.has(cellKey(cell)),
       getConnectedPorts: () => getDerived().connectedPorts,
       getSelectedTransportSection,
+      requiredPipeMargin(limit) {
+        if (!limit) return 0;
+        const { site, layout } = get();
+        let minimum = 0;
+        for (const entity of layout.entities) {
+          const pipe = buildings.get(entity.typeId);
+          if (!pipe || !isPipeTransport(pipe)) continue;
+          const size = rotateFootprint(
+            pipe.width,
+            pipe.height,
+            entity.rotation,
+          );
+          const needed = Math.max(
+            -entity.x,
+            -entity.y,
+            entity.x + size.width - site.width,
+            entity.y + size.height - site.height,
+          );
+          // An import may already contain invalid entities beyond the old boundary.
+          if (needed <= limit) minimum = Math.max(minimum, needed);
+        }
+        return minimum;
+      },
       getIssues: () => getDerived().issues,
       getPowerCoverage: () => getDerived().power,
       getStats: () => getDerived().stats,

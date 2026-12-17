@@ -230,11 +230,12 @@ export function createBuildingLayer(
   }
 
   function intersectsSite({ x, y }: Cell, width: number, height: number) {
+    const margin = fixture.site.pipeMargin ?? 0;
     return (
-      x < fixture.site.width &&
-      y < fixture.site.height &&
-      x + width > 0 &&
-      y + height > 0
+      x < fixture.site.width + margin &&
+      y < fixture.site.height + margin &&
+      x + width > -margin &&
+      y + height > -margin
     );
   }
 

@@ -741,9 +741,11 @@ function SitePreview({
     if (!context) return;
     const old = new Set(site.priorIds);
     const types = new Map(model.buildings.map((type) => [type.id, type]));
-    const { width, height, border } = model.site;
-    const scale = canvas.current!.width / width;
-    context.setTransform(scale, 0, 0, scale, 0, 0);
+    const { width, height, border, pipeMargin: margin = 0 } = model.site;
+    const scale = canvas.current!.width / (width + 2 * margin);
+    context.setTransform(scale, 0, 0, scale, margin * scale, margin * scale);
+    context.fillStyle = tokens['board-edge'];
+    context.fillRect(-margin, -margin, width + 2 * margin, height + 2 * margin);
     context.fillStyle = tokens['surface-alt'];
     context.fillRect(0, 0, width, height);
     context.fillStyle = tokens.surface;
@@ -814,8 +816,8 @@ function SitePreview({
             ? `Layoutvorschlag für ${displaySiteName(site.id, site.name, language)}`
             : `Proposed layout for ${displaySiteName(site.id, site.name, language)}`
         }
-        width={model.site.width * scale}
-        height={model.site.height * scale}
+        width={(model.site.width + 2 * (model.site.pipeMargin ?? 0)) * scale}
+        height={(model.site.height + 2 * (model.site.pipeMargin ?? 0)) * scale}
       />
       <p>
         {site.locked && (language === 'de' ? 'Gesperrt · ' : 'Locked · ')}

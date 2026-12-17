@@ -24,6 +24,22 @@ import { rotateSide, type Port, type TransportMedium } from './ports';
 export interface SiteBounds extends Footprint {
   border: number;
   pipeLimit?: number;
+  pipeMargin?: number;
+}
+
+// A planning aid, independent of in-game distances and pipe device limits.
+export const MAX_PIPE_MARGIN = 32;
+
+export function transportMargin(site: SiteBounds, medium: TransportMedium) {
+  return medium === 'pipe' ? (site.pipeMargin ?? 0) : 0;
+}
+
+export function isPipeTransport(building: BuildingFootprint) {
+  return (
+    building.transportMedium === 'pipe' &&
+    !!building.transport &&
+    building.allowsBorder
+  );
 }
 
 export interface BuildingFootprint extends Footprint {
@@ -359,14 +375,15 @@ export function classifyPlacement(
   );
   const right = x + width;
   const bottom = y + height;
+  const margin = isPipeTransport(building) ? (site.pipeMargin ?? 0) : 0;
 
   if (
     !Number.isInteger(x) ||
     !Number.isInteger(y) ||
-    x < 0 ||
-    y < 0 ||
-    right > site.width ||
-    bottom > site.height
+    x < -margin ||
+    y < -margin ||
+    right > site.width + margin ||
+    bottom > site.height + margin
   ) {
     return { kind: 'outside' };
   }

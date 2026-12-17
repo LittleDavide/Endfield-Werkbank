@@ -97,7 +97,7 @@ Bekannte Werte für Tal IV, laut Recherche; **[U]** heißt unsicher, im Import z
 - Zahnrad-, Verpackungs- und Füllanlage 6×4; Pylon 2×2 mit 12×12 Versorgungsfläche; PAC 9×9 mit 14 Ein- und 6 Ausgängen
 - Die Bussegmente und Busanschlüsse jeder Baufläche belegen feste Felder aus dem Paket. Bei Ladern und Entladern muss die gedrehte Kante gegenüber dem Bandport bündig an einem Busanschluss oder einem damit verbundenen Segment liegen. Eine gemeinsame Randzelle reicht.
 
-Wuling hat eine 80×80-Hauptbasis, drei 50×50-Sub-Basen und den Alten Damm mit 65×65 Kernfeldern. Dazu kommen je zehn Randfelder pro Seite. Die beiden Anbaugebiete haben 44×44 bzw. 38×38 Kernfelder, je 20 Randfelder pro Seite und Zäune sowie Terminals aus dem Paket. Sie beginnen ohne PAC. In Wuling lassen sich Busanschlüsse im Kern platzieren. Bussegmente im Kern brauchen eine Kantenverbindung zu einem Anschluss.
+Das [Wuling-Paket im Planner](WULING_PARITY.md) hat eine 80×80-Hauptbasis, drei 50×50-Sub-Basen und den Alten Damm mit 65×65 Kernfeldern. Dazu kommen je zehn Randfelder pro Seite. Die beiden Anbaugebiete haben 44×44 bzw. 38×38 Kernfelder, je 20 Randfelder pro Seite und Zäune sowie Terminals aus dem Paket. Sie beginnen ohne PAC. In Wuling lassen sich Busanschlüsse im Kern platzieren. Bussegmente im Kern brauchen eine Kantenverbindung zu einem Anschluss.
 
 ## 6. Simulation (ab M3)
 
@@ -126,6 +126,7 @@ Vorlage: der C#-Kern unter `simulation/` im Commit `ec1d62d` mit Tests für Zeit
 - Export und Import als JSON-Datei. Der Nutzer kann mehrere benannte Pläne bzw. Varianten anlegen.
 - Format: `{ schemaVersion, dataVersion, regions: [{ id, sites: [{ id, entities: [...] }] }], transfers: [...] }`
 - Unterstützt werden Pläne mit `schemaVersion: 2` und den Quell-IDs des Datenpakets. Alte v1-Pläne werden abgelehnt, ohne gespeicherte Dateien oder den aktiven Plan zu verändern.
+- Unter **Plan → Rohrrand** sind pro Plan 0 bis 32 Zusatzfelder je Seite einstellbar (optionales JSON-Feld `pipeMargin`, ganzzahlig, Standard 0). Die Obergrenze ist eine technische Planungshilfe. Sie sagt nichts über Spielgrenzen oder Meter pro Feld aus. Auf auswählbaren Flächen mit Rohrlogistik dürfen nur Rohrsegmente, Rohrverteiler, Sammler, Brücken und Ventile diesen Bereich nutzen. Das Bauraster für Maschinen und Bänder bleibt unverändert. Die Werkbank prüft vor dem Verkleinern alle Standorte und zeigt bei belegtem Rand die Mindestbreite an. Stellt Rückgängig oder Wiederholen ein Aussenrohr wieder her, wächst der Rand bei Bedarf mit.
 - Neue Pläne enthalten alle Regionen und Bauflächen der geladenen Datenpakete mit den jeweiligen Start-PACs. Beim Laden ergänzt die App fehlende Regionen und Flächen. Feste Infrastruktur kommt direkt aus dem Paket.
 - Undo, Redo, Auswahl und Kamera bleiben beim Wechsel je Baufläche erhalten. Die Zwischenablage gilt für die Region, aus der die Gruppe kopiert wurde.
 - Jede Region kann optional `depot` mit `initialStock`, `inflowPerMinute` und `cap` speichern. Autosave und JSON-Export übernehmen die Einstellungen. Der Simulationstakt und aktuelle Bestände gehören zur laufenden Sitzung.
