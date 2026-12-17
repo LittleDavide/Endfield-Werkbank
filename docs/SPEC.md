@@ -97,7 +97,7 @@ Bekannte Werte für Tal IV, laut Recherche; **[U]** heißt unsicher, im Import z
 - Zahnrad-, Verpackungs- und Füllanlage 6×4; Pylon 2×2 mit 12×12 Versorgungsfläche; PAC 9×9 mit 14 Ein- und 6 Ausgängen
 - Die Bussegmente und Busanschlüsse jeder Baufläche belegen feste Felder aus dem Paket. Bei Ladern und Entladern muss die gedrehte Kante gegenüber dem Bandport bündig an einem Busanschluss oder einem damit verbundenen Segment liegen. Eine gemeinsame Randzelle reicht.
 
-Wuling hat eine 80×80-Hauptbasis, drei 50×50-Sub-Basen und den Alten Damm mit 65×65 Kernfeldern. Dazu kommen je zehn Randfelder pro Seite. Die beiden Anbaugebiete haben 44×44 bzw. 38×38 Kernfelder, je 20 Randfelder pro Seite und Zäune sowie Terminals aus dem Paket. Sie beginnen ohne PAC. In Wuling lassen sich Busanschlüsse im Kern platzieren. Bussegmente im Kern brauchen eine Kantenverbindung zu einem Anschluss.
+Das [Wuling-Paket im Planner](WULING_PARITY.md) hat eine 80×80-Hauptbasis, drei 50×50-Sub-Basen und den Alten Damm mit 65×65 Kernfeldern. Dazu kommen je zehn Randfelder pro Seite. Die beiden Anbaugebiete haben 44×44 bzw. 38×38 Kernfelder, je 20 Randfelder pro Seite und Zäune sowie Terminals aus dem Paket. Sie beginnen ohne PAC. In Wuling lassen sich Busanschlüsse im Kern platzieren. Bussegmente im Kern brauchen eine Kantenverbindung zu einem Anschluss.
 
 ## 6. Simulation (ab M3)
 
