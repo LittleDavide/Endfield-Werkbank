@@ -69,7 +69,11 @@ export function App({ planStore }: { planStore: PlanStore }) {
   const siteId = useStore(plans, (state) => state.siteId);
   const regionId = useStore(plans, (state) => state.regionId);
   const transfers = useStore(plans, (state) => state.transfers);
-  const { editor, fixture } = plans.getSite(siteId, regionId);
+  const { editor } = plans.getSite(siteId, regionId);
+  const fixture = useStore(
+    plans,
+    (state) => plans.getSite(state.siteId, state.regionId).fixture,
+  );
   const siteOptions = plans
     .getFactorySites(regionId)
     .map(({ fixture }) => fixture.site);

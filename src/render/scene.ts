@@ -84,7 +84,9 @@ export async function createPlannerScene(
   const cacheLayers = [buildings.contents, buildings.ports];
   const cacheResolution = Math.min(
     32,
-    CACHE_MAX_PIXELS / Math.max(fixture.site.width, fixture.site.height),
+    CACHE_MAX_PIXELS /
+      (Math.max(fixture.site.width, fixture.site.height) +
+        2 * (fixture.site.pipeMargin ?? 0)),
   );
   world.addChild(
     grid,
@@ -106,7 +108,10 @@ export async function createPlannerScene(
   app.canvas.setAttribute('role', 'img');
   app.canvas.setAttribute(
     'aria-label',
-    `Raster mit ${fixture.site.width} × ${fixture.site.height} Feldern`,
+    `Raster mit ${fixture.site.width} × ${fixture.site.height} Feldern` +
+      (fixture.site.pipeMargin
+        ? `, Rohrrand ${fixture.site.pipeMargin} ${fixture.site.pipeMargin === 1 ? 'Feld' : 'Felder'} je Seite`
+        : ''),
   );
   app.canvas.setAttribute('data-testid', 'planner-canvas');
   host.appendChild(app.canvas);

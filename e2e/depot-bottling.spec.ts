@@ -139,3 +139,56 @@ test('bottles depot water in Wuling without a pump and keeps the same flow after
   expect(await exportPlan(page)).toEqual(exported);
   expect(await run()).toEqual(before);
 });
+
+test('returns water through a pipe margin above the Wuling grid after import', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const plan = await exportPlan(page);
+  plan.pipeMargin = 1;
+  const wuling = plan.regions.find(({ id }) => id === 'wuling')!;
+  wuling.depot = {
+    initialStock: { [water]: 40 },
+    inflowPerMinute: {},
+    cap: 200,
+  };
+  const main = wuling.sites.find(({ id }) => id === 'wuling_protocol_core')!;
+  main.entities.push(
+    {
+      ...entity('out', 'udpipe_unloader_1', 30, 0, {
+        portItems: { 'E:1': water },
+      }),
+      rotation: 270,
+    },
+    { ...entity('in', 'udpipe_loader_1', 38, 0), rotation: 90 },
+    ...Array.from({ length: 9 }, (_, i): PlacedEntity => ({
+      ...entity('pipe-' + i, 'pipe_straight_1x1', 31 + i, -1),
+      lanes: [{ from: i === 0 ? 'S' : 'W', to: i === 8 ? 'S' : 'E' }],
+    })),
+  );
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'Kreislauf.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(plan)),
+  });
+  await expect(page.getByTestId('active-plan')).toHaveText('Kreislauf');
+  await expect(page.getByTestId('planner-canvas')).toHaveAttribute(
+    'aria-label',
+    /Rohrrand 1/,
+  );
+  await page.getByRole('button', { name: 'Vorspulen', exact: true }).click();
+  const chooser = page.getByRole('dialog', { name: 'Vorspulen' });
+  await chooser.getByLabel('Zeitraum').selectOption('10min');
+  await chooser.getByRole('button', { name: 'Vorspulen' }).click();
+  const report = page.getByRole('dialog', { name: 'Bericht' });
+  await expect(report).toBeVisible();
+  const row = report
+    .getByTestId('regional-depot')
+    .getByRole('row', { name: /^Wuling Sauberes Wasser/ });
+  await expect(row).toContainText('120 /min');
+  const snapshot = await page.evaluate(() => window.__planner!.simSnapshot());
+  expect(
+    snapshot.report!.depot.find((row) => row.itemId === 'item_liquid_water')
+      ?.stored.perMinute,
+  ).toBe(120);
+});

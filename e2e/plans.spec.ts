@@ -287,3 +287,80 @@ test('imports and re-exports the native Jingyu Hetonite reference', async ({
     expected.regions.find(({ id }) => id === 'wuling'),
   );
 });
+
+for (const width of [1440, 960]) {
+  test(`pipe margin supports external editing and preserves the factory edge at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await plannerReady(page);
+    const canvas = page.getByTestId('planner-canvas');
+    await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+    await expect(canvas).toHaveAttribute('aria-label', /100 × 100/);
+    const dialog = page.getByRole('dialog', { name: 'Rohrrand' });
+    async function setMargin(n: number) {
+      await page.getByRole('button', { name: 'Plan', exact: true }).click();
+      await page.getByRole('button', { name: /Rohrrand/ }).click();
+      await expect(dialog).toContainText('Planungshilfe');
+      const input = dialog.getByRole('spinbutton');
+      await expect(input).toBeFocused();
+      await input.fill(String(n));
+      await input.press('Enter');
+    }
+    await setMargin(4);
+    await expect(canvas).toHaveAttribute('aria-label', /Rohrrand 4/);
+    await plannerReady(page);
+    await page.keyboard.press('f');
+    const orig = (await entities(page)).length;
+    const point = (x: number) =>
+      page.evaluate((x) => window.__planner!.cellToScreen(x, 46), x);
+    const start = await point(3);
+    const end = await point(-3);
+    for (const key of ['b', 'u']) {
+      await page.keyboard.press(key);
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(end.x, end.y, { steps: 5 });
+      if (key === 'b')
+        await expect(page.getByTestId('placement-hint')).toHaveText(
+          'Ausserhalb der Baufläche',
+        );
+      else await expect(page.getByTestId('pipe-travel-hint')).toBeVisible();
+      await page.mouse.up();
+      await page.keyboard.press('Escape');
+      await expect
+        .poll(() => entities(page))
+        .toHaveLength(orig + (key === 'u' ? 7 : 0));
+    }
+    const before = await entities(page);
+    await page.mouse.click(end.x, end.y);
+    await page.keyboard.press('Delete');
+    await expect.poll(() => entities(page)).toHaveLength(orig + 6);
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => entities(page)).toEqual(before);
+    await setMargin(2);
+    await expect(dialog.getByRole('alert')).toContainText('mindestens 3');
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(page.getByTestId('plan-save-status')).toHaveText(
+      'Gespeichert',
+    );
+    const exported = await exportText(page);
+    expect(JSON.parse(exported).pipeMargin).toBe(4);
+    await page.getByRole('button', { name: 'Plan', exact: true }).click();
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: 'JSON importieren' }).click(),
+    ]);
+    await chooser.setFiles({
+      name: 'Rohre.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(exported),
+    });
+    await expect(page.getByTestId('active-plan')).toHaveText('Rohre', {
+      timeout: 15_000,
+    });
+    await expect(canvas).toHaveAttribute('aria-label', /Rohrrand 4/);
+    await expect.poll(() => entities(page)).toEqual(before);
+  });
+}

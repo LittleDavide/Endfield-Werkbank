@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import talIv from '../../data/packs/tal-iv.json';
 import wuling from '../../data/packs/wuling.json';
-import { fromPack } from './fromPack';
+import { fromPack, fromPackSites } from './fromPack';
 import { talIvFixture } from './fixtures/tal-iv-m1';
 import {
   createPlan,
@@ -9,6 +9,7 @@ import {
   importPlan,
   parsePlan,
   updatePlanSite,
+  withPipeMargin,
 } from './plan';
 import type { PlacedEntity } from '../domain/placement';
 
@@ -94,4 +95,23 @@ it('rejects old v1 plan files without changing the current v2 JSON contract', ()
   expect(() =>
     importPlan(JSON.stringify({ ...current, schemaVersion: 1 }), fixture),
   ).toThrow('Alte Pläne im Schema 1 werden nicht mehr unterstützt.');
+});
+
+it.each([-1, 33, 0.5, '1', null])(
+  'rejects invalid plan pipe margin %j',
+  (pipeMargin) => {
+    expect(() => parsePlan({ ...createPlan(fixture), pipeMargin })).toThrow();
+  },
+);
+
+it('limits the margin to selectable sites with pipe logistics and leaves source fixtures unchanged', () => {
+  const tal = fromPack(talIv);
+  expect(withPipeMargin(tal, 32)).toBe(tal);
+  for (const model of fromPackSites(wuling)) {
+    const bounded = withPipeMargin(model, 32);
+    expect(bounded.site.pipeMargin).toBe(
+      model.site.factoryPlanning === false ? undefined : 32,
+    );
+    expect(model.site.pipeMargin).toBeUndefined();
+  }
 });

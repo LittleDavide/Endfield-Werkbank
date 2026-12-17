@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { findDuplicateUniqueType, layoutCountKinds } from '../domain/placement';
+import {
+  findDuplicateUniqueType,
+  layoutCountKinds,
+  MAX_PIPE_MARGIN,
+} from '../domain/placement';
 
 const id = z.string().min(1);
 const cellIndex = z.number().int().nonnegative();
@@ -151,6 +155,8 @@ const buildingSchema = z
     },
   );
 
+export const pipeMarginSchema = z.int().min(0).max(MAX_PIPE_MARGIN);
+
 const siteSchema = z
   .object({
     id,
@@ -160,6 +166,7 @@ const siteSchema = z
     border: cellIndex,
     factoryPlanning: z.boolean().optional(),
     pipeLimit: cellIndex.optional(),
+    pipeMargin: pipeMarginSchema.optional(),
   })
   .refine(({ width, height, border }) => 2 * border < Math.min(width, height), {
     path: ['border'],

@@ -13,6 +13,7 @@ import {
   classifyPlacement,
   createSiteInfrastructure,
   inspectLayout,
+  transportMargin,
   transportOccupantAt,
   type PlacedEntity,
 } from '../domain/placement';
@@ -150,6 +151,7 @@ export function connectFactoryRoute(
     types.get(sink.entity.typeId)!,
     sink.port,
   );
+  const margin = transportMargin(model.site, medium);
   const target = cellKey(end.adjacent);
   const blocked = new Set(keepFree.map(cellKey));
   blocked.delete(cellKey(begin.adjacent));
@@ -235,10 +237,10 @@ export function connectFactoryRoute(
       const cell = { x: cursor.cell.x + offset.x, y: cursor.cell.y + offset.y };
       if (
         blocked.has(cellKey(cell)) ||
-        cell.x < 0 ||
-        cell.y < 0 ||
-        cell.x >= model.site.width ||
-        cell.y >= model.site.height
+        cell.x < -margin ||
+        cell.y < -margin ||
+        cell.x >= model.site.width + margin ||
+        cell.y >= model.site.height + margin
       )
         continue;
       const from = opposite[to];

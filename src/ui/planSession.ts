@@ -9,6 +9,7 @@ import {
   readPlan,
   updatePlanDepot,
   updatePlanSite,
+  withPipeMargin,
   type Plan,
 } from '../data/plan';
 import {
@@ -22,7 +23,7 @@ import {
   sameDepotSettings,
   type DepotSettings,
 } from '../data/depotSettings';
-import type { PlannerFixture } from '../data/schema';
+import { pipeMarginSchema, type PlannerFixture } from '../data/schema';
 import {
   transferableItems,
   transfersSchema,
@@ -35,6 +36,7 @@ const AUTOSAVE_MS = 500;
 const DEFAULT_NAME = 'Mein Plan';
 
 interface PlanSessionState {
+  pipeMargin: number;
   eventTags?: readonly string[];
   plans: PlanSummary[];
   active: PlanSummary | null;
@@ -78,6 +80,7 @@ export function createPlanSession(
   }
   const lastSites = new Map<string, string>();
   const state = createStore<PlanSessionState>(() => ({
+    pipeMargin: 0,
     plans: [],
     active: null,
     busy: false,
@@ -169,18 +172,62 @@ export function createPlanSession(
     }, AUTOSAVE_MS);
   }
 
+  function applyPipeMargin(margin: number) {
+    for (const site of allSites) {
+      const model = withPipeMargin(site.fixture, margin);
+      if (model === site.fixture) continue;
+      site.fixture = model;
+      site.editor.setState({ site: model.site });
+    }
+  }
+
+  function minimumPipeMargin() {
+    return Math.max(
+      ...allSites.map(({ editor, fixture }) =>
+        editor.getState().requiredPipeMargin(fixture.site.pipeMargin ?? 0),
+      ),
+    );
+  }
+
+  // Undo may restore a deleted route after the user has shrunk the margin.
+  let largestMargin = 0;
+  function setPipeMargin(value: number) {
+    if (!current || state.getState().busy) return false;
+    const margin = pipeMarginSchema.parse(value);
+    const previous = state.getState().pipeMargin;
+    if (margin === previous) return true;
+    if (margin < previous && minimumPipeMargin() > margin) return false;
+    const plan = { ...current.plan };
+    if (margin) plan.pipeMargin = margin;
+    else delete plan.pipeMargin;
+    largestMargin = Math.max(largestMargin, margin);
+    applyPipeMargin(margin);
+    queueSave({ ...current, plan });
+    state.setState({ pipeMargin: margin });
+    return true;
+  }
+
   function watchEditor() {
-    const unsubscribes = allSites.map(({ editor, fixture }) =>
-      editor.subscribe((next, previous) => {
+    const unsubscribes = allSites.map((site) =>
+      site.editor.subscribe((next, previous) => {
         if (
           !current ||
           replacing ||
           next.layout.entities === previous.layout.entities
         )
           return;
+        const margin = state.getState().pipeMargin;
+        if (margin < largestMargin && next.getIssues().size) {
+          const restored = next.requiredPipeMargin(largestMargin);
+          if (restored > margin) setPipeMargin(restored);
+        }
         queueSave({
           ...current,
-          plan: updatePlanSite(current.plan, fixture, next.layout.entities),
+          plan: updatePlanSite(
+            current.plan,
+            site.fixture,
+            next.layout.entities,
+          ),
         });
       }),
     );
@@ -239,6 +286,8 @@ export function createPlanSession(
   ) {
     replacing = true;
     try {
+      largestMargin = entry?.plan.pipeMargin ?? 0;
+      applyPipeMargin(largestMargin);
       for (const site of allSites) {
         site.editor.setState({ eventTags: entry?.plan.eventTags });
         site.editor
@@ -259,6 +308,7 @@ export function createPlanSession(
       );
       state.setState({
         active: entry ? summary(entry) : null,
+        pipeMargin: largestMargin,
         dirty: false,
         saveConflict: false,
         notice: updated ? updateNotice : null,
@@ -346,6 +396,8 @@ export function createPlanSession(
   return {
     ...state,
     watchEditor,
+    setPipeMargin,
+    minimumPipeMargin,
     eventGroups,
     setEventTags(eventTags: readonly string[] | undefined) {
       if (!current || state.getState().busy) return;

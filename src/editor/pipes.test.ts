@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import pack from '../../data/packs/wuling.json';
+import { withPipeMargin } from '../data/plan';
 import { fromPackSites } from '../data/fromPack';
 import { createEditor } from './editor';
 
@@ -135,4 +136,35 @@ it('starts and ends routes at the independent axes of a manually placed connecto
       .inspectPorts(bridge)
       .filter(({ connected }) => connected),
   ).toHaveLength(4);
+});
+
+it('extends only pipe logistics to the exact four corners of the planning margin', () => {
+  const state = createEditor(withPipeMargin(model, 3)).getState;
+  const { width, height } = model.site;
+  const place = (typeId: string, x: number, y: number) =>
+    state().execute({ kind: 'place', typeId, cell: { x, y }, rotation: 0 });
+  for (const x of [-3, width + 2])
+    for (const y of [-3, height + 2]) {
+      expect(place('pipe_splitter', x, y)).toBe(true);
+    }
+  expect(place('pipe_splitter', width + 3, 40)).toBe(false);
+  expect(place('udpipe_loader_1', -2, 40)).toBe(false);
+  expect(place('furnance_1', -2, 40)).toBe(false);
+  const waypoints = [
+    { x: 2, y: 40 },
+    { x: -3, y: 40 },
+  ];
+  for (const medium of ['belt', 'pipe'] as const) {
+    const path = [waypoints[0]!, { x: medium === 'belt' ? -1 : -4, y: 40 }];
+    expect(state().previewBelt(path, medium).at(-1)?.result.kind).toBe(
+      'outside',
+    );
+    expect(
+      state().execute({ kind: 'draw-belt', medium, waypoints: path }),
+    ).toBe(false);
+  }
+  expect(
+    state().execute({ kind: 'draw-belt', medium: 'pipe', waypoints }),
+  ).toBe(true);
+  expect(state().getIssues().size).toBe(0);
 });

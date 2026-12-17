@@ -7,7 +7,7 @@ import {
   type Cell,
   type Rotation,
 } from '../domain/geometry';
-import type { PlacedEntity } from '../domain/placement';
+import { transportMargin, type PlacedEntity } from '../domain/placement';
 import type { BeltPlacementResult, PlannerEditor } from '../editor/editor';
 import {
   locatePort,
@@ -496,9 +496,11 @@ export function attachCanvasControls(
   }
 
   function beltCell(cell: Cell): Cell {
+    // Retain one invalid cell past each edge for the blocked-route preview.
+    const margin = transportMargin(fixture.site, activeMedium() ?? 'belt');
     return {
-      x: Math.max(-1, Math.min(fixture.site.width, cell.x)),
-      y: Math.max(-1, Math.min(fixture.site.height, cell.y)),
+      x: Math.max(-1 - margin, Math.min(fixture.site.width + margin, cell.x)),
+      y: Math.max(-1 - margin, Math.min(fixture.site.height + margin, cell.y)),
     };
   }
 
