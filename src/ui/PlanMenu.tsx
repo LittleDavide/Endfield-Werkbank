@@ -2,10 +2,11 @@ import { localizedPlanMessage } from './localization/appDiagnostic';
 import { useLocale } from './localization/LocaleProvider';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useStore } from 'zustand';
+import { MAX_PIPE_MARGIN } from '../domain/placement';
 import type { PlanSummary } from '../data/planStore';
 import type { PlanSession } from './planSession';
 
-type Action = 'create' | 'rename' | 'duplicate' | 'delete';
+type Action = 'create' | 'rename' | 'duplicate' | 'delete' | 'pipeMargin';
 
 function planLabel(plan: PlanSummary, plans: readonly PlanSummary[]) {
   const matches = plans.filter(
@@ -23,12 +24,15 @@ function planLabel(plan: PlanSummary, plans: readonly PlanSummary[]) {
 export function PlanMenu({ session }: { session: PlanSession }) {
   const { language, t } = useLocale();
   const actions = {
+    pipeMargin: { title: t.pipeMargin, submit: t.save },
     create: { title: t.newPlan, submit: t.create },
     rename: { title: t.renamePlan, submit: t.rename },
     duplicate: { title: t.duplicatePlan, submit: t.duplicate },
     delete: { title: t.deletePlan, submit: t.delete },
   } satisfies Record<Action, { title: string; submit: string }>;
-  const { active, plans, busy, error, notice, eventTags } = useStore(session);
+  const { active, plans, busy, error, notice, eventTags, pipeMargin } =
+    useStore(session);
+  const [minimum, setMinimum] = useState(0);
   const activeGroups = eventTags ?? session.eventGroups;
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
@@ -42,13 +46,21 @@ export function PlanMenu({ session }: { session: PlanSession }) {
 
   function choose(next: Action) {
     setOpen(false);
+    setMinimum(0);
     setAction(next);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!action) return;
-    const name = String(new FormData(event.currentTarget).get('name') ?? '');
+    const data = new FormData(event.currentTarget);
+    if (action === 'pipeMargin') {
+      if (session.setPipeMargin(Number(data.get('pipeMargin'))))
+        dialog.current?.close();
+      else setMinimum(session.minimumPipeMargin());
+      return;
+    }
+    const name = String(data.get('name') ?? '');
     dialog.current?.close();
     if (action === 'delete') void session.deleteCurrent();
     else void session[action](name);
@@ -152,6 +164,13 @@ export function PlanMenu({ session }: { session: PlanSession }) {
             >
               {t.importJson}
             </button>
+            <button
+              type="button"
+              disabled={!active}
+              onClick={() => choose('pipeMargin')}
+            >
+              {t.pipeMargin} · {pipeMargin}
+            </button>
           </div>
           {active && session.eventGroups.length > 0 && (
             <fieldset className="plan-event-groups">
@@ -227,7 +246,30 @@ export function PlanMenu({ session }: { session: PlanSession }) {
             <header className="panel-header">
               <h2 id="plan-dialog-title">{actions[action].title}</h2>
             </header>
-            {action === 'delete' ? (
+            {action === 'pipeMargin' ? (
+              <>
+                <p id="pipe-margin-help">{t.pipeMarginHelp}</p>
+                <label>
+                  {t.pipeMarginCells} (0–{MAX_PIPE_MARGIN})
+                  <input
+                    name="pipeMargin"
+                    type="number"
+                    required
+                    min={0}
+                    max={MAX_PIPE_MARGIN}
+                    step={1}
+                    defaultValue={pipeMargin}
+                    aria-describedby="pipe-margin-help"
+                    onChange={() => setMinimum(0)}
+                  />
+                </label>
+                {minimum > 0 && (
+                  <p role="alert">
+                    {t.pipeMarginOccupied.replace('{min}', String(minimum))}
+                  </p>
+                )}
+              </>
+            ) : action === 'delete' ? (
               <p>
                 {t.deletePrefix}
                 {active ? planLabel(active, plans) : ''}

@@ -46,6 +46,8 @@ export function connectSimulation(
   );
   const unwatchPlan = plans.subscribe((next, previous) => {
     if (next.active?.id !== previous.active?.id) reset();
+    else if (next.pipeMargin !== previous.pipeMargin)
+      reset('Layout geändert – Simulation zurückgesetzt');
     else if (next.eventTags !== previous.eventTags)
       reset('Event-Auswahl geändert – Simulation zurückgesetzt');
     else if (next.depots !== previous.depots)

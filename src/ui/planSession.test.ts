@@ -677,3 +677,44 @@ it('does not block the active draft after an outdated target migration conflicts
   await session.open(target.id);
   expect(session.getState().active).toEqual(target);
 });
+
+it('preserves pipes on other sites when shrinking and restores the needed margin on redo', async () => {
+  const [main, ...others] = fromPackSites(wuling);
+  const editor = createEditor(main);
+  const store = memoryStore();
+  const session = createPlanSession(store, main, editor, others);
+  const stop = session.watchEditor();
+  await session.initialize();
+  expect(session.setPipeMargin(4)).toBe(true);
+  expect(
+    editor.getState().execute({
+      kind: 'draw-belt',
+      medium: 'pipe',
+      waypoints: [
+        { x: 1, y: 35 },
+        { x: -3, y: 35 },
+      ],
+    }),
+  ).toBe(true);
+  session.selectSite(others[0]!.site.id);
+  expect(session.minimumPipeMargin()).toBe(3);
+  expect(session.setPipeMargin(2)).toBe(false);
+  expect(session.setPipeMargin(3)).toBe(true);
+  editor.getState().undo();
+  expect(session.setPipeMargin(0)).toBe(true);
+  expect(JSON.parse(session.exportCurrent()!.contents)).not.toHaveProperty(
+    'pipeMargin',
+  );
+  editor.getState().redo();
+  expect(session.getState().pipeMargin).toBe(3);
+  expect(editor.getState().getIssues().size).toBe(0);
+  await session.flush();
+  stop();
+  const reopened = createPlanSession(store, main, createEditor(main), others);
+  await reopened.initialize();
+  expect(reopened.getState().pipeMargin).toBe(3);
+  expect(reopened.minimumPipeMargin()).toBe(3);
+  await reopened.create('Neu');
+  expect(reopened.getState().pipeMargin).toBe(0);
+  expect(reopened.getSite(main.site.id).fixture.site.pipeMargin ?? 0).toBe(0);
+});

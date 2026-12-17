@@ -5,7 +5,7 @@ import {
 } from '../domain/placement';
 import { rotateSide } from '../domain/ports';
 import { depotSettingsSchema, type DepotSettings } from './depotSettings';
-import type { PlannerFixture } from './schema';
+import { pipeMarginSchema, type PlannerFixture } from './schema';
 import { transfersSchema, validateTransferItems } from './transfers';
 
 const id = z.string().min(1);
@@ -64,6 +64,7 @@ const regionSchema = z
     message: 'Bauflächen-IDs müssen je Region eindeutig sein.',
   });
 const planShape = {
+  pipeMargin: pipeMarginSchema.optional(),
   eventTags: z.array(id).optional(),
   dataVersion: z.string().min(1),
   regions: z.array(regionSchema),
@@ -135,6 +136,19 @@ export function currentDataVersion(
   return versions.length === 1
     ? versions[0]![1]
     : JSON.stringify(versions.toSorted(([a], [b]) => a.localeCompare(b, 'en')));
+}
+
+export function withPipeMargin(
+  model: PlannerFixture,
+  margin = 0,
+): PlannerFixture {
+  if (
+    (model.site.pipeMargin ?? 0) === margin ||
+    model.site.factoryPlanning === false ||
+    model.logistics?.pipeSecondsPerCell === undefined
+  )
+    return model;
+  return { ...model, site: { ...model.site, pipeMargin: margin } };
 }
 
 export function createPlan(

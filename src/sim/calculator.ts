@@ -4,7 +4,12 @@ import {
   selectEventRecipes,
   selectFixtureEventRecipes,
 } from '../data/eventRecipes';
-import { planSite, updatePlanSite, type Plan } from '../data/plan';
+import {
+  planSite,
+  updatePlanSite,
+  withPipeMargin,
+  type Plan,
+} from '../data/plan';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { groupFormationRows } from '../domain/formations';
 import { unknownBuilding } from '../data/unknownBuilding';
@@ -251,12 +256,12 @@ export function calculateFactory(
   onMachineCounts?: (siteId: string, counts: FactoryMachineCount[]) => void,
   onDetailItems?: (items: FactoryDetailItems) => void,
 ) {
-  const fixtures =
-    source.eventTags === undefined
-      ? allFixtures
-      : allFixtures.map((fixture) =>
-          selectFixtureEventRecipes(fixture, source.eventTags),
-        );
+  const fixtures = allFixtures.map((fixture) =>
+    selectFixtureEventRecipes(
+      withPipeMargin(fixture, source.pipeMargin),
+      source.eventTags,
+    ),
+  );
   const region = source.regions.find(({ id }) => id === request.regionId);
   const models = fixtures.filter(
     ({ region, site }) =>

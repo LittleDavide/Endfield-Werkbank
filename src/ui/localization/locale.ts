@@ -254,6 +254,12 @@ const de = {
   newAction: 'Neu',
   planName: 'Planname',
   planActions: 'Planaktionen',
+  pipeMargin: 'Rohrrand',
+  pipeMarginCells: 'Zusatzfelder je Seite',
+  pipeMarginHelp:
+    'Planungshilfe für alle Bauflächen mit Rohrlogistik in diesem Plan. Der Wert ist frei gewählt und gibt keine Spielgrenze an. Im Zusatzbereich sind nur Rohre und Rohrlogistik erlaubt.',
+  pipeMarginOccupied:
+    'Wegen vorhandener Rohre muss der Wert mindestens {min} betragen.',
   planEventRecipes: 'Event-Rezepte',
   planEventGroup: 'Rezeptgruppe',
   planEventDefault: 'Standard: Im Rechner nur für Event-Ziele.',
@@ -563,6 +569,12 @@ const en = {
   newAction: 'New',
   planName: 'Plan name',
   planActions: 'Plan actions',
+  pipeMargin: 'Pipe margin',
+  pipeMarginCells: 'Extra cells per side',
+  pipeMarginHelp:
+    'Planning aid for every site with pipe logistics in this plan. The value is independent of any in-game limit. Only pipes and pipe logistics can use the extra space.',
+  pipeMarginOccupied:
+    'Existing pipes in this plan require a minimum margin of {min}.',
   planEventRecipes: 'Event recipes',
   planEventGroup: 'Recipe group',
   planEventDefault: 'Default: event goals only in the calculator.',
