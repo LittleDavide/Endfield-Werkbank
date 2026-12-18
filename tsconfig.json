@@ -20,6 +20,7 @@
     "config/playwright.config.ts",
     "scripts/fetch-data.ts",
     "scripts/import-data.ts",
-    "scripts/factory-proposal.ts"
+    "scripts/factory-proposal.ts",
+    "catalog"
   ]
 }

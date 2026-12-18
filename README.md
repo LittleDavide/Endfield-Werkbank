@@ -1,69 +1,75 @@
 # Endfield Werkbank
 
-**Factory Planner** ist das erste Modul der Endfield Werkbank, eines inoffiziellen, kostenlosen Fanprojekts für **Arknights: Endfield**. Plane eine AIC-Fabrik in **Tal IV** oder **Wuling** und prüfe im Browser, ob deine Produktion mit den verfügbaren Ressourcen läuft.
+**Factory Planner** is the first module of Endfield Werkbank, a free, unofficial fan project for **Arknights: Endfield**. Plan an AIC factory in **Valley IV** or **Wuling** and check whether it runs on your available resources.
 
-## Was du damit machen kannst
+- **Build a factory.** Place and rotate machines, select recipes and route belts and pipes. Inspect ports, capacity and cycle times.
+- **Simulate production.** Set depot inflows, measure throughput and review bottlenecks.
+- **Use the factory calculator.** Set a production target and try a proposed layout in a separate copy of your plan.
+- **Keep your plans.** Plans stay in your browser profile. Export JSON to back up a plan or move it to another browser.
 
-- **Fabriken bauen:** Maschinen platzieren und drehen, Rezepte einstellen und Förderbänder und Rohre verlegen. Der Inspektor zeigt Anschlüsse, Kapazität und Laufzeit.
-- **Produktion simulieren:** Depotzuflüsse vorgeben, Materialfluss und Durchsatz messen und Engpässe im Bericht nachschauen.
-- **Fabrikrechner nutzen:** Ein Produktionsziel eingeben und einen Bauvorschlag berechnen. Einen passenden Vorschlag kannst du als separate Planvariante übernehmen.
-- **Pläne sichern und teilen:** Pläne bleiben in deinem Browserprofil. Mit dem JSON-Export kannst du sie sichern oder in einem anderen Browser importieren.
+![A production line in Wuling](docs/screenshots/factory-planner-wuling.webp)
 
-## Einblick in die Werkbank
+![Calculator results for Jincao Tea and Hetonite parts](docs/screenshots/factory-calculator-wuling.webp)
 
-![Factory Planner mit einer gebauten Produktionslinie in Wuling](docs/screenshots/factory-planner-wuling.webp)
+The Tianwangping example produces **2 Jincao Teas and 3 Hetonite parts per minute** with the specified depot inflows.
 
-![Fabrikrechner mit den Ergebnissen für Jincao-Tee und Hetonit-Teile](docs/screenshots/factory-calculator-wuling.webp)
+## Static offline planner
 
-Das Beispiel in Tianwangping berechnet **2 Jincao-Tee und 3 Hetonit-Teile pro Minute** mit den vorgegebenen Depotzuflüssen.
+The planner works without an account, API, database or internet connection once you have the files. Download the web ZIP and SHA-256 checksum from [GitHub Releases](https://github.com/LittleDavide/Endfield-Werkbank/releases), verify the archive and extract it. From the directory containing `index.html`, serve the files over local HTTP with Python 3.
 
-## Lokal starten
+```sh
+python -m http.server 4173 --bind 127.0.0.1
+```
 
-Du brauchst **kein Konto, keinen API-Schlüssel und keine Datenbank**. Die App läuft lokal im Browser.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On Windows the Python launcher also accepts `py` in place of `python`. Direct `file://` navigation is unsupported.
 
-### Option A: Web-ZIP verwenden
+## Run from source
 
-1. Lade das Web-ZIP und die SHA-256-Prüfsumme aus [GitHub Releases](https://github.com/LittleDavide/Endfield-Werkbank/releases) herunter.
-2. Entpacke das ZIP und öffne ein Terminal im Ordner mit der Datei `index.html`.
-3. Starte mit installiertem Python 3 einen lokalen Webserver:
-
-   ```sh
-   python -m http.server 4173 --bind 127.0.0.1
-   ```
-
-4. Öffne [http://127.0.0.1:4173](http://127.0.0.1:4173).
-
-Unter Windows kannst du mit installiertem Python-Launcher auch `py` statt `python` verwenden. Öffne die App nicht direkt über `file://`.
-
-### Option B: Aus dem Quellcode starten
-
-Installiere [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) und [Bun 1.3.14](https://bun.sh/). Führe danach im Terminal aus:
+Install [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) and [Bun 1.3.14](https://bun.sh/).
 
 ```sh
 git clone https://github.com/LittleDavide/Endfield-Werkbank.git
 cd Endfield-Werkbank
 bun install --frozen-lockfile
-bun run dev
 ```
 
-Öffne die im Terminal angezeigte Adresse, normalerweise `http://localhost:5173`.
+For the static offline version, run `bun run build` and serve only the generated `dist/` directory with the command above. For frontend development, run `bun run dev` and open the printed URL, usually `http://localhost:5173`.
 
-### Deine ersten Schritte
+### Full local stack with the catalog pilot
 
-Wähle eine Region und Baufläche. Gib im **Depot** ein, wie viel Material pro Minute verfügbar ist. Baue eine Linie oder berechne einen Vorschlag im **Fabrikrechner**. Starte danach die Simulation und prüfe den Durchsatz im Bericht.
+Run these commands from the repository root. No Cloudflare account, keys or remote database are needed. The first command migrates the local SQLite-backed D1 store and imports a small, reproducible recipe selection. The second builds the planner and serves it alongside the read-only Worker on the same origin.
 
-Exportiere wichtige Pläne als JSON, bevor du Browser, Browserprofil, Adresse oder Port wechselst. Browser behandeln beispielsweise `localhost:5173` und `127.0.0.1:4173` als getrennte Speicherorte.
+```sh
+bun run catalog:import
+bun run dev:full
+```
 
-## Grenzen der Beta
+Open [the planner](http://127.0.0.1:8787/) or [the catalog manifest](http://127.0.0.1:8787/api/catalog/current). Stop with Ctrl+C. Restart with `bun run dev:full` alone to reuse the database in `.cache/catalog-db/`. Stop the server before re-importing.
 
-- Der Rechner plant mit deinem Depotzufluss. Er plant keinen Rohstoffabbau und keinen Bau ausserhalb der AIC-Flächen.
-- Nicht jede Spielregel ist abgebildet. Die direkte Kopplung von Leitungsverteilern ist noch nicht vollständig modelliert. Der Rechner kann machbare Lösungen übersehen. Prüfe Vorschläge vor dem Nachbauen im Spiel.
-- Der Import unterstützt native Planner-JSONs im Schema v2. Alte v1-Pläne werden nicht unterstützt und nicht automatisch gelöscht.
+The pilot covers two Valley IV and eleven Wuling recipes selected in [catalog/selection.json](catalog/selection.json) from the versioned [v2 packs](data/packs/). These already include the reviewed overrides. Import validates the source hashes, rebuilds each selected pack from D1 and checks it byte for byte before switching the active release in one transaction. It also prints the SHA-256 hashes and writes the matching offline JSON files to `.cache/catalog-snapshots/<release-id>/`.
 
-## Lokale Tools und Entwicklung
+- `GET /api/catalog/current` returns the release ID and per-region hashes. An empty catalog returns 503.
+- `GET /api/catalog/releases/<release-id>/packs/<region>` returns the immutable v2 JSON for `tal-iv` or `wuling`. Compare its bytes to the corresponding file above using the manifest's `sha256`. The separate `dataVersion` hashes the canonical pack with that field omitted.
+- `bun run test catalog/catalog.test.ts` runs the migration, restart, API and publication checks against temporary local D1 storage.
 
-Der Fabrikrechner lässt sich auch [per JSON im Terminal](docs/DEVELOPMENT.md#fabrikrechner-für-lokale-tools-und-llms) aufrufen. Web-App und CLI verwenden dieselbe Berechnung. Testbefehle, GitHub-Checks und der Release-Workflow stehen in der [Entwicklungsdokumentation](docs/DEVELOPMENT.md).
+During this pilot the SPA and CLI continue to use the **complete bundled packs**. Keep the sample files separate from `data/packs/`. Before switching clients, compare the same migrations, import inputs and API hashes in an isolated private D1 environment. The Worker entry point is [catalog/worker.ts](catalog/worker.ts) with binding `DB`. No deployment is part of the local commands.
 
-## Lizenz und Quellen
+## First steps
 
-Der eigene Code steht unter der [MIT-Lizenz](LICENSE). Spielgrafiken, Logo und Marken sind davon ausgenommen. Die Herkunft steht in den [Hinweisen zu Drittmaterial](THIRD_PARTY_NOTICES.md) und der [Spieldaten-Referenz](reference/README.md). Das Projekt ist weder offiziell noch mit Gryphline oder Hypergryph verbunden.
+Pick a region and site. Set available materials per minute in the depot, build a line or ask the calculator for a proposal, then start the simulation and review throughput.
+
+Export important plans as JSON before switching browser, profile, hostname or port. Browsers keep IndexedDB separate for each origin, including the three local URLs above. Opening the app never uploads a plan.
+
+## Beta limitations
+
+- Planning uses depot inflows. Resource mining and construction outside AIC areas are outside its scope.
+- Some game rules are still unverified. Direct conduit manifold links are incomplete, and the calculator may miss feasible layouts.
+- Import accepts native v2 plan JSON. Old v1 plans are unsupported and are never automatically deleted.
+
+## Local tools and development
+
+The calculator also accepts [JSON on the command line](docs/DEVELOPMENT.md#fabrikrechner-für-lokale-tools-und-llms). See the [development guide](docs/DEVELOPMENT.md) for tests, GitHub checks and releases.
+
+## License and sources
+
+Original code is covered by the [MIT license](LICENSE). Game artwork, logos and trademarks belong to their respective owners. See the [third-party notices](THIRD_PARTY_NOTICES.md) and [data references](reference/README.md). This project is unaffiliated with and has no endorsement from GRYPHLINE or HYPERGRYPH.
