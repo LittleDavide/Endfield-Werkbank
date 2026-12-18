@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import pack from '../data/packs/wuling.json';
-import { fromPackSites } from '../src/data/fromPack';
-import { createPlan, exportPlan, importPlan, planSite, updatePlanSite } from '../src/data/plan';
-import { createSimulation } from '../src/sim/simulation';
+import { fromPackSites } from '../packages/engine/data/fromPack';
+import { createPlan, exportPlan, importPlan, planSite, updatePlanSite } from '../packages/engine/data/plan';
+import { createSimulation } from '../packages/engine/sim/simulation';
 import { convert } from './wuling-calculator-acceptance';
 
 test('imports the Sandleaf collector recipe from a foreign Wuling plan', () => {

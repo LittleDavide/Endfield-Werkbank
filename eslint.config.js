@@ -16,17 +16,14 @@ export default tseslint.config(
       'builds/**',
       'videos/**',
       'scripts/*',
-      '!scripts/fetch-data.ts',
-      '!scripts/import-data.ts',
       '!scripts/factory-proposal.ts',
-      '!scripts/industrialplanner.ts',
       'simulation/**',
     ],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
-    files: ['src/**/*.tsx'],
+    files: ['apps/web/**/*.tsx'],
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',
@@ -35,13 +32,20 @@ export default tseslint.config(
   },
   {
     files: [
-      'src/{domain,data,editor,sim}/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}',
+      'apps/web/{storage,editor,workers}/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}',
+      'apps/api/**/*.ts',
+      'packages/engine/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}',
     ],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
+            {
+              group: ['**/apps/**', '**/web/**', '**/api/**'],
+              message:
+                'Keep the engine independent and use the shared contracts across apps.',
+            },
             {
               group: [
                 'react',

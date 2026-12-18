@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cellToScreen, fitCamera } from '../src/render/camera';
+import { cellToScreen, fitCamera } from '../apps/web/render/camera';
 
 test('labels an outdated calculator result, blocks adoption and keeps goals for rechecking', async ({
   page,

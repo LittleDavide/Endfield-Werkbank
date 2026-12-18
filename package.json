@@ -19,14 +19,14 @@
     "test": "vitest run",
     "e2e": "playwright test --config config/playwright.config.ts",
     "test:cli": "bun test scripts/factory-proposal.cli.test.ts",
-    "data:fetch": "bun scripts/fetch-data.ts",
-    "data:import": "bun scripts/import-data.ts",
+    "data:fetch": "bun apps/api/import/fetch-data.ts",
+    "data:import": "bun apps/api/import/import-data.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "bun run format:check && bun run typecheck && bun run lint && bun run test && bun test scripts/wuling-calculator-acceptance.test.ts && bun run test:cli && bun run build",
-    "catalog:import": "tsx catalog/local.ts import",
-    "dev:full": "bun run build && tsx catalog/local.ts serve",
-    "catalog:acceptance": "tsx catalog/acceptance.ts"
+    "catalog:import": "tsx apps/api/local.ts import",
+    "dev:full": "bun run build && tsx apps/api/local.ts serve",
+    "catalog:acceptance": "tsx apps/api/acceptance.ts"
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "5.3.1",

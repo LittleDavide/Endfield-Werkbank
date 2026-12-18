@@ -23,10 +23,7 @@ Thumbs.db
 /builds/
 /videos/
 /scripts/*
-!/scripts/fetch-data.ts
-!/scripts/import-data.ts
 !/scripts/factory-proposal.ts
-!/scripts/industrialplanner.ts
 !/scripts/wuling-calculator-acceptance.ts
 /simulation/
 !/scripts/release-licenses.mjs

@@ -8,7 +8,7 @@ Teilprüfung für [#17](https://github.com/LittleDavide/Endfield-Werkbank/issues
 
 ## Bauflächen
 
-Die Tabelle [AIC Steward](https://endfield.wiki.gg/wiki/AIC_Steward#Wuling_City) (Talos-Wiki, Revision 82102) führt fünf Wuling-Kernflächen. Für jede gibt es ein Gegenstück im Paket. Umgekehrt haben nur fünf der sieben Paketzeilen einen PAK. Die [Standortauswahl](../src/ui/planSession.ts) und der [Rechner](../src/sim/calculator.ts) berücksichtigen sechs Zeilen. `kind: sub` allein belegt keinen Sub-PAK.
+Die Tabelle [AIC Steward](https://endfield.wiki.gg/wiki/AIC_Steward#Wuling_City) (Talos-Wiki, Revision 82102) führt fünf Wuling-Kernflächen. Für jede gibt es ein Gegenstück im Paket. Umgekehrt haben nur fünf der sieben Paketzeilen einen PAK. Die [Standortauswahl](../apps/web/ui/planSession.ts) und der [Rechner](../packages/engine/sim/calculator.ts) berücksichtigen sechs Zeilen. `kind: sub` allein belegt keinen Sub-PAK.
 
 Alle Zahlen sind Seitenlängen quadratischer Flächen in Feldern. „Spiel“ gibt die im Wiki genannten Stufen Start → I → II an. Im Planner ergibt sich die Gesamtbreite aus Kernbreite plus zweimal dem Rand. Die fünf PAKs beginnen im Planner bei (10, 10), Drehung 0°, vom linken oberen Rasterfeld (0, 0) aus. Für sie enthält das Paket keine weiteren festen Infrastruktureinträge.
 
@@ -47,7 +47,7 @@ Die [Kläreinheit](https://endfieldtools.dev/aic-tech-tree/purification-unit/), 
 
 ### Portvergleich
 
-Die Tabelle nennt die **Planner-Ports bei 0°**. W1,3 bezeichnet die zwei Westanschlüsse mit Index 1 und 3. Für 90°, 180° und 270° ersetzt man jede Seite durch die um ein, zwei oder drei Schritte im Uhrzeigersinn folgende Seite (N → E → S → W → N). Der Index bleibt gleich. Im [Portmodell](../src/domain/ports.ts) zählt er ab 0 im Uhrzeigersinn. Die inneren Randzellen für Index `i` sind N (i, 0), E (4, i), S (4−i, 4), W (0, 4−i). Der Inspektor zeigt den Index plus eins.
+Die Tabelle nennt die **Planner-Ports bei 0°**. W1,3 bezeichnet die zwei Westanschlüsse mit Index 1 und 3. Für 90°, 180° und 270° ersetzt man jede Seite durch die um ein, zwei oder drei Schritte im Uhrzeigersinn folgende Seite (N → E → S → W → N). Der Index bleibt gleich. Im [Portmodell](../packages/engine/domain/ports.ts) zählt er ab 0 im Uhrzeigersinn. Die inneren Randzellen für Index `i` sind N (i, 0), E (4, i), S (4−i, 4), W (0, 4−i). Der Inspektor zeigt den Index plus eins.
 
 | Modus-ID                   | Spielregel mit Beleg                                                                                               | Eingänge ohne Aktivierung | Ausgänge         | Aktivierung          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------- | ---------------- | -------------------- |
@@ -60,16 +60,16 @@ Die Tabelle nennt die **Planner-Ports bei 0°**. W1,3 bezeichnet die zwei Westan
 
 **Status für alle sechs Zeilen.** Umwandlungsrichtung und gegebenenfalls Aktivierungsstoff stimmen mit den Spieltexten überein. Die Planner-Tests bestanden für alle 24 Kombinationen aus Modus und Drehung. Die Tests vergleichen mit dem Paket. Im Spiel sind Anzahl, Position, Richtung und zulässige Medien der einzelnen Ports noch nicht verifiziert. „Rohr“ bedeutet bei der flüssigen Kläreinheit, dass im Paket kein `fluidDomain` gesetzt ist. Daraus folgt keine Freigabe für Gasrezepte.
 
-Die [Portzuordnung](../data/overrides/wuling.json) setzt für alle vier Transmuter-Modi `N:2`. Damit liegt die Aktivierungszelle im Planner nacheinander bei (2, 0), (4, 2), (2, 4) und (0, 2). Der [Import](../src/data/pack-import.ts) errechnet aus einem internen Verbrauchskanal je Modus 1 Einheit pro 10 s, also 6/min. Die [Simulation](../src/sim/transmuter-activation.test.ts) prüft diesen Verbrauch getrennt vom Rezept sowie fehlende und falsche Versorgung. Das Talos-Wiki nennt für [flüssiges Xiranit, Revision 81938](https://endfield.wiki.gg/wiki/Fluid-Gas_Transmuting_Unit#Usage) und [Xiragen, Revision 83436](https://endfield.wiki.gg/wiki/Solid-Gas_Transmuting_Unit#Usage) jeweils **6/min als Mindestzufluss**. Die Spieltexte fordern einen stetigen Zufluss. Ob ein höheres Angebot zu Mehrverbrauch führt, bleibt offen.
+Die [Portzuordnung](../data/overrides/wuling.json) setzt für alle vier Transmuter-Modi `N:2`. Damit liegt die Aktivierungszelle im Planner nacheinander bei (2, 0), (4, 2), (2, 4) und (0, 2). Der [Import](../apps/api/import/pack-import.ts) errechnet aus einem internen Verbrauchskanal je Modus 1 Einheit pro 10 s, also 6/min. Die [Simulation](../apps/api/import/transmuter-activation.test.ts) prüft diesen Verbrauch getrennt vom Rezept sowie fehlende und falsche Versorgung. Das Talos-Wiki nennt für [flüssiges Xiranit, Revision 81938](https://endfield.wiki.gg/wiki/Fluid-Gas_Transmuting_Unit#Usage) und [Xiragen, Revision 83436](https://endfield.wiki.gg/wiki/Solid-Gas_Transmuting_Unit#Usage) jeweils **6/min als Mindestzufluss**. Die Spieltexte fordern einen stetigen Zufluss. Ob ein höheres Angebot zu Mehrverbrauch führt, bleibt offen.
 
 ## Wiederholbare Abnahme
 
-- [Paket und Drehungen](../src/data/wuling-pack.test.ts), [Platzierung](../src/domain/placement.test.ts), [Gasumgebung](../src/sim/gas-environment.test.ts) und [Rechner](../src/sim/calculator.test.ts) prüfen unter anderem Standortfilter, Rand, Portgeometrie, Aktivierungsversorgung und Negativfälle. Der [Rezeptabgleich](WULING_RECIPES.md) bleibt separat.
+- [Paket und Drehungen](../apps/web/tests/wuling-pack.test.ts), [Platzierung](../packages/engine/domain/placement.test.ts), [Gasumgebung](../packages/engine/sim/gas-environment.test.ts) und [Rechner](../packages/engine/sim/calculator.test.ts) prüfen unter anderem Standortfilter, Rand, Portgeometrie, Aktivierungsversorgung und Negativfälle. Der [Rezeptabgleich](WULING_RECIPES.md) bleibt separat.
 - [Browser](../e2e/placement.spec.ts) prüft sechs Standortoptionen und die Rechnerauswahl. [Maschinentests](../e2e/wuling-machines.spec.ts) und [Bildtests](../e2e/machine-illustrations.spec.ts) prüfen Palette, Drehungen und Inspektor. Die [Bildherkunft](../reference/README.md) ersetzt keine Ingame-Draufsicht.
 - Zusätzliche Stichprobe über `createEditor(model).getState().preview` auf den sechs auswählbaren Startlayouts, jeweils alle sechs Modi in vier Drehungen. Auf jeder Seite die orthogonale Cursor-Koordinate auf 35 setzen. Beim 5×5-Werkzeug die äusserste Zelle bündig an die Kerngrenze legen (`valid`), ein Feld in den Rand schieben (`border`) und ein Feld über die Gesamtgrenze schieben (`outside`). Alle 1 728 Vorschauen entsprachen diesen Ergebnissen. Auch in Yuanyuan akzeptiert der Planner die sechs Modi im Kern.
 
 ```sh
-bun run test src/data/wuling-pack.test.ts src/domain/placement.test.ts src/sim/transmuter-activation.test.ts src/sim/gas-environment.test.ts src/sim/calculator.test.ts
+bun run test apps/web/tests/wuling-pack.test.ts packages/engine/domain/placement.test.ts apps/api/import/transmuter-activation.test.ts packages/engine/sim/gas-environment.test.ts packages/engine/sim/calculator.test.ts
 bun run e2e e2e/wuling-machines.spec.ts e2e/machine-illustrations.spec.ts e2e/placement.spec.ts --grep 'Wuling|purifier|all four rotations|allows logistics' --workers=2
 ```
 

@@ -340,7 +340,7 @@ own ID evidence; for example, an empty bottle and a filled bottle are distinct.
 
 #### Filled container provenance
 
-The [importer](../../scripts/import-data.ts) copies item IDs, recipe inputs and
+The [importer](../../apps/api/import/import-data.ts) copies item IDs, recipe inputs and
 outputs, and English item labels from the pinned registry into the
 [Wuling pack](../packs/wuling.json). The pack records source commit
 `d21b34c7bccf6d10c24fd83d6ab9ed34a8164ab0`. The importer has no

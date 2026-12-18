@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import type { Plan } from '../src/data/plan';
-import type { PlacedEntity } from '../src/domain/placement';
+import type { Plan } from '../packages/engine/data/plan';
+import type { PlacedEntity } from '../packages/engine/domain/placement';
 
 const water = 'item_liquid_water';
 const bottle = 'item_iron_bottle';

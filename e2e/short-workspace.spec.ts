@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cellToScreen, fitCamera } from '../src/render/camera';
+import { cellToScreen, fitCamera } from '../apps/web/render/camera';
 
 test('keeps the raster usable with the tools open in a short, narrow viewport', async ({
   page,

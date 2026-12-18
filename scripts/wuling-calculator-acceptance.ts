@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 import pack from '../data/packs/wuling.json';
-import { fromPackSites } from '../src/data/fromPack';
+import { fromPackSites } from '../packages/engine/data/fromPack';
 import {
   createPlan,
   exportPlan,
@@ -10,23 +10,36 @@ import {
   planSite,
   updatePlanDepot,
   updatePlanSite,
-} from '../src/data/plan';
-import type { BuildingDefinition, PlannerFixture } from '../src/data/schema';
+} from '../packages/engine/data/plan';
+import type {
+  BuildingDefinition,
+  PlannerFixture,
+} from '../packages/engine/data/schema';
 import {
   beltJunctionRotation,
   beltRotation,
   portContact,
   type BeltLane,
-} from '../src/domain/belts';
+} from '../packages/engine/domain/belts';
 import {
   cellKey,
   rotateFootprint,
   type Cell,
   type Rotation,
-} from '../src/domain/geometry';
-import type { EntityConfig, PlacedEntity } from '../src/domain/placement';
-import { portKey, rotateSide, type Port } from '../src/domain/ports';
-import { calculateFactory, type FactoryGoal } from '../src/sim/calculator';
+} from '../packages/engine/domain/geometry';
+import type {
+  EntityConfig,
+  PlacedEntity,
+} from '../packages/engine/domain/placement';
+import {
+  portKey,
+  rotateSide,
+  type Port,
+} from '../packages/engine/domain/ports';
+import {
+  calculateFactory,
+  type FactoryGoal,
+} from '../packages/engine/sim/calculator';
 
 const text = z.string().min(1);
 const rotation = z.union([

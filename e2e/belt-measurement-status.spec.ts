@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cellToScreen, fitCamera } from '../src/render/camera';
+import { cellToScreen, fitCamera } from '../apps/web/render/camera';
 
 test('the belt measurement distinguishes idle, running, paused, measured and reset', async ({
   page,

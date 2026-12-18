@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import type { Plan } from '../src/data/plan';
-import { cellToScreen, fitCamera } from '../src/render/camera';
+import type { Plan } from '../packages/engine/data/plan';
+import { cellToScreen, fitCamera } from '../apps/web/render/camera';
 
 const siteId = 'wuling_protocol_core';
 const board = { width: 100, height: 100 };

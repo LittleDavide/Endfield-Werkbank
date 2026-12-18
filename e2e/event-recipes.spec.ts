@@ -1,7 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { fromPackSites } from '../src/data/fromPack';
-import { createPlan, updatePlanDepot, updatePlanSite } from '../src/data/plan';
+import { fromPackSites } from '../packages/engine/data/fromPack';
+import {
+  createPlan,
+  updatePlanDepot,
+  updatePlanSite,
+} from '../packages/engine/data/plan';
 
 const recipeId =
   'r_component_activity_xiranite_cmpt_from_xiranite_powder_basic';

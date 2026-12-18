@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { tokens } from '../src/theme/tokens';
+import { tokens } from '../apps/web/theme/tokens';
 
 test('warns on an unpowered refinery and toggles the mast overlay', async ({
   page,

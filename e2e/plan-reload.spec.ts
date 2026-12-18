@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { cellToScreen, fitCamera } from '../src/render/camera';
-import type { StoredPlan } from '../src/data/planStore';
+import { cellToScreen, fitCamera } from '../apps/web/render/camera';
+import type { StoredPlan } from '../apps/web/storage/planStore';
 
 test('warns about reloading immediately after a placement or undo, but not after saving', async ({
   page,

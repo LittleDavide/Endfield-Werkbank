@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pack from '../data/packs/wuling.json';
-import { fromPackSites } from '../src/data/fromPack';
-import { createPlan, planSite, updatePlanDepot } from '../src/data/plan';
-import type { FactoryProposal } from '../src/sim/calculator';
+import { fromPackSites } from '../packages/engine/data/fromPack';
+import { createPlan, planSite, updatePlanDepot } from '../packages/engine/data/plan';
+import type { FactoryProposal } from '../packages/engine/sim/calculator';
 import {
   createPlanSimulation,
   stepPlanSimulation,
-} from '../src/sim/simulation';
+} from '../packages/engine/sim/simulation';
 
 const cli = fileURLToPath(new URL('./factory-proposal.ts', import.meta.url));
 
