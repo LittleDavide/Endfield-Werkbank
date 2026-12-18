@@ -25,7 +25,8 @@
     "format:check": "prettier --check .",
     "check": "bun run format:check && bun run typecheck && bun run lint && bun run test && bun test scripts/wuling-calculator-acceptance.test.ts && bun run test:cli && bun run build",
     "catalog:import": "tsx catalog/local.ts import",
-    "dev:full": "bun run build && tsx catalog/local.ts serve"
+    "dev:full": "bun run build && tsx catalog/local.ts serve",
+    "catalog:acceptance": "tsx catalog/acceptance.ts"
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "5.3.1",
