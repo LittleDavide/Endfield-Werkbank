@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { migrate, publish } from './database';
+import { publish } from './database';
+import { migrate } from './migrations';
 import { runtime } from './runtime';
 import { samplePacks } from './sample';
 

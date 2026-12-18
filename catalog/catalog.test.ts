@@ -4,7 +4,8 @@ import { expect, it } from 'vitest';
 import { fromPackSites } from '../src/data/fromPack';
 import { serializePack } from '../src/data/pack-import';
 import { recipeOutcomes } from '../src/domain/recipes';
-import { migrate, publish } from './database';
+import { publish } from './database';
+import { migrate } from './migrations';
 import { runtime } from './runtime';
 import { samplePacks, sha256 } from './sample';
 

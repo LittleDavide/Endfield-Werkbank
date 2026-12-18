@@ -54,6 +54,10 @@ The pilot covers two Valley IV and eleven Wuling recipes selected in [catalog/se
 
 During this pilot the SPA and CLI continue to use the **complete bundled packs**. Keep the sample files separate from `data/packs/`. Before switching clients, compare the same migrations, import inputs and API hashes in an isolated private D1 environment. The Worker entry point is [catalog/worker.ts](catalog/worker.ts) with binding `DB`. No deployment is part of the local commands.
 
+### Rehearse catalog recovery
+
+Run `bun run catalog:acceptance` to build and verify an isolated [hosting acceptance package](docs/CATALOG_ACCEPTANCE.md). This uses two fresh local D1 stores, leaves your development database alone and makes no deployment. Pass the generated `backup.json` as the only argument to recover the pilot into a new local directory.
+
 ## First steps
 
 Pick a region and site. Set available materials per minute in the depot, build a line or ask the calculator for a proposal, then start the simulation and review throughput.

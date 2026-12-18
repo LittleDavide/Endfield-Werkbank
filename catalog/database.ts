@@ -1,43 +1,8 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { readFileSync, readdirSync } from 'node:fs';
 import { fromPackSites } from '../src/data/fromPack';
 import type { DataPack } from '../src/data/pack';
 import { serializePack } from '../src/data/pack-import';
-import { sha256 } from './sample';
-
-export async function migrate(db: D1Database) {
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS catalog_migration (name TEXT PRIMARY KEY, digest TEXT NOT NULL) STRICT',
-    )
-    .run();
-  const directory = new URL('./migrations/', import.meta.url);
-  const files = readdirSync(directory)
-    .filter((name) => name.endsWith('.sql'))
-    .sort();
-  const { results } = await db
-    .prepare('SELECT name, digest FROM catalog_migration ORDER BY name')
-    .all<{ name: string; digest: string }>();
-  if (results.length > files.length) throw new Error('Missing migration');
-  for (const [i, name] of files.entries()) {
-    const sql = readFileSync(new URL(name, directory), 'utf8');
-    const digest = sha256(sql);
-    const applied = results[i];
-    if (applied) {
-      if (applied.name !== name || applied.digest !== digest)
-        throw new Error(`Migration changed: ${name}`);
-      continue;
-    }
-    // D1 batch is transactional. Separate statements with a blank line.
-    const statements = sql.trim().split(/;\r?\n\r?\n/);
-    await db.batch([
-      ...statements.map((s) => db.prepare(s)),
-      db
-        .prepare('INSERT INTO catalog_migration VALUES (?,?)')
-        .bind(name, digest),
-    ]);
-  }
-}
+import { digest } from './digest';
 
 async function stage(db: D1Database, pack: DataPack, key: string) {
   if (
@@ -175,14 +140,27 @@ export async function snapshot(db: D1Database, key: string) {
   });
 }
 
-export async function publish(db: D1Database, sources: DataPack[]) {
+export async function publish(
+  db: D1Database,
+  sources: DataPack[],
+  mode: 'publish' | 'initialize' = 'publish',
+) {
+  if (mode === 'initialize') {
+    const used = await db
+      .prepare(
+        `SELECT 1 WHERE EXISTS (SELECT 1 FROM region_pack)
+      OR EXISTS (SELECT 1 FROM catalog_release) OR EXISTS (SELECT 1 FROM catalog_current)`,
+      )
+      .first();
+    if (used) throw new Error('Expected an empty catalog');
+  }
   if (!sources.length) throw new Error('Empty catalog');
   const packs = [];
   for (const source of sources.toSorted((a, b) =>
     a.region.id.localeCompare(b.region.id, 'en'),
   )) {
     const { dataVersion, ...payload } = source;
-    if (!dataVersion || sha256(serializePack(payload)) !== dataVersion)
+    if (!dataVersion || (await digest(serializePack(payload))) !== dataVersion)
       throw new Error('Invalid dataVersion');
     fromPackSites(source);
     await stage(db, source, dataVersion);
@@ -191,7 +169,7 @@ export async function publish(db: D1Database, sources: DataPack[]) {
     packs.push({
       region: source.region.id,
       dataVersion,
-      sha256: sha256(text),
+      sha256: await digest(text),
       text,
     });
   }
@@ -201,7 +179,7 @@ export async function publish(db: D1Database, sources: DataPack[]) {
     dataVersion,
     sha256,
   }));
-  const id = sha256(JSON.stringify(entries));
+  const id = await digest(JSON.stringify(entries));
   const manifest = JSON.stringify({ id, schemaVersion: 2, packs: entries });
   // Neither retries nor rollbacks rewrite a previously published snapshot.
   const existing = await db
@@ -238,7 +216,9 @@ export async function publish(db: D1Database, sources: DataPack[]) {
     ...writes,
     db
       .prepare(
-        `INSERT INTO catalog_current VALUES (1,?)
+        mode === 'initialize'
+          ? 'INSERT INTO catalog_current VALUES (1,?)'
+          : `INSERT INTO catalog_current VALUES (1,?)
     ON CONFLICT(singleton) DO UPDATE SET release_id=excluded.release_id`,
       )
       .bind(id),

@@ -3,14 +3,22 @@ import { resolve } from 'node:path';
 import { Miniflare } from 'miniflare';
 import ts from 'typescript';
 
-export function runtime(directory: string, port = 0, assets?: string) {
+export function workerModule() {
   const source = readFileSync(new URL('./worker.ts', import.meta.url), 'utf8');
-  const contents = ts.transpileModule(source, {
+  return ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.ESNext,
       target: ts.ScriptTarget.ES2023,
     },
   }).outputText;
+}
+
+export function runtime(
+  directory: string,
+  port = 0,
+  assets?: string,
+  contents = workerModule(),
+) {
   return new Miniflare({
     host: '127.0.0.1',
     port,
