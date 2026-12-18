@@ -1,7 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { gasPlan, pyrroliteRequest } from '../src/sim/calculatorGas.fixture';
+import {
+  gasPlan,
+  pyrroliteRequest,
+} from '../packages/engine/sim/calculatorGas.fixture';
 
 async function exportSource(page: Page) {
   await page.getByRole('button', { name: 'Plan', exact: true }).click();

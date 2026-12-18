@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tokens } from '../src/theme/tokens';
+import { tokens } from '../apps/web/theme/tokens';
 
 async function openPlanner(page: Page) {
   await page.goto('/');

@@ -18,15 +18,16 @@ Für einen reinen Text- oder Styling-Fix kann ein Branch mit Präfix `cosmetic/`
 
 ## Wo was liegt
 
-- `src/domain/`, `src/data/`, `src/editor/`, `src/sim/`: Regeln und Simulation, ohne React, PixiJS oder DOM. Layoutänderungen über Editor-Befehle mit Undo. UI in `src/ui/`, Darstellung in `src/render/`, visuelle Werte über `src/theme/`.
+- `packages/engine/domain/`, `packages/engine/data/`, `apps/web/editor/`, `packages/engine/sim/`: Regeln und Simulation, ohne React, PixiJS oder DOM. Layoutänderungen über Editor-Befehle mit Undo. UI in `apps/web/ui/`, Darstellung in `apps/web/render/`, visuelle Werte über `apps/web/theme/`.
+- `apps/api/`: Lese-Worker, D1-Migrationen, Import und lokale Abnahme. Browser-Worker und lokale Planspeicherung liegen in `apps/web/workers/` und `apps/web/storage/`.
 - `scripts/factory-proposal.ts`: JSON-CLI für den gleichen Rechner wie die Web-App. Verhaltenstests an der öffentlichen Schnittstelle, UI-Abläufe in `e2e/`.
-- `scripts/industrialplanner.ts` pinnt den Datenstand. `bun run data:fetch` und `bun run data:import` erzeugen die Pakete für **Tal IV und Wuling**. Eigene Korrekturen in `data/overrides/` behalten; Maschinen, Rezepte und Standorte nicht im App-Code fest verdrahten.
+- `apps/api/import/industrialplanner.ts` pinnt den Datenstand. `bun run data:fetch` und `bun run data:import` erzeugen die Pakete für **Tal IV und Wuling**. Eigene Korrekturen in `data/overrides/` behalten; Maschinen, Rezepte und Standorte nicht im App-Code fest verdrahten.
 - UI-Texte auf Deutsch, Code und Commit-Titel auf Englisch. Bei lokaler Arbeit keine sichtbaren Fenster ohne Rückfrage öffnen.
 
 ## UI-Design: Endfield-Werkbank
 
 - Nutze den angenommenen Werkbank-Entwurf als Vorlage. Graphit für Rahmen, Kopfzeilen und Inspektortitel; helle, neutrale Flächen für Inhalte und Raster. Signalgelb markiert Hauptaktionen und aktive Zustände. Warn-, Fehler- und Logistikfarben behalten ihre Bedeutung. Keine neuen Akzentfarben, Glasflächen oder Pillen für einzelne Funktionen.
-- Verwende die zentralen Werte aus `src/theme/tokens.ts` und bestehende Komponenten und CSS-Muster, bevor du neue anlegst. Kantige Boxen, kompakte Abstände, Barlow Semi Condensed für Überschriften, Inter für Bedienung und JetBrains Mono für technische Werte. Keine lokalen Kopien von Farb- oder Abstandsangaben.
+- Verwende die zentralen Werte aus `apps/web/theme/tokens.ts` und bestehende Komponenten und CSS-Muster, bevor du neue anlegst. Kantige Boxen, kompakte Abstände, Barlow Semi Condensed für Überschriften, Inter für Bedienung und JetBrains Mono für technische Werte. Keine lokalen Kopien von Farb- oder Abstandsangaben.
 - Die Arbeitsfläche hat Vorrang: Kachelgrösse beibehalten, Werkzeugleiste einklappbar lassen und Details im Inspektor oder bei Bedarf im Dialog zeigen. Ein Modulwechsel darf den laufenden Plan, Standort und Arbeitszustand nicht zurücksetzen. Neue Module erst als verfügbar kennzeichnen, wenn sie benutzbar sind.
 - Raster: Spielgetreue Maschinenbilder von oben, randlos in ihrer Grundfläche, ohne Namensschilder. Namen stehen in der Auswahl und im Inspektor. Förderbänder und Rohre bleiben gut erkennbar. Ein- und Ausgänge müssen mit Ausrichtung und aktivem Maschinenmodus übereinstimmen; nutze dafür die vorhandenen Portdaten.
 - Rezepte: Zeige vorhandene Bilder des tatsächlichen Produkts anhand seiner Item-ID. Zutaten bleiben Text. Fehlt ein Bild, bleiben Name und Menge sichtbar. Vorschau und Übernehmen müssen unterscheidbar sein; übernimm Änderungen durch die vorhandenen Editor-Befehle.

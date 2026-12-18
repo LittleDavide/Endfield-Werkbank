@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { isCosmeticChange } from './ci-cosmetic.mjs';
 
-const ui = 'src/ui/Inspector.tsx';
+const ui = 'apps/web/ui/Inspector.tsx';
 const original =
   'const view = <button onClick={save} title="Hilfe">Speichern</button>;';
 
@@ -34,14 +34,14 @@ it.each([
 });
 
 it('only permits stylesheet and eligible UI files', () => {
-  expect(isCosmeticChange('src/ui/app.css', '', 'body { color: red }')).toBe(
+  expect(isCosmeticChange('apps/web/ui/app.css', '', 'body { color: red }')).toBe(
     true,
   );
   for (const path of [
-    'src/ui/FactoryCalculator.tsx',
-    'src/ui/PlanMenu.tsx',
-    'src/sim/calculator.ts',
-    'src/data/plan.ts',
+    'apps/web/ui/FactoryCalculator.tsx',
+    'apps/web/ui/PlanMenu.tsx',
+    'packages/engine/sim/calculator.ts',
+    'packages/engine/data/plan.ts',
     '.github/workflows/ci.yml',
     'package.json',
   ])

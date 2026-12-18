@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { tokens } from '../src/theme/tokens';
+import { tokens } from '../apps/web/theme/tokens';
 
 test('draws oriented belt treads, a raised crossing and distinct junction symbols', async ({
   page,

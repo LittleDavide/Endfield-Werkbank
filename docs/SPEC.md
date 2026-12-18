@@ -37,14 +37,19 @@ Neue Regionen, Events und Updates sind **Datenpflege**. Der Code enthält keine 
 Vite, React, TypeScript (strict), PixiJS v8 für Raster und Entitäten, Zustand + Immer für den Zustand, Zod für Schemas, Vitest für Unit-Tests, Playwright (nur headless) für E2E. Nur stabile Versionen, im `package.json` fest gepinnt. Fonts lokal über `@fontsource`, kein CDN.
 
 ```
-src/
-  domain/   Typen, Geometrie (Rotation, Footprint, Port-Lage), Belegungsraster. Rein, ohne DOM.
-  data/     Datenpaket-Schema (Zod), Laden, Fixtures.
-  editor/   Editorzustand, Werkzeuge (Auswahl, Platzieren, Band), Befehle mit Undo/Redo. Rein.
-  sim/      Simulationskern (ab M3). Rein, deterministisch, läuft auch im Web Worker.
-  render/   PixiJS-Szene: Raster, Entitäten, Geister, Overlays. Liest nur den Zustand.
-  ui/       React: Palette, Inspektor, Werkzeugleiste, Dialoge, Statusleiste.
-  theme/    Design-Tokens.
+apps/web/
+  index.html, main.tsx   Einstieg der SPA.
+  editor/                Werkzeuge, Befehle und Undo/Redo.
+  render/, ui/, theme/   PixiJS, React und Design-Tokens.
+  storage/, workers/     Lokale Pläne und Browser-Worker.
+apps/api/
+  worker.ts, migrations/ Lese-API und SQL für D1.
+  import/                Quellen, Konvertierung und Paketimport.
+  local.ts, acceptance.ts Lokale D1-Umgebung und Abnahme.
+packages/engine/
+  data/                  Datenverträge, Planformat und Paketmodelle.
+  domain/                Geometrie, Ports und Bauregeln.
+  sim/                   Simulation und Fabrikrechner für die App und die CLI.
 ```
 
 **Regeln:** `domain`, `data`, `editor` und `sim` importieren weder React noch PixiJS. Jede Änderung am Layout läuft über einen Befehl, damit Undo/Redo lückenlos funktioniert. Ein Befehl erzeugt Immer-Patches mit inversen Patches. Die Logik wird gegen diese reinen Module getestet, nicht über die Oberfläche.
@@ -85,7 +90,7 @@ Leistungsziel: 60 fps bei einer 80×80-Fläche mit 2000 Entitäten.
 
 ## 5. Spieldaten
 
-Ab M2 übersetzt ein Importskript (`scripts/import-data.ts`) die Spieldaten in unser Paketformat (`data/packs/<region>.json`). Quellen sind [IndustrialPlanner](https://github.com/hsyhhssyy/IndustrialPlanner) (MIT, Branch `v3`, `src/registry/*`) und die AKEData-Tabellen, auf denen es aufbaut. Das Skript vermerkt Quelle, Commit bzw. Version und Datum im Paket. Eigene Korrekturen stehen in `data/overrides/<region>.json` und werden zuletzt angewendet. Bei Spiel-Updates genügt ein erneuter Import.
+Ab M2 übersetzt ein Importskript (`apps/api/import/import-data.ts`) die Spieldaten in unser Paketformat (`data/packs/<region>.json`). Quellen sind [IndustrialPlanner](https://github.com/hsyhhssyy/IndustrialPlanner) (MIT, Branch `v3`, `src/registry/*`) und die AKEData-Tabellen, auf denen es aufbaut. Das Skript vermerkt Quelle, Commit bzw. Version und Datum im Paket. Eigene Korrekturen stehen in `data/overrides/<region>.json` und werden zuletzt angewendet. Bei Spiel-Updates genügt ein erneuter Import.
 
 `bun run data:fetch` legt den gepinnten Commit flach unter `.cache/industrialplanner/<sha>/` ab. `bun run data:import` erzeugt daraus alle konfigurierten Pakete mit `schemaVersion: 2`. Der Import erzeugt dabei auch englische Gebäude-Anzeigenamen unter `data/names/`, nach ID getrennt von den Paketen. Nicht belegte Registry-Namen werden dort ausgelassen; Moduszusätze in der Oberfläche sind Werkbank-Texte. Das Abrufdatum gehört zum Pin, damit ein erneuter Import mit denselben Eingaben dieselben Bytes erzeugt. Palette und Inspektor übernehmen Geräte, Portpositionen, Strombedarf und Rezepte aus dem Paket der gewählten Region und beachten die Bauflächenfreigaben.
 
@@ -145,11 +150,11 @@ Vorlage: der C#-Kern unter `simulation/` im Commit `ec1d62d` mit Tests für Zeit
 
 - Der Fabrikrechner simuliert Transfers in allen mit der Zielregion verbundenen Regionen. Zuflüsse aus Transfers zählen als Materialnachschub, aber nicht als eigene Produktion. Der Kaltstart entfernt Startbestände auch in den liefernden Regionen. Layoutvorschläge bleiben auf die gewählte Region begrenzt.
 
-- Lokale Tools können denselben Fabrikrechner über einen versionierten JSON-Aufruf verwenden. Eingaben sind der native Plan, die Ziele und gesperrte Bauflächen. Die Antwort enthält Messwerte und einen nativen Vorschlagsplan; der Ursprungsplan wird nicht überschrieben. Siehe [Aufruf und Format](../README.md#fabrikrechner-für-lokale-tools-und-llms).
+- Lokale Tools können denselben Fabrikrechner über einen versionierten JSON-Aufruf verwenden. Eingaben sind der native Plan, die Ziele und gesperrte Bauflächen. Die Antwort enthält Messwerte und einen nativen Vorschlagsplan; der Ursprungsplan wird nicht überschrieben. Siehe [Aufruf und Format](DEVELOPMENT.md#fabrikrechner-für-lokale-tools-und-llms).
 
 ## 8. Theme (hell, Standard)
 
-Endfield-nah: industriell weiß und grau, gelbe Akzente, technische Typografie. Die Werte sind als Tokens in `src/theme/` hinterlegt; ein dunkles Theme folgt später über dieselben Tokens.
+Endfield-nah: industriell weiß und grau, gelbe Akzente, technische Typografie. Die Werte sind als Tokens in `apps/web/theme/` hinterlegt; ein dunkles Theme folgt später über dieselben Tokens.
 
 | Token                | Wert      | Token         | Wert                         |
 | -------------------- | --------- | ------------- | ---------------------------- |

@@ -3,12 +3,12 @@ import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
-const uiComponent = /^src\/ui\/[A-Za-z][A-Za-z0-9]*\.tsx$/;
+const uiComponent = /^apps\/web\/ui\/[A-Za-z][A-Za-z0-9]*\.tsx$/;
 const fullSuite = new Set([
-  'src/ui/App.tsx',
-  'src/ui/FactoryCalculator.tsx',
-  'src/ui/PlanMenu.tsx',
-  'src/ui/PlannerCanvas.tsx',
+  'apps/web/ui/App.tsx',
+  'apps/web/ui/FactoryCalculator.tsx',
+  'apps/web/ui/PlanMenu.tsx',
+  'apps/web/ui/PlannerCanvas.tsx',
 ]);
 const displayAttributes = new Set([
   'alt',
@@ -77,7 +77,7 @@ function withoutDisplayText(path, content) {
 }
 
 export function isCosmeticChange(path, before, after) {
-  if (path === 'src/ui/app.css') return true;
+  if (path === 'apps/web/ui/app.css') return true;
   if (!uiComponent.test(path) || fullSuite.has(path)) return false;
   const normalized = withoutDisplayText(path, before);
   return (
@@ -109,7 +109,7 @@ export function isCosmeticDiff(base) {
       if (!/^:100644 100644 [0-9a-f]+ [0-9a-f]+ M$/.test(metadata))
         return false;
       if (
-        path !== 'src/ui/app.css' &&
+        path !== 'apps/web/ui/app.css' &&
         (!uiComponent.test(path) || fullSuite.has(path))
       )
         return false;

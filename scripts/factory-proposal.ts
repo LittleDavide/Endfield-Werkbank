@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { fromPackSites } from '../src/data/fromPack';
-import { importPlan } from '../src/data/plan';
-import { calculateFactory, type FactoryRequest } from '../src/sim/calculator';
+import { fromPackSites } from '../packages/engine/data/fromPack';
+import { importPlan } from '../packages/engine/data/plan';
+import {
+  calculateFactory,
+  type FactoryRequest,
+} from '../packages/engine/sim/calculator';
 
 const id = z.string().min(1);
 const goal = z.strictObject({

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import type { Plan } from '../src/data/plan';
+import type { Plan } from '../packages/engine/data/plan';
 
 async function plannerReady(page: Page) {
   await expect(page.getByTestId('planner-canvas')).toBeVisible();
@@ -260,7 +260,7 @@ test('imports and re-exports the native Jingyu Hetonite reference', async ({
   await plannerReady(page);
   const buffer = await readFile(
     new URL(
-      '../src/sim/fixtures/wuling-jingyu-hetonite.v2.json',
+      '../packages/engine/sim/fixtures/wuling-jingyu-hetonite.v2.json',
       import.meta.url,
     ),
   );

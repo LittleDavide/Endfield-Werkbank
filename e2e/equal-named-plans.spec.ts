@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import type { Plan } from '../src/data/plan';
+import type { Plan } from '../packages/engine/data/plan';
 
 test('labels equal-named variants distinctly before opening, exporting or deleting', async ({
   page,

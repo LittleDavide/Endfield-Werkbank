@@ -23,6 +23,16 @@ python -m http.server 4173 --bind 127.0.0.1
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On Windows the Python launcher also accepts `py` in place of `python`. Direct `file://` navigation is unsupported.
 
+## Repository layout
+
+| Path                                      | Responsibility                                                                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [apps/web](apps/web/)                     | The [SPA entry](apps/web/index.html), editor, React UI, PixiJS renderer, browser workers and IndexedDB plan storage                     |
+| [apps/api](apps/api/)                     | The read-only catalog Worker, [D1 migrations](apps/api/migrations/), [data importer](apps/api/import/), local server and recovery tools |
+| [packages/engine](packages/engine/)       | Shared pack and v2 plan schemas, game rules, simulation and factory calculator                                                          |
+| [data](data/) and [reference](reference/) | Versioned packs, overrides, names, game assets and source notes                                                                         |
+| [scripts](scripts/) and [e2e](e2e/)       | The [JSON CLI](scripts/factory-proposal.ts), release and CI helpers, and Chromium tests                                                 |
+
 ## Run from source
 
 Install [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) and [Bun 1.3.14](https://bun.sh/).
@@ -33,7 +43,14 @@ cd Endfield-Werkbank
 bun install --frozen-lockfile
 ```
 
-For the static offline version, run `bun run build` and serve only the generated `dist/` directory with the command above. For frontend development, run `bun run dev` and open the printed URL, usually `http://localhost:5173`.
+For frontend development, run `bun run dev` from the repository root and open the printed URL, usually `http://localhost:5173`. For a static offline build, run the following commands from the same directory.
+
+```sh
+bun run build
+python -m http.server 4173 --bind 127.0.0.1 --directory dist
+```
+
+Open [the static planner](http://127.0.0.1:4173/). Only the contents of `dist/` are needed for offline use. Browser storage is scoped to the origin. To use a plan on another host or port, export it as v2 JSON and import it there.
 
 ### Full local stack with the catalog pilot
 
@@ -46,13 +63,13 @@ bun run dev:full
 
 Open [the planner](http://127.0.0.1:8787/) or [the catalog manifest](http://127.0.0.1:8787/api/catalog/current). Stop with Ctrl+C. Restart with `bun run dev:full` alone to reuse the database in `.cache/catalog-db/`. Stop the server before re-importing.
 
-The pilot covers two Valley IV and eleven Wuling recipes selected in [catalog/selection.json](catalog/selection.json) from the versioned [v2 packs](data/packs/). These already include the reviewed overrides. Import validates the source hashes, rebuilds each selected pack from D1 and checks it byte for byte before switching the active release in one transaction. It also prints the SHA-256 hashes and writes the matching offline JSON files to `.cache/catalog-snapshots/<release-id>/`.
+The pilot covers two Valley IV and eleven Wuling recipes selected in [apps/api/selection.json](apps/api/selection.json) from the versioned [v2 packs](data/packs/). These already include the reviewed overrides. Import validates the source hashes, rebuilds each selected pack from D1 and checks it byte for byte before switching the active release in one transaction. It also prints the SHA-256 hashes and writes the matching offline JSON files to `.cache/catalog-snapshots/<release-id>/`.
 
 - `GET /api/catalog/current` returns the release ID and per-region hashes. An empty catalog returns 503.
 - `GET /api/catalog/releases/<release-id>/packs/<region>` returns the immutable v2 JSON for `tal-iv` or `wuling`. Compare its bytes to the corresponding file above using the manifest's `sha256`. The separate `dataVersion` hashes the canonical pack with that field omitted.
-- `bun run test catalog/catalog.test.ts` runs the migration, restart, API and publication checks against temporary local D1 storage.
+- `bun run test apps/api/catalog.test.ts` runs the migration, restart, API and publication checks against temporary local D1 storage.
 
-During this pilot the SPA and CLI continue to use the **complete bundled packs**. Keep the sample files separate from `data/packs/`. Before switching clients, compare the same migrations, import inputs and API hashes in an isolated private D1 environment. The Worker entry point is [catalog/worker.ts](catalog/worker.ts) with binding `DB`. No deployment is part of the local commands.
+During this pilot the SPA and CLI continue to use the **complete bundled packs**. Keep the sample files separate from `data/packs/`. Before switching clients, compare the same migrations, import inputs and API hashes in an isolated private D1 environment. The Worker entry point is [apps/api/worker.ts](apps/api/worker.ts) with binding `DB`. No deployment is part of the local commands.
 
 ### Rehearse catalog recovery
 

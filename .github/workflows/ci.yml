@@ -94,7 +94,9 @@ jobs:
           cp LICENSE THIRD_PARTY_NOTICES.md dist/
           node scripts/release-licenses.mjs > dist/DEPENDENCY_LICENSES.txt
           mkdir -p release-assets
-          (cd dist && zip -qr ../release-assets/endfield-factory-planner-web.zip .)
+          # Package only the static SPA and notices, never Worker or D1 files.
+          (cd dist && zip -qr ../release-assets/endfield-factory-planner-web.zip \
+            index.html assets LICENSE THIRD_PARTY_NOTICES.md DEPENDENCY_LICENSES.txt)
           cd release-assets
           unzip -tq endfield-factory-planner-web.zip
           for file in index.html LICENSE THIRD_PARTY_NOTICES.md DEPENDENCY_LICENSES.txt; do

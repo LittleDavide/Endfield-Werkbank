@@ -1,4 +1,4 @@
-import type { Plan } from '../src/data/plan';
+import type { Plan } from '../packages/engine/data/plan';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
