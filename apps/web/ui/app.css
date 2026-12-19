@@ -526,7 +526,6 @@ h1 {
 }
 
 .site-picker select,
-.inspector-choice select,
 .depot-dialog input,
 .depot-dialog select,
 .panel-button {
@@ -536,19 +535,6 @@ h1 {
   background: var(--surface-alt);
   color: var(--text-muted);
   opacity: 1;
-}
-
-.inspector-choice {
-  display: grid;
-  gap: var(--space-1);
-  margin-block: var(--space-1) var(--space-2);
-  font-size: var(--text-small);
-}
-
-.inspector-choice select {
-  inline-size: 100%;
-  min-inline-size: 0;
-  color: var(--text);
 }
 
 @supports (appearance: base-select) and selector(::picker(select)) {
@@ -732,11 +718,6 @@ h1 {
   font-size: 1.125rem;
 }
 
-.inspector .inspector-choice select {
-  min-block-size: 2rem;
-  border-radius: var(--radius-panel);
-}
-
 .panel-header {
   display: flex;
   align-items: center;
@@ -768,12 +749,6 @@ h1 {
   margin: var(--space-1) 0 0;
   color: var(--text-muted);
   font-size: var(--text-small);
-}
-
-.inspected-entity {
-  margin-block-start: var(--space-3);
-  padding-block-start: var(--space-2);
-  border-top: 1px solid var(--border);
 }
 
 .inspected-entity h3 {
@@ -1306,9 +1281,6 @@ h1 {
 }
 .inspected-entity h3 img {
   background: var(--surface-alt);
-}
-.inspector .recipe-details {
-  margin-block: var(--space-2);
 }
 dialog:is(.plan-dialog, .depot-dialog, .shortcut-help) {
   border-block-start: 4px solid var(--accent);
