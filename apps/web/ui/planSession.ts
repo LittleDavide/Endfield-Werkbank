@@ -410,8 +410,7 @@ export function createPlanSession(
           return;
         } catch (error) {
           await openRecord(await createDefault());
-          const reason =
-            error instanceof Error ? error.message : String(error);
+          const reason = error instanceof Error ? error.message : String(error);
           report(
             new Error(
               `„${selected.name}“ konnte nicht geöffnet werden. ${reason} Ein neuer Plan wurde geöffnet.`,
