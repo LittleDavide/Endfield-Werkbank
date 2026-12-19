@@ -10,6 +10,10 @@ body {
   font-size: var(--text-body);
 }
 
+.catalog-status {
+  padding: var(--space-6);
+}
+
 .planner {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;

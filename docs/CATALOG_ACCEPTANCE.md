@@ -1,47 +1,45 @@
-# Catalog pilot acceptance
+# Full catalog acceptance and recovery
 
-This rehearsal covers the 13 recipes from [the pilot](../apps/api/selection.json). It leaves the planner, CLI, local plans and normal development database untouched. The operator tools have no remote target, project ID or credentials. No command here creates a Site, deploys code or contacts a hosted database.
+Use Node 24 and Bun 1.3.14 in a reviewed checkout with `bun install --frozen-lockfile`. These commands use disposable local D1 databases and public pack data. They do not contact a hosted database or deploy a Site.
 
 ## Reproduce and recover locally
-
-Use Node 24 and Bun 1.3.14 in a reviewed checkout with `bun install --frozen-lockfile`. Run from the repository root.
 
 ```sh
 bun run catalog:acceptance
 ```
 
-The command imports the checked-in selection into a fresh Miniflare D1 database. It reads the current manifest and both region endpoints from the local Worker. It then applies the transport SQL to a second empty database, runs the packaged seed and checks the packaged Worker responses. Success prints the pilot ID and a new `.cache/catalog-acceptance-*/transport` directory. Temporary databases are discarded.
+The command imports both [effective v2 packs](../data/packs/) into a new local database, reads all three UTF-8 responses through the Worker, builds a transport in a new `.cache/catalog-acceptance-*/transport/` directory and restores it on a second empty local D1. It compares exact response bytes, including the final newline. The scratch databases are discarded. From the printed transport directory run `sha256sum -c SHA256SUMS`.
 
-| File inside transport                  | Purpose                                                                                                                                                                             |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dist/server/index.js`                 | The same read-only Worker ES module used locally. It requires the D1 binding `DB`.                                                                                                  |
-| `dist/drizzle/*.sql`                   | The original [ordered migrations](../apps/api/migrations/) with Sites statement separators. Trigger bodies stay intact. The local migration ledger is specific to the local runner. |
-| `seed.mjs`                             | Standalone operator function `await seed(db, backupText)` for an empty, migrated pilot catalog. Requires a D1 binding supplied by a trusted runner.                                 |
-| `capture.mjs`                          | Operator function `await capture(get)` returning the backup text. Pass an origin-bound Fetch implementation or use the browser's same-origin default.                               |
-| `backup.json`                          | Logical backup of the three exact UTF-8 response bodies. Only the pinned pilot is accepted. No SQL, executable code, response headers or account data are needed for recovery.      |
-| `SHA256SUMS`, `LICENSE`, `ZOD-LICENSE` | File checksums and code licenses. Compare the checksum list with a trusted local build before transferring executable files.                                                        |
+| File inside transport                  | Purpose                                                                                                                                                                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist/server/index.js`                 | Read-only Worker ESM using D1 binding `DB`.                                                                                                                                                                          |
+| `dist/drizzle/*.sql`                   | Both unchanged [schema migrations](../apps/api/migrations/) with Sites statement separators. Trigger bodies stay intact.                                                                                             |
+| `seed.mjs`                             | Privileged operator function `await seed(db, backupText)` on a migrated empty D1 or `await seed(db, backupText, 'upgrade')` on the exact published pilot.                                                            |
+| `capture.mjs`                          | Operator function `await capture(get)` returning the complete logical backup. Use `await capture(get, pilot)` with its exported `pilot` pins before an upgrade. Pass an authorized same-origin fetch implementation. |
+| `backup.json`                          | The active manifest and both packs as exact strings. No executable code, SQL, plans, credentials or headers.                                                                                                         |
+| `SHA256SUMS`, `LICENSE`, `ZOD-LICENSE` | Compare with an independent reviewed build before transferring code.                                                                                                                                                 |
 
-To keep a recovered database, run the same command with the printed path to `backup.json` as its only argument. Recovery rebuilds code and SQL from the checkout. It reads only the specified JSON file, refuses altered bytes or extra fields and always creates a new sibling `restored/` next to the new transport. It never executes code supplied with a backup. This recovers the active pilot and its relational rows. Other releases, uploaded files and managed database history are outside this backup.
+To retain a recovered store, run `bun run catalog:acceptance <path-to-backup.json>` from the repository root. This uses only the local JSON file, rebuilds executable modules and SQL from the checkout and creates a new sibling `restored/` alongside the new transport. The recovered database includes the local migration ledger. Recovery accepts the exact published pilot or full release and rejects mixed or modified data. Each backup restores one active release. Keep the pre-upgrade backup if historical URLs or rollback matter. To recreate both releases on a clean migrated database, seed the pilot first, then upgrade with the full backup.
 
-## Compare a disposable private preview later
+## Release and capacity checks
 
-The available Sites Cloudflare capability declares `"d1": "DB"` in the Site's own `.openai/hosting.json`. Sites provisions the binding. The ordered schema-only SQL belongs under `drizzle/` in that separate source checkout and in its build output. Use one statement per file or the emitted `--> statement-breakpoint` delimiters. Keep the seed separate. No Site manifest or identity is included here.
+The [reviewed pins](../packages/engine/data/catalog.ts) identify the full release `e62b4a58bbda129fcdbfb00740d83fb80fcf0c590b63575eb097e6ac1e6a87bc`. Review the three byte digests and release ID together whenever the effective packs change. A future release also needs an explicit upgrade path from the previous one.
 
-1. With separate approval, confirm a disposable owner-private project and a fresh D1 binding isolated from all live data. Establish whether the preview uses managed D1 or local emulation. Record a local preview as local evidence only.
-2. Confirm Sites accepts the Worker ESM, discovers both migration files and permits the immutable-snapshot triggers. Verify migration status before retrying a failed publish. [Site code rollback leaves database changes in place](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites).
-3. **Stop if there is no supported privileged seed runner.** The available Sites database tools expose inspection of published tables and paged rows. No standalone hosted seed, SQL execution or restore interface was verified. Do not assume Wrangler access to a Sites-owned database. Never expose the seed through a route, run it on the first request, put data writes in schema migrations or serve the transport directory. A partially seeded catalog is refused. For another rehearsal start with a fresh disposable database.
-4. If an isolated runner is confirmed, provide only its empty migrated D1 binding and the exact backup text to the separately reviewed seed module. It uses bound statements, rebuilds regional rows and validates v2 snapshots before inserting the active pointer. Check that only the read-only Worker is served.
-5. Run the capture module through an authorized same-origin test harness. Save its return value verbatim as UTF-8 without a BOM or extra newline. It requests three fixed paths, rejects redirects and verifies the independent [pilot hashes](../apps/api/backup.ts). Compare the entire file with the local `backup.json` using `cmp` and run the local recovery command on that capture. Recheck after a restart. Repeat on a second disposable managed database before claiming hosted recovery. Preserve only hashes, versions and redacted results in review notes.
+| Response |  Bytes | SHA-256                                                            |
+| -------- | -----: | ------------------------------------------------------------------ |
+| current  |    455 | `794f45ae66a3ead75d61cc87e46fa16f8d24c6557da0200552848af1aa80b2d7` |
+| tal-iv   | 178165 | `1ced111e5411c1b08e00255586126e2b02a7024c06c77b3d409eda049f1b956c` |
+| wuling   | 346070 | `e0c8023446cf896d409ac0cc3e002febbea18708648384213a0808fc96d4842a` |
 
-## Full-pack sizing before any switch
+The existing schema covers both regions. Sites and logistics remain in pack metadata, ports in the regional building definitions. Recipe lines and tags retain their positions. IDs are scoped to each pack. The importer validates references and compares every reconstructed byte. It binds at most 200 rows per JSON array to SQLite `json_each`. Each regional transaction commits everything or rolls back. A retry rechecks a committed pack before reusing it. The checked releases take 10 and 16 statements for staging, then four for atomic publication. Staging rejects a region needing over 20 statements. The largest snapshot row has 346204 field bytes before SQLite overhead. Each statement binds at most four parameters.
 
-The [Cloudflare D1 limits](https://developers.cloudflare.com/d1/platform/limits/) apply per statement inside a [transactional batch](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch). One batch counts as one invocation query. The whole batch must finish within 30 seconds. The documented per-invocation allowance is 50 queries on Free and 1,000 on Paid. The applicable Sites tier and any tighter host policy remain unverified.
+Check the applicable [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) and host policy. Bound data is separate from the 100000-byte SQL text limit. The row limit is 2000000 bytes and each statement may bind up to 100 parameters. Measure actual transaction time, query counts and Worker CPU and memory on the approved managed tier. Local D1 results cannot establish hosted capacity.
 
-At `ba9d1695`, staging uses one pack row plus one statement per item, variant, recipe, recipe line and tag. The maximum is seven bound parameters per statement. Snapshot bodies are bound values, so their bytes count toward the 2,000,000-byte string and row limit rather than the 100,000-byte SQL text limit. Each query may bind up to 100 parameters.
+## Separate owner-only managed rehearsal
 
-| Full pack | Staging statements in one batch | Snapshot bytes | Snapshot row field bytes before SQLite overhead |
-| --------- | ------------------------------: | -------------: | ----------------------------------------------: |
-| Valley IV |                           1,237 |        178,165 |                                         178,299 |
-| Wuling    |                           2,362 |        346,070 |                                         346,204 |
-
-These are sizing measurements from isolated local D1. The acceptance package seeds only the pilot. Measure latency, result sizes and execution headroom on managed D1 before expanding. If batching needs to change, partition staging into resumable steps with an explicit completion check. Retain a single atomic publication step and keep clients on their bundled data until parity is proven.
+1. Confirm the approved isolated binding and private access. Verify both migration names and digests before proceeding. Apply the emitted ordered schema only on a new database. Keep the existing migration history on an upgraded pilot. The local ledger is specific to the local runner.
+2. Before upgrading a pilot, run `capture(get, pilot)` through a trusted operator harness and save the exact UTF-8 result without BOM or extra newline. Verify it locally. Keep the original application artifact and this backup together. [Code rollback does not undo database changes](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites).
+3. Supply the D1 binding and verified full backup to the appropriate seed invocation above through a separately authorized privileged runner. Stop if no such runner is available. Never expose an import route or serve the transport directory. A completed seed refuses a second initialization. If the outcome is uncertain, inspect the current manifest before retrying. Only the same input can resume an interrupted empty-store restore.
+4. Build the matching client with `bun run build:catalog` from the repository root. Serve only its `dist/index.html` and `dist/assets/` as static files, with `/api/*` handled by the transport Worker on the same HTTPS origin. Keep operators and backups outside the web root. Confirm the actual host supports this routing and D1 binding before publishing privately.
+5. Capture all three responses, compare with the full backup byte for byte, check POST refusal and confirm unchanged pilot URLs after an upgrade. Restart and repeat. In a clean browser profile verify one current request followed by both immutable URLs of that release. Import the [v2 Wuling fixture](../packages/engine/sim/fixtures/wuling-jingyu-hetonite.v2.json), reload, select Wuling and its aid site, simulate ten minutes and compare the exported Wuling region. A failed or mismatched pack must offer retry before plan storage opens.
+6. On a separately approved second empty D1, apply the same schema, restore the captured full backup and repeat the comparisons. Keep both targets isolated from real plans and live databases. Record only redacted counts, hashes and test results.

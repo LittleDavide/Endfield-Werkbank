@@ -18,3 +18,5 @@ apps/api/compose-smoke.ts
 **/node_modules
 **/.cache
 **/*.sqlite*
+apps/api/pilot.fixture.ts
+apps/api/selection.json

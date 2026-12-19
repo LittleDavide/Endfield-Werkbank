@@ -4,10 +4,10 @@ import { expect, it } from 'vitest';
 import { publish } from './database';
 import { migrate } from './migrations';
 import { runtime } from './runtime';
-import { samplePacks } from './sample';
+import { samplePacks } from './pilot.fixture';
 import { prepareStore } from './startup';
 
-it('initializes once and preserves a different active release on subsequent starts', async () => {
+it('initializes the full catalog and refuses to overwrite unknown or inactive stores', async () => {
   mkdirSync('.cache', { recursive: true });
   const root = mkdtempSync('.cache/startup-');
   const directory = join(root, 'store');
@@ -20,12 +20,14 @@ it('initializes once and preserves a different active release on subsequent star
       const db = await mf.getD1Database('DB');
       expect(
         await db.prepare('SELECT count(*) AS n FROM recipe').first('n'),
-      ).toBe(13);
+      ).toBe(707);
       id = (await publish(db, alternative)).id;
     } finally {
       await mf.dispose();
     }
-    await prepareStore(directory);
+    await expect(prepareStore(directory)).rejects.toThrow(
+      'Unknown active catalog',
+    );
     mf = runtime(directory);
     try {
       const current = await fetch(

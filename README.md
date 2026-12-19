@@ -15,13 +15,13 @@ From a clean checkout or extracted source archive, open a terminal in the direct
 docker compose up
 ```
 
-The first build needs internet access to download the base images and locked dependencies. Once the container prints `Planner and catalog`, open [Endfield Werkbank](http://127.0.0.1:8787/). The port is bound to this computer only. One non-root container serves the planner and the [read-only catalog API](http://127.0.0.1:8787/api/catalog/current). It applies migrations and initializes the 13-recipe pilot automatically. No host Node.js or Bun installation, login, keys, environment file or separate import command is required.
+The first build needs internet access to download the base images and locked dependencies. Once the container prints `Planner and catalog`, open [Endfield Werkbank](http://127.0.0.1:8787/). The port is bound to this computer only. One non-root container serves the planner and the [read-only catalog API](http://127.0.0.1:8787/api/catalog/current). It applies migrations and initializes the complete Valley IV and Wuling catalog automatically. No host Node.js or Bun installation, login, keys, environment file or separate import command is required.
 
-- **Stop and keep data.** Press Ctrl+C or run `docker compose down`. Start again with `docker compose up`. Compose reuses the named `catalog` volume and the active release. After updating the checkout, use `docker compose up --build` to rebuild against the same volume.
-- **Reset the local catalog.** Only if you intend to permanently delete the Compose volume, run `docker compose down --volumes`. The next start creates a new pilot database.
+- **Stop and keep data.** Press Ctrl+C or run `docker compose down`. Start again with `docker compose up`. Compose reuses the named `catalog` volume and the active release. After updating the checkout, use `docker compose up --build` to rebuild against the same volume. This also upgrades the original 13-recipe pilot in place. Keep the same project directory and Compose project name. No manual import is needed.
+- **Reset the local catalog.** Only if you intend to permanently delete the Compose volume, run `docker compose down --volumes`. The next start creates a new database.
 - **Keep your plans.** Plans stay in browser storage at the address above. The volume holds local D1 data only. Use the same browser profile and address to reopen plans. Export v2 JSON before changing browser, host or port.
 
-The planner and the CLI use the complete bundled regional packs. The API pilot runs alongside them.
+The served planner reads both complete regional packs from the API and checks their release and exact bytes before opening browser plans. If loading fails, check the container logs with `docker compose logs werkbank`, then retry in the planner. Unknown active releases are left untouched. The offline ZIP and CLI still use the same versioned data directly, without a server database.
 
 ![A production line in Wuling](docs/screenshots/factory-planner-wuling.webp)
 
@@ -68,28 +68,34 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 Open [the static planner](http://127.0.0.1:4173/). Only the contents of `dist/` are needed for offline use. Browser storage is scoped to the origin. To use a plan on another host or port, export it as v2 JSON and import it there.
 
-### Local development server with the catalog pilot
+### Run the API-backed planner
 
-The development server uses port 8787 too. Stop the Compose stack before running these commands from the repository root. The development database is separate from the Docker volume. No Cloudflare account, keys or remote database are needed. The first command migrates the local SQLite-backed D1 store and imports a small, reproducible recipe selection. The second builds the planner and serves it alongside the read-only Worker on the same origin.
+Stop Compose first to free port 8787. From the repository root run
 
 ```sh
-bun run catalog:import
 bun run dev:full
 ```
 
-Open [the planner](http://127.0.0.1:8787/) or [the catalog manifest](http://127.0.0.1:8787/api/catalog/current). Stop with Ctrl+C. Restart with `bun run dev:full` alone to reuse the database in `.cache/catalog-db/`. Stop the server before re-importing.
+This builds the served planner with `bun run build:catalog`, prepares a separate persistent SQLite-backed D1 store in `.cache/catalog-db/` and serves the [planner](http://127.0.0.1:8787/) and [manifest](http://127.0.0.1:8787/api/catalog/current) together. Stop with Ctrl+C. No Cloudflare account, keys or remote database are needed. Run `bun run catalog:import` with the server stopped to prepare the same store and export the active snapshots to `.cache/catalog-snapshots/<release-id>/`.
 
-The pilot covers two Valley IV and eleven Wuling recipes selected in [apps/api/selection.json](apps/api/selection.json) from the versioned [v2 packs](data/packs/). These already include the reviewed overrides. Import validates the source hashes, rebuilds each selected pack from D1 and checks it byte for byte before switching the active release in one transaction. It also prints the SHA-256 hashes and writes the matching offline JSON files to `.cache/catalog-snapshots/<release-id>/`.
+The [v2 packs](data/packs/) already include the reviewed overrides. The importer preserves regional IDs, data versions, building modes and ports, site metadata, logistics, tags and event variants. Images stay in the web assets. Counts include event recipes in the recipe total.
+
+| Region    | Items | Building variants | Ports | Sites | Recipes | Event recipes | Input/output lines | Tag entries |
+| --------- | ----: | ----------------: | ----: | ----: | ------: | ------------: | -----------------: | ----------: |
+| Valley IV |   251 |                33 |   187 |     4 |     231 |            17 |                567 |         154 |
+| Wuling    |   270 |                95 |   343 |     7 |     476 |            21 |               1064 |         456 |
+
+Both packs are reconstructed from D1 and compared byte for byte before one transaction publishes their immutable snapshots and switches the active release. An interrupted upgrade keeps the old release active. Restart to resume. Existing pilot URLs stay readable.
 
 - `GET /api/catalog/current` returns the release ID and per-region hashes. An empty catalog returns 503.
 - `GET /api/catalog/releases/<release-id>/packs/<region>` returns the immutable v2 JSON for `tal-iv` or `wuling`. Compare its bytes to the corresponding file above using the manifest's `sha256`. The separate `dataVersion` hashes the canonical pack with that field omitted.
-- `bun run test apps/api/catalog.test.ts` runs the migration, restart, API and publication checks against temporary local D1 storage.
+- `bun run test apps/api` covers migration, recovery, interruption, restart, API and data parity on disposable local stores. `bun run e2e e2e/catalog.spec.ts` checks the production API client in Chromium, including failure, retry and a v2 simulation round trip.
 
-During this pilot the SPA and CLI continue to use the **complete bundled packs**. Keep the sample files separate from `data/packs/`. Before switching clients, compare the same migrations, import inputs and API hashes in an isolated private D1 environment. The Worker entry point is [apps/api/worker.ts](apps/api/worker.ts) with binding `DB`. No deployment is part of the local commands.
+For hosting, pair the `build:catalog` assets with the [read-only Worker](apps/api/worker.ts) and D1 binding `DB` on the same HTTPS origin. A release mismatch stops loading and offers a retry. There is no fallback to bundled packs in this build. Use `bun run build` for the standalone offline ZIP.
 
 ### Rehearse catalog recovery
 
-Run `bun run catalog:acceptance` to build and verify an isolated [hosting acceptance package](docs/CATALOG_ACCEPTANCE.md). This uses two fresh local D1 stores, leaves your development database alone and makes no deployment. Pass the generated `backup.json` as the only argument to recover the pilot into a new local directory.
+Run `bun run catalog:acceptance` to build and verify an isolated [hosting acceptance package](docs/CATALOG_ACCEPTANCE.md). This uses two fresh local D1 stores, leaves your development database alone and makes no deployment. Pass the generated `backup.json` as the only argument to recover the active release into a new local directory. A verified original pilot backup is also accepted.
 
 ## First steps
 

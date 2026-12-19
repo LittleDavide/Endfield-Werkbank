@@ -2,7 +2,7 @@ import { regionName as displayRegionName } from './localization/regionName';
 import { siteName as displaySiteName } from './localization/siteName';
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from 'zustand';
-import { fromPackSites } from '../../../packages/engine/data/fromPack';
+import type { fromPackSites } from '../../../packages/engine/data/fromPack';
 import type { PlanStore } from '../storage/planStore';
 import type { Cell } from '../../../packages/engine/domain/geometry';
 import { createEditor } from '../editor/editor';
@@ -28,19 +28,6 @@ import { SimulationControls } from './SimulationControls';
 import { StressControls } from './StressControls';
 import { TransfersDialog } from './TransfersDialog';
 
-const packages = import.meta.glob('../../../data/packs/*.json', {
-  eager: true,
-  import: 'default',
-});
-const regionModels = Object.keys(packages)
-  .sort()
-  .map((path) => fromPackSites(packages[path]));
-const [firstRegion, ...otherRegions] = regionModels;
-if (!firstRegion) throw new Error('Kein regionales Datenpaket vorhanden.');
-const [mainSite, ...subSites] = firstRegion;
-const otherSites = [...subSites, ...otherRegions.flat()];
-const regionOptions = regionModels.map(([{ region }]) => region);
-
 function createSimulationWorker(): WorkerTransport {
   const worker = new Worker(new URL('../workers/worker.ts', import.meta.url), {
     type: 'module',
@@ -63,7 +50,19 @@ function createSimulationWorker(): WorkerTransport {
   };
 }
 
-export function App({ planStore }: { planStore: PlanStore }) {
+export function App({
+  planStore,
+  regionModels,
+}: {
+  planStore: PlanStore;
+  regionModels: ReturnType<typeof fromPackSites>[];
+}) {
+  const [firstRegion, ...otherRegions] = regionModels;
+  if (!firstRegion) throw new Error('Kein regionales Datenpaket vorhanden.');
+  const [mainSite, ...subSites] = firstRegion;
+  const otherSites = [...subSites, ...otherRegions.flat()];
+  const regionOptions = regionModels.map(([{ region }]) => region);
+
   const { language, t } = useLocale();
   const [plans] = useState(() =>
     createPlanSession(planStore, mainSite, createEditor(mainSite), otherSites),

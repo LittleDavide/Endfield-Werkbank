@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { readFileSync, readdirSync } from 'node:fs';
-import { sha256 } from './sample';
+import { sha256 } from './sources';
 
 export function migrationFiles() {
   const directory = new URL('./migrations/', import.meta.url);
@@ -18,8 +18,7 @@ export function migrationFiles() {
   });
 }
 
-export async function migrate(db: D1Database) {
-  const files = migrationFiles();
+export async function migrate(db: D1Database, files = migrationFiles()) {
   await db
     .prepare(
       'CREATE TABLE IF NOT EXISTS catalog_migration (name TEXT PRIMARY KEY, digest TEXT NOT NULL) STRICT',

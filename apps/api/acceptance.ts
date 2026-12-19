@@ -9,11 +9,11 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { capture, verifyBackup } from './backup';
+import { capture, verifyBackup } from '../../packages/engine/data/catalog';
 import { publish } from './database';
 import { migrate, migrationFiles } from './migrations';
 import { runtime, workerModule } from './runtime';
-import { samplePacks, sha256 } from './sample';
+import { sha256, sourcePacks } from './sources';
 
 const breakpoint = '\n--> statement-breakpoint\n';
 
@@ -27,7 +27,7 @@ async function localBackup(directory: string) {
   try {
     const db = await mf.getD1Database('DB');
     await migrate(db);
-    await publish(db, samplePacks());
+    await publish(db, sourcePacks(), 'initialize');
     return await readApi(mf);
   } finally {
     await mf.dispose();
@@ -48,12 +48,12 @@ function build(directory: string, backup: string) {
   }
   // Operator-only modules are deliberately outside dist and never imported by the Worker.
   for (const [entry, file] of [
-    ['seed', 'seed.mjs'],
-    ['backup', 'capture.mjs'],
+    ['apps/api/seed.ts', 'seed.mjs'],
+    ['packages/engine/data/catalog.ts', 'capture.mjs'],
   ] as const) {
     const code = execFileSync(
       'bun',
-      ['build', `apps/api/${entry}.ts`, '--target=browser', '--format=esm'],
+      ['build', entry, '--target=browser', '--format=esm'],
       { encoding: 'utf8', maxBuffer: 4_000_000 },
     );
     emit(file, code);
@@ -71,21 +71,30 @@ async function restore(directory: string, dbDirectory: string) {
   const { seed }: typeof import('./seed') = await import(
     pathToFileURL(join(directory, 'seed.mjs')).href
   );
-  const reader: typeof import('./backup') = await import(
-    pathToFileURL(join(directory, 'capture.mjs')).href
-  );
+  const reader: typeof import('../../packages/engine/data/catalog') =
+    await import(pathToFileURL(join(directory, 'capture.mjs')).href);
   const mf = runtime(dbDirectory, 0, undefined, {
     contents: text('dist/server/index.js'),
   });
   try {
     const db = await mf.getD1Database('DB');
-    for (const { name } of migrationFiles()) {
-      const sql = text(`dist/drizzle/${name}`);
-      await db.batch(sql.split(breakpoint).map((s) => db.prepare(s)));
-    }
+    await migrate(
+      db,
+      migrationFiles().map(({ name, digest }) => {
+        const sql = text(`dist/drizzle/${name}`);
+        if (sha256(sql.replaceAll(breakpoint, '\n\n')) !== digest)
+          throw new Error('Migration transport mismatch');
+        return { name, digest, statements: sql.split(breakpoint) };
+      }),
+    );
     const raw = text('backup.json');
     const id = await seed(db, raw);
-    const restored = await readApi(mf, reader.capture);
+    const restored = await readApi(mf, (get) =>
+      reader.capture(
+        get,
+        id === reader.pilot.id ? reader.pilot : reader.catalog,
+      ),
+    );
     if (!Buffer.from(restored).equals(Buffer.from(raw)))
       throw new Error('Restored responses differ');
     return id;
@@ -97,7 +106,7 @@ async function restore(directory: string, dbDirectory: string) {
 function readBackup(file: string) {
   const stat = lstatSync(file);
   if (!stat.isFile() || stat.size > 1_000_000)
-    throw new Error('Expected a local pilot backup under 1 MB');
+    throw new Error('Expected a local catalog backup under 1 MB');
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
     readFileSync(file),
   );
@@ -121,7 +130,7 @@ try {
   build(bundle, backup);
   const destination = join(file ? root : scratch, 'restored');
   const id = await restore(bundle, destination);
-  console.log('Verified pilot', id);
+  console.log('Verified catalog', id);
   console.log('Transport', bundle);
   if (file) console.log('Recovered local D1', destination);
 } catch (error) {

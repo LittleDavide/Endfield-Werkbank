@@ -1,30 +1,14 @@
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { packSchema } from '../../packages/engine/data/pack';
 import { serializePack } from './import/pack-import';
+import { sha256, sourcePacks } from './sources';
 import selection from './selection.json';
 
-export function sha256(text: string) {
-  return createHash('sha256').update(text).digest('hex');
-}
-
-// Use the pinned importer's outputs, including reviewed local overrides.
-// The pilot has its own hashes and never replaces the planner's full packs.
+// Reconstruct the shipped #53 pilot only for upgrade and rollback tests.
 export function samplePacks() {
-  return Object.entries(selection).map(([region, ids]) => {
-    const text = readFileSync(
-      new URL(`../../data/packs/${region}.json`, import.meta.url),
-      'utf8',
-    );
-    const pack = packSchema.parse(JSON.parse(text));
-    const { dataVersion, ...source } = pack;
-    if (
-      source.region.id !== region ||
-      sha256(serializePack(source)) !== dataVersion ||
-      serializePack(pack) !== text
-    )
-      throw new Error(`Unexpected source pack: ${region}`);
-
+  return sourcePacks().map((pack) => {
+    const source = { ...pack, dataVersion: undefined };
+    const region = source.region.id as keyof typeof selection;
+    const ids = selection[region];
     const recipes = source.recipes.filter(({ id }) => ids.includes(id));
     if (recipes.length !== ids.length)
       throw new Error(`Invalid recipe selection: ${region}`);
