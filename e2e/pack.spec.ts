@@ -279,7 +279,9 @@ test('shows the Protocol Stash and a newly illustrated Tal IV recipe', async ({
     'style',
     /item_copper_bright_cmpt.*\.webp/,
   );
-  await inspector.locator('.recipe-details').click();
+  await inspector
+    .getByRole('button', { name: 'Rezeptdetails', exact: true })
+    .click();
   const product = page.getByRole('dialog').locator('.recipe-product-icon');
   await expect(product).toHaveAttribute(
     'src',
