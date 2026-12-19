@@ -4,10 +4,12 @@ if (
   process.argv.length === 2 &&
   (await invoke(process.env).catch(() => false))
 ) {
-  console.log('Catalog import accepted. Verify both immutable snapshots.');
+  console.log(
+    'Catalog operation accepted. Verify the result and both snapshots.',
+  );
 } else {
   console.error(
-    'Import not confirmed. Check the active release before retrying.',
+    'Operation not confirmed. Check the active release before retrying.',
   );
   process.exitCode = 1;
 }

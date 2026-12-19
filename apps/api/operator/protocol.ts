@@ -1,7 +1,9 @@
 import { catalog, pilot } from '../../../packages/engine/data/catalog';
 
 export const path = '/api/operator/v1/catalog';
+export const importJob = 'catalog-import-v1';
 export type Approval = {
+  operation: string;
   origin: string;
   from: string;
   release: string;
@@ -11,17 +13,23 @@ export function approved(
   origin?: string,
   from?: string,
   release?: string,
+  operation?: string,
 ): Approval | undefined {
   if (
     !origin ||
     !origin.startsWith('https://') ||
     !URL.canParse(origin) ||
     new URL(origin).origin !== origin ||
-    (from !== 'empty' && from !== pilot.id) ||
+    !from ||
+    !operation ||
+    !/^[a-z][a-z0-9-]{0,63}$/.test(operation) ||
+    (operation === importJob
+      ? from !== 'empty' && from !== pilot.id
+      : from !== catalog.id) ||
     release !== catalog.id
   )
     return;
-  return { origin, from, release };
+  return { origin, from, release, operation };
 }
 
 export function message(approval: Approval, time: string) {
@@ -29,6 +37,7 @@ export function message(approval: Approval, time: string) {
     [
       'POST',
       approval.origin + path,
+      approval.operation,
       approval.from,
       approval.release,
       time,

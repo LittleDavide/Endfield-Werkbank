@@ -3,11 +3,12 @@ import { catalog, pilot } from '../../../packages/engine/data/catalog';
 import { digest } from '../../../packages/engine/data/digest';
 import { seed } from '../seed';
 import reader from '../worker';
-import { approved, decode, key, message, path } from './protocol';
+import { approved, decode, key, message, path, importJob } from './protocol';
 
 type Env = {
   DB: D1Database;
   CATALOG_IMPORT_ORIGIN?: string;
+  CATALOG_IMPORT_OPERATION?: string;
   CATALOG_IMPORT_FROM?: string;
   CATALOG_IMPORT_RELEASE?: string;
   CATALOG_IMPORT_KEY?: string;
@@ -25,6 +26,7 @@ async function authorized(request: Request, env: Env) {
     env.CATALOG_IMPORT_ORIGIN,
     env.CATALOG_IMPORT_FROM,
     env.CATALOG_IMPORT_RELEASE,
+    env.CATALOG_IMPORT_OPERATION,
   );
   if (
     !approval ||
@@ -56,7 +58,7 @@ async function authorized(request: Request, env: Env) {
 
 // Verify the actual migration-owned objects, including the four protection
 // triggers. Neither a local ledger nor a provider-specific journal is required.
-async function schemaMatches(db: D1Database, schema: string[]) {
+export async function catalogSchema(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT sql FROM sqlite_schema
@@ -64,7 +66,11 @@ async function schemaMatches(db: D1Database, schema: string[]) {
       'recipe','recipe_line','recipe_tag','catalog_release','release_pack','catalog_current')`,
     )
     .all<{ sql: string }>();
-  const statements = results.map((row) => row.sql).sort();
+  return results.map((row) => row.sql).sort();
+}
+
+async function schemaMatches(db: D1Database, schema: string[]) {
+  const statements = await catalogSchema(db);
   return (
     statements.length === schema.length &&
     statements.every((sql, i) => sql === schema[i])
@@ -85,21 +91,28 @@ async function matchesCurrent(db: D1Database, from: string) {
       snapshot: string;
     }>();
   if (from === 'empty') return results.length === 0;
+  const pins = from === pilot.id ? pilot : catalog;
   const [tal, wuling] = results;
   return (
     results.length === 2 &&
-    tal?.release_id === pilot.id &&
+    tal?.release_id === pins.id &&
     tal.region === 'tal-iv' &&
     wuling?.region === 'wuling' &&
-    (await digest(tal.manifest)) === pilot.current &&
-    (await digest(tal.snapshot)) === pilot['tal-iv'] &&
-    (await digest(wuling.snapshot)) === pilot.wuling
+    (await digest(tal.manifest)) === pins.current &&
+    (await digest(tal.snapshot)) === pins['tal-iv'] &&
+    (await digest(wuling.snapshot)) === pins.wuling
   );
 }
 
 // Only the separately built operator artifact imports this module.
 // Its input and expected schema are fixed at build time, never supplied by HTTP.
-export function operator(backup: string, schema: string[]) {
+type Backfill = (db: D1Database) => Promise<void>;
+
+export function operator(
+  backup: string,
+  schema: string[],
+  backfills: ReadonlyMap<string, Backfill> = new Map(),
+) {
   return {
     async fetch(request: Request, env: Env) {
       if (new URL(request.url).pathname !== path)
@@ -107,6 +120,19 @@ export function operator(backup: string, schema: string[]) {
       try {
         const approval = await authorized(request, env);
         if (!approval) return reply(404, 'not_found');
+        // Only trusted build-time registrations can add an operation. The
+        // server selects exactly one and the caller must sign the same ID.
+        const run =
+          approval.operation === importJob
+            ? (db: D1Database) =>
+                seed(
+                  db,
+                  backup,
+                  approval.from === 'empty' ? 'initialize' : 'upgrade',
+                  catalog.id,
+                )
+            : backfills.get(approval.operation);
+        if (!run) return reply(404, 'not_found');
         // workerd may represent a zero-length POST as an empty stream.
         // Stop at the first chunk and never buffer or parse a caller payload.
         const body = request.body?.getReader();
@@ -118,13 +144,8 @@ export function operator(backup: string, schema: string[]) {
           return reply(409, 'schema_mismatch');
         if (!(await matchesCurrent(env.DB, approval.from)))
           return reply(409, 'release_mismatch');
-        const id = await seed(
-          env.DB,
-          backup,
-          approval.from === 'empty' ? 'initialize' : 'upgrade',
-          catalog.id,
-        );
-        return reply(200, id);
+        await run(env.DB);
+        return reply(200, approval.release);
       } catch {
         // No provider diagnostics, headers, request data or credentials in responses.
         return reply(409, 'import_failed');

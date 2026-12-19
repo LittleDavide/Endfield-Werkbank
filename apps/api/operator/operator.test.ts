@@ -1,3 +1,4 @@
+import type { D1Database } from '@cloudflare/workers-types';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
@@ -17,16 +18,19 @@ import { samplePacks } from '../pilot.fixture';
 import { runtime, workerModule } from '../runtime';
 import { sourcePacks } from '../sources';
 import { invoke } from './client';
-import { path } from './protocol';
+import { path, importJob } from './protocol';
+import { referenceSchema } from './reference';
+import { digest } from '../../../packages/engine/data/digest';
 import { operator } from './worker';
 
 const origin = 'https://catalog.invalid';
 const random = () => randomBytes(32).toString('hex');
-function config(from: string) {
+function config(from: string, operation: string = importJob) {
   return {
     CATALOG_IMPORT_ORIGIN: origin,
     CATALOG_IMPORT_KEY: random(),
     CATALOG_IMPORT_FROM: from,
+    CATALOG_IMPORT_OPERATION: operation,
     CATALOG_IMPORT_RELEASE: catalog.id,
   };
 }
@@ -36,6 +40,7 @@ function caller(env: ReturnType<typeof config>) {
     CATALOG_IMPORT_ORIGIN: origin,
     CATALOG_APPROVE_ORIGIN: origin,
     CATALOG_APPROVE_FROM: env.CATALOG_IMPORT_FROM,
+    CATALOG_APPROVE_OPERATION: env.CATALOG_IMPORT_OPERATION,
     CATALOG_APPROVE_RELEASE: catalog.id,
   };
 }
@@ -87,6 +92,7 @@ it('requires runtime enablement, an exact HTTPS target and fresh proof before bo
     { CATALOG_APPROVE_ORIGIN: 'https://other.invalid' },
     { CATALOG_APPROVE_RELEASE: pilot.id },
     { CATALOG_APPROVE_FROM: catalog.id },
+    { CATALOG_APPROVE_OPERATION: '' },
   ]) {
     expect(
       await invoke({ ...approved, ...override }, () => {
@@ -132,7 +138,7 @@ it('fails closed without explicit approval and does not print the caller credent
   });
   expect(result.status).toBe(1);
   const output = result.stdout + result.stderr;
-  expect(output.includes('Import not confirmed')).toBe(true);
+  expect(output.includes('Operation not confirmed')).toBe(true);
   expect(
     output.includes(env.CATALOG_IMPORT_KEY) ||
       output.includes(env.CATALOG_SITES_TOKEN),
@@ -285,21 +291,7 @@ it('builds a separate operator and imports both regions only after the reviewed 
         expect(await capture(request)).toBe(backup);
         await check(409, 'release_mismatch');
         expect(await capture(request)).toBe(backup);
-        // Disposable schema evolution example. No production migration or live data.
-        const backfill = () =>
-          target
-            .prepare(
-              'UPDATE item SET fixture_label=name WHERE fixture_label IS NULL',
-            )
-            .run();
-        await expect(backfill()).rejects.toThrow(/no such column/i);
-        await target
-          .prepare('ALTER TABLE item ADD COLUMN fixture_label TEXT')
-          .run();
-        await check(409, 'schema_mismatch');
-        expect((await backfill()).meta.changes).toBeGreaterThan(0);
-        expect((await backfill()).meta.changes).toBe(0);
-        expect(await capture(request)).toBe(backup);
+        if (from === pilot.id) await verifyBackfill(target, request, backup);
       } finally {
         await mf.dispose();
       }
@@ -314,3 +306,93 @@ it('builds a separate operator and imports both regions only after the reviewed 
     rmSync(root, { recursive: true, force: true });
   }
 }, 60000);
+
+// This migration and operation exist exclusively in the disposable rehearsal.
+async function verifyBackfill(
+  db: D1Database,
+  get: typeof fetch,
+  backup: string,
+) {
+  const sql = 'ALTER TABLE item ADD COLUMN fixture_label TEXT';
+  const files = [
+    ...migrationFiles(),
+    { name: '0003_fixture.sql', digest: await digest(sql), statements: [sql] },
+  ];
+  const schema = await referenceSchema(files);
+  const job = 'fixture-label-v1';
+  const changes: number[] = [];
+  const worker = operator(
+    backup,
+    schema,
+    new Map([
+      [
+        job,
+        async (target: D1Database) => {
+          const result = await target
+            .prepare(
+              `UPDATE item SET fixture_label=name
+      WHERE fixture_label IS NULL AND pack_id IN (
+        SELECT pack_id FROM release_pack JOIN catalog_current USING(release_id)
+        WHERE release_id=?
+      )`,
+            )
+            .bind(catalog.id)
+            .run();
+          changes.push(result.meta.changes);
+        },
+      ],
+    ]),
+  );
+  const env = config(catalog.id, job);
+  const check = async (
+    status: number,
+    selected = job,
+    signed = selected,
+    handler = worker,
+  ) => {
+    let requested = false;
+    const ok = await invoke(
+      { ...caller(env), CATALOG_APPROVE_OPERATION: signed },
+      async (url, init) => {
+        requested = true;
+        const response = await handler.fetch(new Request(url, init), {
+          ...env,
+          DB: db,
+          CATALOG_IMPORT_OPERATION: selected,
+        });
+        expect(response.status).toBe(status);
+        if (status === 409)
+          expect(await response.clone().json()).toEqual({
+            result: 'schema_mismatch',
+          });
+        return response;
+      },
+    );
+    expect(requested).toBe(true);
+    expect(ok).toBe(status === 200);
+  };
+  await check(409);
+  expect(changes).toEqual([]);
+  await migrate(db, files);
+  await check(404, '', job);
+  await check(404, 'unregistered-v1');
+  await check(404, job, 'wrong-approval-v1');
+  await check(404, job, job, operator(backup, schema));
+  expect(changes).toEqual([]);
+  const filled = () =>
+    db
+      .prepare('SELECT count(*) AS n FROM item WHERE fixture_label=name')
+      .first('n');
+  expect(await filled()).toBe(0);
+  await check(200);
+  expect(await filled()).toBe(521);
+  await check(200);
+  expect(changes).toEqual([521, 0]);
+  expect(await capture(get)).toBe(backup);
+  for (const region of ['tal-iv', 'wuling'] as const) {
+    const response = await get(
+      '/api/catalog/releases/' + pilot.id + '/packs/' + region,
+    );
+    expect(await digest(await response.text())).toBe(pilot[region]);
+  }
+}

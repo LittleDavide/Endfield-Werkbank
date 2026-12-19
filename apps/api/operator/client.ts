@@ -10,6 +10,7 @@ export async function invoke(
     env.CATALOG_APPROVE_ORIGIN,
     env.CATALOG_APPROVE_FROM,
     env.CATALOG_APPROVE_RELEASE,
+    env.CATALOG_APPROVE_OPERATION,
   );
   if (!approval || approval.origin !== env.CATALOG_IMPORT_ORIGIN) return false;
   const secret = await key(env.CATALOG_IMPORT_KEY, 'sign');
