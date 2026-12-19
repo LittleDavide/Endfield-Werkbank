@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import {
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -13,7 +12,7 @@ import { capture, verifyBackup } from '../../packages/engine/data/catalog';
 import { publish } from './database';
 import { migrate, migrationFiles } from './migrations';
 import { runtime, workerModule } from './runtime';
-import { sha256, sourcePacks } from './sources';
+import { readBackup, sha256, sourcePacks } from './sources';
 
 const breakpoint = '\n--> statement-breakpoint\n';
 
@@ -101,15 +100,6 @@ async function restore(directory: string, dbDirectory: string) {
   } finally {
     await mf.dispose();
   }
-}
-
-function readBackup(file: string) {
-  const stat = lstatSync(file);
-  if (!stat.isFile() || stat.size > 1_000_000)
-    throw new Error('Expected a local catalog backup under 1 MB');
-  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-    readFileSync(file),
-  );
 }
 
 const [file, ...extra] = process.argv.slice(2);
