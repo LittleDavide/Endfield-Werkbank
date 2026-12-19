@@ -1,8 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { publish } from './database';
-import { migrate } from './migrations';
+import { catalog, readCatalog } from '../../packages/engine/data/catalog';
 import { runtime } from './runtime';
-import { samplePacks } from './sample';
 import { prepareStore } from './startup';
 
 const command = process.argv[2];
@@ -11,7 +9,8 @@ const serve = container || command === 'serve';
 if (!serve && command !== 'import')
   throw new Error('Expected serve, container or import');
 const directory = container ? 'state/catalog-db' : '.cache/catalog-db';
-if (container) await prepareStore(directory);
+if (!container) mkdirSync('.cache', { recursive: true });
+await prepareStore(directory);
 const mf = runtime(
   directory,
   serve ? 8787 : 0,
@@ -19,10 +18,8 @@ const mf = runtime(
   container ? { host: '0.0.0.0' } : undefined,
 );
 try {
-  const db = await mf.getD1Database('DB');
-  if (!container) await migrate(db);
+  const origin = await mf.ready;
   if (serve) {
-    const origin = await mf.ready;
     console.log(
       `Planner and catalog: ${container ? 'http://127.0.0.1:8787/' : origin}`,
     );
@@ -31,13 +28,15 @@ try {
       process.once('SIGTERM', () => resolve());
     });
   } else {
-    const { id, packs } = await publish(db, samplePacks());
-    const directory = `.cache/catalog-snapshots/${id}`;
+    const data = await readCatalog((path, init) =>
+      fetch(new URL(String(path), origin), init),
+    );
+    const directory = `.cache/catalog-snapshots/${catalog.id}`;
     mkdirSync(directory, { recursive: true });
-    for (const pack of packs) {
-      const file = `${directory}/${pack.region}.json`;
-      writeFileSync(file, pack.text);
-      console.log(pack.sha256, file);
+    for (const region of ['tal-iv', 'wuling'] as const) {
+      const file = `${directory}/${region}.json`;
+      writeFileSync(file, data[region]);
+      console.log(catalog[region], file);
     }
   }
 } finally {

@@ -7,7 +7,8 @@ import { recipeOutcomes } from '../../packages/engine/domain/recipes';
 import { publish } from './database';
 import { migrate } from './migrations';
 import { runtime } from './runtime';
-import { samplePacks, sha256 } from './sample';
+import { sha256 } from './sources';
+import { samplePacks } from './pilot.fixture';
 
 it('migrates local D1 and serves the exact v2 exports alongside static files after restart', async () => {
   mkdirSync('.cache', { recursive: true });

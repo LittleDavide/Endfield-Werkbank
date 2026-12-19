@@ -3,6 +3,10 @@ export const LANGUAGE_STORAGE_KEY = 'endfield-workbench-language';
 export type Language = 'de' | 'en';
 
 const de = {
+  catalogLoading: 'Spieldaten werden geladen …',
+  catalogFailed:
+    'Die Spieldaten fehlen oder passen nicht zu dieser Version. Deine Pläne bleiben unverändert.',
+  catalogRetry: 'Erneut versuchen',
   appLoadingPlan: 'Plan wird geladen …',
   appNoPlan: 'Kein Plan geöffnet.',
   appCoreTiles: 'Kernfelder',
@@ -320,6 +324,10 @@ type MessageKey = keyof typeof de;
 type Messages = Record<MessageKey, string>;
 
 const en = {
+  catalogLoading: 'Loading game data …',
+  catalogFailed:
+    'Game data is unavailable or incompatible with this version. Your plans are unchanged.',
+  catalogRetry: 'Try again',
   appLoadingPlan: 'Loading plan …',
   appNoPlan: 'No plan is open.',
   appCoreTiles: 'Core tiles',

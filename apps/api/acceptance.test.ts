@@ -2,13 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { expect, it } from 'vitest';
-import { capture, verifyBackup } from './backup';
+import { capture, verifyBackup } from '../../packages/engine/data/catalog';
 import { migrate, migrationFiles } from './migrations';
 import { runtime, workerModule } from './runtime';
 import { seed } from './seed';
-import { sha256 } from './sample';
+import { sha256 } from './sources';
 
-it('transports the exact Worker, schema and pilot into a fresh local D1', async () => {
+it('transports the exact Worker, schema and full catalog into a fresh local D1', async () => {
   const output = execFileSync('bun', ['run', 'catalog:acceptance'], {
     encoding: 'utf8',
   });

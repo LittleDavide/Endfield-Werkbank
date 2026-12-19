@@ -5,7 +5,7 @@ COPY . .
 # workerd needs a trust store,
 # so export Node's bundled public roots for the slim runtime.
 RUN --mount=type=bind,from=bun,source=/usr/local/bin/bun,target=/usr/local/bin/bun \
-    bun install --frozen-lockfile && bun run build && \
+    bun install --frozen-lockfile && bun run build:catalog && \
     mkdir -p /runtime/apps /runtime/data /runtime/state && \
     mv dist node_modules packages package.json tsconfig.json /runtime/ && \
     mv apps/api /runtime/apps/ && mv data/packs /runtime/data/ && \
