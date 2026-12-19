@@ -3,21 +3,29 @@ import { publish } from './database';
 import { migrate } from './migrations';
 import { runtime } from './runtime';
 import { samplePacks } from './sample';
+import { prepareStore } from './startup';
 
 const command = process.argv[2];
-if (command !== 'serve' && command !== 'import')
-  throw new Error('Expected serve or import');
-const serve = command === 'serve';
+const container = command === 'container';
+const serve = container || command === 'serve';
+if (!serve && command !== 'import')
+  throw new Error('Expected serve, container or import');
+const directory = container ? 'state/catalog-db' : '.cache/catalog-db';
+if (container) await prepareStore(directory);
 const mf = runtime(
-  '.cache/catalog-db',
+  directory,
   serve ? 8787 : 0,
   serve ? 'dist' : undefined,
+  container ? { host: '0.0.0.0' } : undefined,
 );
 try {
   const db = await mf.getD1Database('DB');
-  await migrate(db);
+  if (!container) await migrate(db);
   if (serve) {
-    console.log(`Planner and catalog: ${await mf.ready}`);
+    const origin = await mf.ready;
+    console.log(
+      `Planner and catalog: ${container ? 'http://127.0.0.1:8787/' : origin}`,
+    );
     await new Promise<void>((resolve) => {
       process.once('SIGINT', () => resolve());
       process.once('SIGTERM', () => resolve());

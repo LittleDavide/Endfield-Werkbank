@@ -74,7 +74,9 @@ async function restore(directory: string, dbDirectory: string) {
   const reader: typeof import('./backup') = await import(
     pathToFileURL(join(directory, 'capture.mjs')).href
   );
-  const mf = runtime(dbDirectory, 0, undefined, text('dist/server/index.js'));
+  const mf = runtime(dbDirectory, 0, undefined, {
+    contents: text('dist/server/index.js'),
+  });
   try {
     const db = await mf.getD1Database('DB');
     for (const { name } of migrationFiles()) {

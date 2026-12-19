@@ -17,10 +17,10 @@ export function runtime(
   directory: string,
   port = 0,
   assets?: string,
-  contents = workerModule(),
+  { contents = workerModule(), host = '127.0.0.1' } = {},
 ) {
   return new Miniflare({
-    host: '127.0.0.1',
+    host,
     port,
     cf: false,
     telemetry: { enabled: false },
