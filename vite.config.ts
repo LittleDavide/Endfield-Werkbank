@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { normalizePath } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -8,7 +9,7 @@ const localDirectories = ['work', '.tools', 'unity', 'builds', 'videos'];
 export default defineConfig({
   root: 'apps/web',
   build: { outDir: '../../dist', emptyOutDir: true },
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   optimizeDeps: {
     entries: ['index.html'],
   },

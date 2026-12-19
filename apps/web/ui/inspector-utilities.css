@@ -1,0 +1,5 @@
+/* The pilot scans only the inspector and does not load Tailwind Preflight. */
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme) prefix(wb);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source './Inspector.tsx';
