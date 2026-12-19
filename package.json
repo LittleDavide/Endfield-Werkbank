@@ -27,6 +27,8 @@
     "check": "bun run format:check && bun run typecheck && bun run lint && bun run test && bun test scripts/wuling-calculator-acceptance.test.ts && bun run test:cli && bun run build",
     "catalog:import": "tsx apps/api/local.ts import",
     "dev:full": "bun run build:catalog && tsx apps/api/local.ts serve",
+    "catalog:operator": "tsx apps/api/operator/build.ts",
+    "catalog:approve": "tsx apps/api/operator/approve.ts",
     "catalog:acceptance": "tsx apps/api/acceptance.ts"
   },
   "dependencies": {

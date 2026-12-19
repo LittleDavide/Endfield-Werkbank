@@ -250,14 +250,18 @@ export async function publish(
             .bind(id, p.region, p.dataVersion, p.text),
         ),
       ];
-  const result = await db.batch([
+  await db.batch([
     ...writes,
+    // A lost race must roll back the snapshots as well as the pointer.
+    // A missing or changed predecessor violates release_id NOT NULL.
     mode === 'upgrade'
       ? db
           .prepare(
-            'UPDATE catalog_current SET release_id=? WHERE singleton=1 AND release_id=?',
+            `INSERT INTO catalog_current(singleton,release_id)
+             VALUES(1, CASE WHEN (SELECT release_id FROM catalog_current WHERE singleton=1)=? THEN ? END)
+             ON CONFLICT(singleton) DO UPDATE SET release_id=excluded.release_id`,
           )
-          .bind(id, pilot.id)
+          .bind(pilot.id, id)
       : db
           .prepare(
             mode === 'initialize'
@@ -267,8 +271,6 @@ export async function publish(
           )
           .bind(id),
   ]);
-  if (mode === 'upgrade' && result.at(-1)?.meta.changes !== 1)
-    throw new Error('Active catalog changed during upgrade');
   return {
     id,
     packs: packs.map(({ region, dataVersion, sha256, text }) => ({

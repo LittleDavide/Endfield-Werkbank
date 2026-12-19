@@ -97,6 +97,10 @@ For hosting, pair the `build:catalog` assets with the [read-only Worker](apps/ap
 
 Run `bun run catalog:acceptance` to build and verify an isolated [hosting acceptance package](docs/CATALOG_ACCEPTANCE.md). This uses two fresh local D1 stores, leaves your development database alone and makes no deployment. Pass the generated `backup.json` as the only argument to recover the active release into a new local directory. A verified original pilot backup is also accepted.
 
+### Managed catalog updates
+
+Apply reviewed schema-only migrations first. A separately approved [operator command](docs/CATALOG_OPERATOR.md) can then initialize an empty managed catalog or upgrade the exact pilot. It requires explicit runtime configuration, a signed request and approval of the HTTPS target and release. The normal hosted reader, Docker and browser builds expose no import API. A deployment or page load never triggers the managed import.
+
 ## First steps
 
 Pick a region and site. Set available materials per minute in the depot, build a line or ask the calculator for a proposal, then start the simulation and review throughput.

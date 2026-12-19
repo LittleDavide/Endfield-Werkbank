@@ -8,8 +8,11 @@ export async function seed(
   db: D1Database,
   backup: string,
   mode: 'initialize' | 'upgrade' = 'initialize',
+  expectedRelease?: string,
 ) {
   const data = await verifyBackup(backup);
+  if (expectedRelease && JSON.parse(data.current).id !== expectedRelease)
+    throw new Error('Unexpected backup release');
   const packs = [data['tal-iv'], data.wuling].map((text) =>
     packSchema.parse(JSON.parse(text)),
   );

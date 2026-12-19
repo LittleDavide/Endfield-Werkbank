@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { packSchema } from '../../packages/engine/data/pack';
 import { serializePack } from './import/pack-import';
 export function sha256(text: string) {
@@ -23,4 +23,13 @@ export function sourcePacks() {
 
     return pack;
   });
+}
+
+export function readBackup(file: string) {
+  const stat = lstatSync(file);
+  if (!stat.isFile() || stat.size > 1_000_000)
+    throw new Error('Expected a local catalog backup under 1 MB');
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+    readFileSync(file),
+  );
 }
