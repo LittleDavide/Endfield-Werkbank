@@ -58,6 +58,35 @@ function memoryStore(seed?: StoredPlan<unknown>): PlanStore {
 
 afterEach(() => vi.useRealTimers());
 
+it('keeps a file import selected during plan storage initialization', async () => {
+  const store = memoryStore();
+  const list = store.list;
+  let finishLoading!: () => void;
+  const loading = new Promise<void>((resolve) => {
+    finishLoading = resolve;
+  });
+  store.list = async () => {
+    await loading;
+    return list();
+  };
+  const model = fromPack(pack);
+  const session = createPlanSession(store, model, createEditor(model));
+
+  const ready = session.initialize();
+  expect(session.getState().busy).toBe(true);
+  const imported = session.importFile(
+    'Event-Altplan.json',
+    JSON.stringify(createPlan(model)),
+  );
+  finishLoading();
+  await Promise.all([ready, imported]);
+
+  expect(session.getState().active?.name).toBe('Event-Altplan');
+  expect((await store.list()).map(({ name }) => name)).toContain(
+    'Event-Altplan',
+  );
+});
+
 it('switches the visible depot without resetting the shared simulation and saves independent settings', async () => {
   const [main, ...talSites] = fromPackSites(pack);
   const wulingSites = fromPackSites(wuling);

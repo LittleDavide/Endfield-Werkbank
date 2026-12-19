@@ -396,6 +396,40 @@ export function createPlanSession(
     });
   }
 
+  function initialize() {
+    initialization ??= run(async () => {
+      const plans = await store.list();
+      state.setState({ plans });
+      const lastOpened = await store.getLastOpened();
+      const selected = plans.find(({ id }) => id === lastOpened) ?? plans[0];
+      if (selected) {
+        try {
+          await openRecord(await load(selected.id));
+          return;
+        } catch (error) {
+          await openRecord(
+            await createRecord(
+              DEFAULT_NAME,
+              createPlan(fixture, additionalSites),
+            ),
+          );
+          const reason =
+            error instanceof Error ? error.message : String(error);
+          report(
+            new Error(
+              `„${selected.name}“ konnte nicht geöffnet werden. ${reason} Ein neuer Plan wurde geöffnet.`,
+            ),
+          );
+          return;
+        }
+      }
+      await openRecord(
+        await createRecord(DEFAULT_NAME, createPlan(fixture, additionalSites)),
+      );
+    });
+    return initialization;
+  }
+
   return {
     ...state,
     watchEditor,
@@ -485,40 +519,7 @@ export function createPlanSession(
       return applyTransfers(next);
     },
     flush,
-    initialize: () =>
-      (initialization ??= run(async () => {
-        const plans = await store.list();
-        state.setState({ plans });
-        const lastOpened = await store.getLastOpened();
-        const selected = plans.find(({ id }) => id === lastOpened) ?? plans[0];
-        if (selected) {
-          try {
-            await openRecord(await load(selected.id));
-            return;
-          } catch (error) {
-            await openRecord(
-              await createRecord(
-                DEFAULT_NAME,
-                createPlan(fixture, additionalSites),
-              ),
-            );
-            const reason =
-              error instanceof Error ? error.message : String(error);
-            report(
-              new Error(
-                `„${selected.name}“ konnte nicht geöffnet werden. ${reason} Ein neuer Plan wurde geöffnet.`,
-              ),
-            );
-            return;
-          }
-        }
-        await openRecord(
-          await createRecord(
-            DEFAULT_NAME,
-            createPlan(fixture, additionalSites),
-          ),
-        );
-      })),
+    initialize,
     open: (id: string) =>
       run(async () => {
         if (current?.id === id) return;
@@ -586,8 +587,10 @@ export function createPlanSession(
           );
         }
       }),
-    importFile: (filename: string, contents: string) =>
-      run(async () => {
+    async importFile(filename: string, contents: string) {
+      // Do not drop an import selected while the saved plans are loading.
+      await initialize();
+      await run(async () => {
         const plan = importPlan(contents, fixture, additionalSites);
         const name =
           filename.replace(/\.json$/i, '').trim() || 'Importierter Plan';
@@ -597,7 +600,8 @@ export function createPlanSession(
           plan.dataVersion !== dataVersion,
           busiestImportedSite(plan),
         );
-      }),
+      });
+    },
     exportCurrent: () =>
       current && { name: current.name, contents: exportPlan(current.plan) },
     calculationSource: () => current,
