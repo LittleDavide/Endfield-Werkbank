@@ -397,6 +397,8 @@ export function createPlanSession(
   }
 
   function initialize() {
+    const createDefault = () =>
+      createRecord(DEFAULT_NAME, createPlan(fixture, additionalSites));
     initialization ??= run(async () => {
       const plans = await store.list();
       state.setState({ plans });
@@ -407,12 +409,7 @@ export function createPlanSession(
           await openRecord(await load(selected.id));
           return;
         } catch (error) {
-          await openRecord(
-            await createRecord(
-              DEFAULT_NAME,
-              createPlan(fixture, additionalSites),
-            ),
-          );
+          await openRecord(await createDefault());
           const reason =
             error instanceof Error ? error.message : String(error);
           report(
@@ -423,9 +420,7 @@ export function createPlanSession(
           return;
         }
       }
-      await openRecord(
-        await createRecord(DEFAULT_NAME, createPlan(fixture, additionalSites)),
-      );
+      await openRecord(await createDefault());
     });
     return initialization;
   }
