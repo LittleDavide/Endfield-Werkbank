@@ -12,7 +12,7 @@ const recipeId =
 const first = 'activity:activity-limited-formula-1';
 const second = 'activity:activity-limited-formula-2';
 
-test('persists event groups, pauses assigned recipes and applies them to the calculator', async ({
+test('persists event groups, pauses assigned recipes and applies them to simulation', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -114,27 +114,6 @@ test('persists event groups, pauses assigned recipes and applies them to the cal
     page.getByText(/Dieses Event-Rezept ist im Plan gespeichert/),
   ).toBeVisible();
 
-  await page
-    .getByRole('button', { name: 'Fabrikrechner', exact: true })
-    .click();
-  const calc = page.getByRole('dialog', { name: /Fabrikrechner/ });
-  await calc.getByLabel('Zielart').selectOption('event');
-  await calc
-    .getByRole('combobox', { name: 'Item', exact: true })
-    .selectOption('item_activity_xiranite_cmpt');
-  await calc.getByLabel('Mindestmenge /min').fill('30');
-  await calc.getByRole('button', { name: 'Ziel hinzufügen' }).click();
-  await calc.getByRole('button', { name: 'Berechnen', exact: true }).click();
-  await expect(
-    calc
-      .getByTestId('goal-result')
-      .getByRole('row')
-      .nth(1)
-      .getByRole('cell')
-      .first(),
-  ).toContainText('Begrenzt0 /min');
-  await calc.getByRole('button', { name: 'Schließen', exact: true }).click();
-
   await page.setViewportSize({ width: 960, height: 720 });
   await page.getByTestId('language-select').selectOption('en');
   await menu.press('Enter');
@@ -146,23 +125,6 @@ test('persists event groups, pauses assigned recipes and applies them to the cal
     page.getByRole('combobox', { name: 'Recipe', exact: true }),
   ).toHaveValue(recipeId);
   expect(await cycles()).toBe(1);
-
-  await page
-    .getByRole('button', { name: 'Factory calculator', exact: true })
-    .click();
-  const englishCalc = page.getByRole('dialog', { name: /Factory calculator/ });
-  await englishCalc
-    .getByRole('button', { name: 'Calculate', exact: true })
-    .click();
-  await expect(
-    englishCalc
-      .getByTestId('goal-result')
-      .getByRole('row')
-      .nth(1)
-      .getByRole('cell')
-      .first(),
-  ).toContainText('Met30 /min', { timeout: 15000 });
-  await englishCalc.getByRole('button', { name: 'Close', exact: true }).click();
 
   await menu.click();
   const next = page.waitForEvent('download');

@@ -13,6 +13,7 @@ import {
   sink,
 } from './fixtures';
 import { step } from './simulation';
+import { createReport } from './report';
 
 const column = (x: number, start: number, end: number) =>
   Array.from({ length: end - start + 1 }, (_, i) => belt(x, start + i));
@@ -97,6 +98,42 @@ it('delivers 30/min from a refinery after warmup and preserves the initial state
   ).toBe(90_000);
 });
 
+it('measures gross materials separately and reports an idle recipe at 0%', () => {
+  const initial = simulateSite(
+    { entities: [...line, refinery('idle', 22), mast(23, 8)] },
+    model,
+    { depot: { [ore]: 300 } },
+  );
+  const warm = step(initial, 30_000);
+  const end = step(warm, 60_000);
+  const report = createReport(warm, end);
+  expect(report.materials).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        itemId: ore,
+        madePerMinute: 0,
+        usedPerMinute: 30,
+      }),
+      expect.objectContaining({
+        itemId: iron,
+        madePerMinute: 30,
+        usedPerMinute: 0,
+      }),
+    ]),
+  );
+  expect(
+    report.machines.find(({ entityIds }) => entityIds.includes('idle')),
+  ).toMatchObject({ count: 2, cyclesPerMinute: 15, utilizationPercent: 50 });
+  expect(
+    report.machineUsage.find(({ entityIds }) => entityIds.includes('idle')),
+  ).toMatchObject({ count: 1, utilizationPercent: 0 });
+  expect(report.bottlenecks['no-input']).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: 'idle', minutes: 1 }),
+    ]),
+  );
+  expect(initial.sites[0]!.machines.refinery!.consumed).toEqual({});
+});
 it('two refineries saturate one shared belt at 30/min through a fair converger', () => {
   const entities = [
     feed('feed-a', 10, 7),

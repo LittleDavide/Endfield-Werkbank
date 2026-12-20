@@ -422,9 +422,7 @@ test('rotates a rectangular preview under the same cursor and places at its show
     });
 });
 
-test('offers six Wuling factory sites in the planner and calculator', async ({
-  page,
-}) => {
+test('offers six Wuling factory sites in the planner', async ({ page }) => {
   await openPlanner(page);
   await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
   const picker = page.getByTestId('site-select');
@@ -433,11 +431,5 @@ test('offers six Wuling factory sites in the planner and calculator', async ({
   ).toHaveCount(0);
   await expect(picker.getByRole('option')).toHaveCount(6);
   await picker.selectOption({ label: 'Yuanyuan Village' });
-  await page.getByRole('button', { name: 'Fabrikrechner' }).click();
-  const target = page.getByLabel('Ziel-Baufläche');
-  await expect(target).toHaveValue('wuling_yuanyuan_zhuang');
-  await expect(
-    target.getByRole('option', { name: 'Wuling-Anbaufläche' }),
-  ).toHaveCount(0);
-  await expect(target.getByRole('option')).toHaveCount(7);
+  await expect(picker).toHaveValue('wuling_yuanyuan_zhuang');
 });

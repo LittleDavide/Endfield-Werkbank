@@ -1349,20 +1349,22 @@ dialog:is(.plan-dialog, .depot-dialog, .shortcut-help) {
   }
 }
 
-.calculator-sections {
-  position: sticky;
-  top: 0;
+.factory-analysis-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.factory-analysis-filter {
+  display: grid;
   gap: var(--space-1);
-  padding-block: var(--space-1);
-  background: var(--surface);
+  max-inline-size: 24rem;
 }
-.calculator-sections a {
-  padding: var(--space-2);
-  color: var(--text);
-  border: 1px solid var(--border);
+.factory-calculator td,
+.factory-calculator tbody th {
+  text-align: start;
 }
-.factory-calculator section[id] {
-  scroll-margin-top: 3rem;
+.factory-calculator tbody small {
+  display: block;
+  color: var(--text-muted);
 }

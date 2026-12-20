@@ -11,7 +11,7 @@ export function reportMachineName(
     const key: unknown = JSON.parse(row.key);
     if (
       Array.isArray(key) &&
-      key.length === 4 &&
+      (key.length === 4 || key.length === 5) &&
       key[0] === row.regionId &&
       key[1] === row.siteId &&
       typeof key[2] === 'string' &&

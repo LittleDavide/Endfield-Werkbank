@@ -216,11 +216,7 @@ export function App({
             </label>
           </div>
           <div className="toolbar-actions">
-            <FactoryCalculator
-              plans={plans}
-              fixture={fixture}
-              disabled={busy || !active}
-            />
+            <FactoryCalculator runner={runner} disabled={busy || !active} />
             <DepotDialog
               key={regionId}
               items={(fixture.items ?? []).filter(

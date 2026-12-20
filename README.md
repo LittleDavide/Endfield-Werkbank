@@ -4,7 +4,7 @@
 
 - **Build a factory.** Place and rotate machines, select recipes and route belts and pipes. Inspect ports, capacity and cycle times.
 - **Simulate production.** Set depot inflows, measure throughput and review bottlenecks.
-- **Use the factory calculator.** Set a production target and try a proposed layout in a separate copy of your plan.
+- **Use the factory calculator.** Analyze production, consumption and machine utilization for the factory you built, without advancing live simulation.
 - **Keep your plans.** Plans stay in your browser profile. Export JSON to back up a plan or move it to another browser.
 
 ## Start locally with Docker
@@ -24,8 +24,6 @@ The first build needs internet access to download the base images and locked dep
 The served planner reads both complete regional packs from the API and checks their release and exact bytes before opening browser plans. If loading fails, check the container logs with `docker compose logs werkbank`, then retry in the planner. Unknown active releases are left untouched. The offline ZIP and CLI still use the same versioned data directly, without a server database.
 
 ![A production line in Wuling](docs/screenshots/factory-planner-wuling.webp)
-
-![Calculator results for Jincao Tea and Hetonite parts](docs/screenshots/factory-calculator-wuling.webp)
 
 The Tianwangping example produces **2 Jincao Teas and 3 Hetonite parts per minute** with the specified depot inflows.
 
@@ -103,19 +101,19 @@ Apply reviewed schema-only migrations first. A separately approved [operator com
 
 ## First steps
 
-Pick a region and site. Set available materials per minute in the depot, build a line or ask the calculator for a proposal, then start the simulation and review throughput.
+Pick a region and site. Set available materials per minute in the depot, build a line, then use the factory calculator or start live simulation to review throughput.
 
 Export important plans as JSON before switching browser, profile, hostname or port. Browsers keep IndexedDB separate for each origin, including the three local URLs above. Opening the app never uploads a plan.
 
 ## Beta limitations
 
 - Planning uses depot inflows. Resource mining and construction outside AIC areas are outside its scope.
-- Some game rules are still unverified. Direct conduit manifold links are incomplete, and the calculator may miss feasible layouts.
+- Some game rules are still unverified. Direct conduit manifold links are incomplete, and the CLI proposal tool may miss feasible layouts.
 - Import accepts native v2 plan JSON. Old v1 plans are unsupported and are never automatically deleted.
 
 ## Local tools and development
 
-The calculator also accepts [JSON on the command line](docs/DEVELOPMENT.md#fabrikrechner-für-lokale-tools-und-llms). See the [development guide](docs/DEVELOPMENT.md) for tests, GitHub checks and releases.
+The separate proposal tool accepts [JSON on the command line](docs/DEVELOPMENT.md#fabrikrechner-für-lokale-tools-und-llms). See the [development guide](docs/DEVELOPMENT.md) for tests, GitHub checks and releases.
 
 ## License and sources
 

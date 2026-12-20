@@ -11,7 +11,6 @@ const planKeys = [
   'planInvalidJson',
   'planInvalidSchema',
   'planSchemaOne',
-  'calcStale',
 ] as const;
 
 const simulationKeys = [
