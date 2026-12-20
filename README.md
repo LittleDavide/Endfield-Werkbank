@@ -5,7 +5,7 @@
 - **Build a factory.** Place and rotate machines, select recipes and route belts and pipes. Inspect ports, capacity and cycle times.
 - **Simulate production.** Set depot inflows, measure throughput and review bottlenecks.
 - **Use the factory calculator.** Analyze production, consumption and machine utilization for the factory you built, without advancing live simulation.
-- **Keep your plans.** Plans stay in your browser profile. Export JSON to back up a plan or move it to another browser.
+- **Keep your plans.** Local plans stay in your browser profile. An access-restricted hosted build can share a plan list in D1. Export JSON as a backup or to move plans between modes.
 
 ## Start locally with Docker
 
@@ -91,6 +91,21 @@ Both packs are reconstructed from D1 and compared byte for byte before one trans
 
 For hosting, pair the `build:catalog` assets with the [read-only Worker](apps/api/worker.ts) and D1 binding `DB` on the same HTTPS origin. A release mismatch stops loading and offers a retry. There is no fallback to bundled packs in this build. Use `bun run build` for the standalone offline ZIP.
 
+### Shared plans on private hosting
+
+Use `bun run build:hosted` for an **access-restricted** Sites deployment. Bundle
+[the hosted Worker](apps/api/hosted.ts) via [the build entry](apps/api/hosted-build.ts),
+retain the `DB` binding, and apply migration `0003_shared_plans.sql`. The host's
+access policy protects both the page and `/api/plans`; do not publish this
+shared-plan build to a public audience. All people admitted by that policy can
+view, edit, and delete all shared plans. The API uses conditional writes to
+prevent one browser from silently replacing newer edits. Existing browser plans
+are never uploaded on startup and are still available for JSON export in the
+Plan menu. Offline and local Docker builds retain browser storage.
+
+Run `bun run e2e:hosted` for a two-browser-context test using a disposable D1
+store. No actual hosted data is touched.
+
 ### Rehearse catalog recovery
 
 Run `bun run catalog:acceptance` to build and verify an isolated [hosting acceptance package](docs/CATALOG_ACCEPTANCE.md). This uses two fresh local D1 stores, leaves your development database alone and makes no deployment. Pass the generated `backup.json` as the only argument to recover the active release into a new local directory. A verified original pilot backup is also accepted.
@@ -103,7 +118,7 @@ Apply reviewed schema-only migrations first. A separately approved [operator com
 
 Pick a region and site. Set available materials per minute in the depot, build a line, then use the factory calculator or start live simulation to review throughput.
 
-Export important plans as JSON before switching browser, profile, hostname or port. Browsers keep IndexedDB separate for each origin, including the three local URLs above. Opening the app never uploads a plan.
+Export important plans as JSON before switching browser, profile, hostname or port. Browsers keep IndexedDB separate for each origin, including the three local URLs above. Opening the app never uploads an existing browser plan.
 
 ## Beta limitations
 
