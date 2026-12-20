@@ -31,6 +31,7 @@ interface MachineState {
   output: Inventory;
   completedCycles: number;
   produced: Inventory;
+  consumed: Inventory;
   random?: number;
   timeMs: Record<MachineStatus, number>;
   status: MachineStatus;
@@ -170,6 +171,7 @@ function createSiteSimulation(
         output: {},
         completedCycles: 0,
         produced: {},
+        consumed: {},
         random: recipe?.outcomes
           ? Array.from(`${model.site.id}:${id}`).reduce(
               (value, char) =>
@@ -395,8 +397,10 @@ function produce(
     machine.status = 'output-blocked';
   else {
     // The only running batch owns this space until completion; dispatch can only free space meanwhile.
-    for (const { item, quantity } of recipe.inputs)
+    for (const { item, quantity } of recipe.inputs) {
       add(machine.input, item, -quantity);
+      add(machine.consumed, item, quantity);
+    }
     machine.finishAt = tick + recipe.ticks - 1;
     if (node.environmentSupply) machine.environmentUntil = machine.finishAt;
     machine.status = 'running';
@@ -466,6 +470,7 @@ function prepareRegion(state: SimState) {
           input: { ...machine.input },
           output: { ...machine.output },
           produced: { ...machine.produced },
+          consumed: { ...machine.consumed },
           timeMs: { ...machine.timeMs },
         },
       ]),
@@ -580,6 +585,7 @@ function prepareRegion(state: SimState) {
         if (target.unpowered || !target.recipe) return false;
         if (incoming.activation) {
           if (item !== incoming.activation.itemId) return false;
+          add(machine.consumed, item, 1);
           // One unit covers one activation interval. Keep this separate from the recipe buffer.
           machine.activationUntil =
             tick +

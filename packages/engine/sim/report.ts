@@ -83,6 +83,7 @@ interface Group extends ReportSite {
   recipeName: string;
   recipe?: ReportRecipe;
   entityIds: string[];
+  position?: Cell;
   theoreticalPerMinute: number | null;
   cycles: number;
   times: StatusTimes;
@@ -94,6 +95,7 @@ interface MachineRow extends ReportSite {
   recipe?: ReportRecipe;
   entityIds: string[];
   count: number;
+  position?: Cell;
   theoreticalPerMinute: number | null;
   cyclesPerMinute: number;
   utilizationPercent: number | null;
@@ -133,21 +135,26 @@ interface TransferRow {
   blocked: number;
 }
 
+interface MaterialRow extends ReportRegion {
+  itemId: string;
+  name: string;
+  fluid: boolean;
+  madePerMinute: number;
+  usedPerMinute: number;
+}
+
 export interface SimulationReport {
   measuredMs: number;
   measuredFromMs: number;
   measuredToMs: number;
   depot: DepotRow[];
   machines: MachineRow[];
+  machineUsage: MachineRow[];
   bottlenecks: Record<Stop, Bottleneck[]>;
   belts: BeltRow[];
   pipes: BeltRow[];
-  fluids: (ReportRegion & {
-    itemId: string;
-    name: string;
-    madePerMinute: number;
-    usedPerMinute: number;
-  })[];
+  materials: MaterialRow[];
+  fluids: MaterialRow[];
   area: Area & { sites: SiteArea[] };
   regions: RegionArea[];
   transfers: TransferRow[];
@@ -329,6 +336,7 @@ function machineRows(
   end: SiteSimulation,
   definitions: ReadonlyMap<string, BuildingDefinition>,
   measuredMs: number,
+  perEntity = false,
 ) {
   const site = reportSite(end);
   const groups = new Map<string, Group>();
@@ -349,6 +357,7 @@ function machineRows(
       site.siteId,
       building.id,
       recipe?.id ?? '',
+      ...(perEntity ? [entity.id] : []),
     ]);
     let group = groups.get(key);
     if (!group) {
@@ -360,6 +369,7 @@ function machineRows(
         recipe: materials,
         recipeName: materials ? recipeLabel(materials) : 'Kein Rezept',
         entityIds: [],
+        ...(perEntity ? { position: { x: entity.x, y: entity.y } } : {}),
         theoreticalPerMinute: recipe ? 60 / recipe.duration : null,
         cycles: 0,
         times: emptyTimes(),
@@ -473,68 +483,31 @@ function saturatedRuns(
   return rows;
 }
 
-function fluidProduction(middle: SimState, end: SimState, minutes: number) {
-  const totals = new Map<
-    string,
-    {
-      itemId: string;
-      name: string;
-      madePerMinute: number;
-      usedPerMinute: number;
-    }
-  >();
+function materialFlow(middle: SimState, end: SimState, minutes: number) {
+  const totals = new Map<string, MaterialRow>();
   for (const site of end.sites) {
     const before = middle.sites.find(({ id }) => id === site.id)!;
     const names = new Map(site.model.items?.map(({ id, name }) => [id, name]));
-    for (const index of site.topology.machines) {
-      const { id, recipe, inputs } = site.topology.nodes[index]!;
-      if (!recipe) continue;
-      const cycles =
-        Number(site.machines[id]!.completedCycles) -
-        Number(before.machines[id]!.completedCycles);
-      const activationUsed = inputs.flatMap((input) => {
-        const { key, activation } = site.topology.ports[input]!;
-        if (!activation) return [];
-        const quantity = difference(
-          before.portItems[id] ?? {},
-          site.portItems[id] ?? {},
-          key,
-        );
-        return quantity ? [{ item: activation.itemId, quantity }] : [];
-      });
-      if (!cycles && !activationUsed.length) continue;
-      const produced = site.machines[id]!.produced;
-      const previousProduction = before.machines[id]!.produced;
-      for (const [ingredients, field] of [
-        [
-          [
-            ...recipe.inputs.map(({ item, quantity }) => ({
-              item,
-              quantity: cycles * quantity,
-            })),
-            ...activationUsed,
-          ],
-          'usedPerMinute',
-        ],
-        [
-          recipe.outputs.map(({ item }) => ({
-            item,
-            quantity: difference(previousProduction, produced, item),
-          })),
-          'madePerMinute',
-        ],
+    const region = reportRegion(site.model.region);
+    for (const [id, machine] of Object.entries(site.machines)) {
+      const earlier = before.machines[id]!;
+      for (const [counts, previous, field] of [
+        [machine.produced, earlier.produced, 'madePerMinute'],
+        [machine.consumed, earlier.consumed, 'usedPerMinute'],
       ] as const) {
-        for (const { item, quantity } of ingredients) {
-          if ((!cycles && !quantity) || !site.topology.fluidItems.has(item))
-            continue;
-          const total = totals.get(item) ?? {
+        for (const item of Object.keys(counts)) {
+          const quantity = difference(previous, counts, item);
+          if (!quantity) continue;
+          const row = totals.get(item) ?? {
+            ...region,
             itemId: item,
             name: names.get(item) ?? item,
-            usedPerMinute: 0,
+            fluid: site.topology.fluidItems.has(item),
             madePerMinute: 0,
+            usedPerMinute: 0,
           };
-          total[field] += quantity / minutes;
-          totals.set(item, total);
+          row[field] += quantity / minutes;
+          totals.set(item, row);
         }
       }
     }
@@ -600,6 +573,8 @@ function regionReport(
     const { definitions, area } = describeSite(site);
     return {
       ...machineRows(before, site, definitions, measuredMs),
+      machineUsage: machineRows(before, site, definitions, measuredMs, true)
+        .machines,
       belts: saturatedRuns(
         before,
         site,
@@ -622,9 +597,11 @@ function regionReport(
   const areas = sites.flatMap(({ area, factoryPlanning }) =>
     factoryPlanning ? [area] : [],
   );
+  const materials = materialFlow(middle, end, minutes);
   return {
     depot: depotRows(middle, end, minutes, plannedItems),
     machines: sites.flatMap(({ machines }) => machines),
+    machineUsage: sites.flatMap(({ machineUsage }) => machineUsage),
     bottlenecks: {
       'no-input': sites.flatMap(({ bottlenecks }) => bottlenecks['no-input']),
       'output-blocked': sites.flatMap(
@@ -633,10 +610,8 @@ function regionReport(
     },
     belts: sites.flatMap(({ belts }) => belts),
     pipes: sites.flatMap(({ pipes }) => pipes),
-    fluids: fluidProduction(middle, end, minutes).map((row) => ({
-      ...reportRegion(end.sites[0]!.model.region),
-      ...row,
-    })),
+    materials,
+    fluids: materials.filter(({ fluid }) => fluid),
     area: { ...reportRegion(end.sites[0]!.model.region), ...sumArea(areas) },
     sites: areas,
   };
@@ -722,12 +697,14 @@ export function createPlanReport(
     measuredToMs: end.elapsedMs,
     depot: reports.flatMap(({ depot }) => depot),
     machines: reports.flatMap(({ machines }) => machines),
+    machineUsage: reports.flatMap(({ machineUsage }) => machineUsage),
     bottlenecks: {
       'no-input': topStops('no-input'),
       'output-blocked': topStops('output-blocked'),
     },
     belts: reports.flatMap(({ belts }) => belts),
     pipes: reports.flatMap(({ pipes }) => pipes),
+    materials: reports.flatMap(({ materials }) => materials),
     fluids: reports.flatMap(({ fluids }) => fluids),
     area: { ...sumArea(regions), sites: reports.flatMap(({ sites }) => sites) },
     regions,

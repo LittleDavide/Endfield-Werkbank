@@ -1,6 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
 
 const ore = 'item_iron_ore';
 const ferrium = 'item_iron_nugget';
@@ -107,226 +105,6 @@ test('reports only selectable Wuling factory areas and totals', async ({
   );
 });
 
-test('matches the local JSON proposal with the web calculator and imports it as a variant', async ({
-  page,
-}, testInfo) => {
-  await openPlanner(page);
-  await page.getByRole('button', { name: 'Depot', exact: true }).click();
-  const depot = page.getByRole('dialog', { name: 'Depot' });
-  await depot.getByLabel('Item hinzufügen').selectOption(ore);
-  await depot.getByRole('button', { name: 'Hinzufügen' }).click();
-  await depot.locator('input[name^="inflow"]').fill('30');
-  await depot.getByRole('button', { name: 'Speichern' }).click();
-  await page.getByRole('button', { name: 'Transfers', exact: true }).click();
-  const transfers = page.getByRole('dialog', { name: 'Transfers' });
-  await transfers
-    .getByRole('button', { name: 'Hinzufügen', exact: true })
-    .click();
-  await transfers.getByLabel('Von').selectOption({ label: 'Tal IV' });
-  await transfers.getByLabel('Nach').selectOption({ label: 'Wuling' });
-  await transfers
-    .getByRole('combobox', { name: 'Item', exact: true })
-    .selectOption(ore);
-  await transfers.getByLabel('Menge pro Minute').fill('30');
-  await transfers.getByRole('button', { name: 'Speichern' }).click();
-  await transfers.getByRole('button', { name: 'Schließen' }).click();
-  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
-  const [sourceDownload] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'JSON exportieren' }).click(),
-  ]);
-  const source = JSON.parse(
-    await readFile((await sourceDownload.path())!, 'utf8'),
-  );
-  const region = source.regions.find(
-    ({ id }: { id: string }) => id === 'wuling',
-  );
-  const lockedSiteId = 'stm_hongs_3';
-  const lockedSite = region.sites.find(
-    ({ id }: { id: string }) => id === lockedSiteId,
-  );
-  const input = JSON.stringify({
-    version: 1,
-    plan: source,
-    request: {
-      regionId: region.id,
-      lockedSiteIds: [lockedSiteId],
-      goals: [
-        {
-          id: 'ferrium',
-          kind: 'production',
-          itemId: ferrium,
-          siteId: 'wuling_protocol_core',
-          amount: 30,
-          priority: 1,
-        },
-      ],
-    },
-  });
-  const requestPath = testInfo.outputPath('factory-request.json');
-  await writeFile(requestPath, input);
-  const cli = spawnSync('bun', ['scripts/factory-proposal.ts', requestPath], {
-    encoding: 'utf8',
-  });
-  expect(await readFile(requestPath, 'utf8')).toBe(input);
-  expect(cli.status, cli.stderr || cli.error?.message).toBe(0);
-  const piped = spawnSync('bun', ['scripts/factory-proposal.ts'], {
-    encoding: 'utf8',
-    input,
-  });
-  expect(piped.status, piped.stderr || piped.error?.message).toBe(0);
-  expect(piped.stdout).toBe(cli.stdout);
-  const typo = spawnSync('bun', ['scripts/factory-proposal.ts'], {
-    encoding: 'utf8',
-    input: JSON.stringify({
-      ...JSON.parse(input),
-      request: { ...JSON.parse(input).request, lockedSiteIds: ['wrong-site'] },
-    }),
-  });
-  expect(typo.status).toBe(1);
-  expect(typo.stderr).toContain('Unknown site in region wuling: wrong-site');
-  expect(typo.stdout).toBe('');
-  expect(cli.stderr).toBe('');
-  const output = JSON.parse(cli.stdout);
-  expect(output.version).toBe(1);
-  expect(output.proposal.goals).toMatchObject([
-    { itemId: ferrium, amount: 30, actual: 30, status: 'met' },
-  ]);
-  const proposalRegion = output.proposal.plan.regions.find(
-    ({ id }: { id: string }) => id === region.id,
-  );
-  expect(
-    proposalRegion.sites.find(({ id }: { id: string }) => id === lockedSiteId),
-  ).toEqual(lockedSite);
-  expect(output.proposal.sites).toContainEqual(
-    expect.objectContaining({ id: lockedSiteId, locked: true }),
-  );
-  await page
-    .getByRole('button', { name: 'Fabrikrechner', exact: true })
-    .click();
-  const dialog = page.getByRole('dialog', { name: 'Fabrikrechner' });
-  await dialog
-    .getByRole('checkbox', { name: 'Xiranfluss-Wolkensäer-Station' })
-    .check();
-  await dialog.getByRole('combobox', { name: 'Item' }).selectOption(ferrium);
-  await dialog.getByLabel('Mindestmenge').fill('30');
-  await dialog.getByRole('button', { name: 'Ziel hinzufügen' }).click();
-  await dialog.getByRole('button', { name: 'Berechnen' }).click();
-  await expect(
-    dialog.getByTestId('goal-result').getByRole('row').nth(1),
-  ).toContainText('30 /min');
-  await expect(
-    dialog
-      .getByTestId('goal-result')
-      .getByRole('strong')
-      .filter({ hasText: 'Erreicht' }),
-  ).toBeVisible({ timeout: 15000 });
-  await dialog
-    .getByRole('button', { name: 'Als Planvariante übernehmen' })
-    .click();
-  await expect(
-    dialog.getByRole('button', { name: 'Übernahme rückgängig' }),
-  ).toBeVisible();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    dialog.getByRole('button', { name: 'Vorschlag als JSON' }).click(),
-  ]);
-  expect(download.suggestedFilename()).toBe('fabrikvorschlag.json');
-  const exported = await readFile((await download.path())!);
-  expect(JSON.parse(exported.toString('utf8'))).toEqual(output.proposal.plan);
-  await dialog.getByRole('button', { name: 'Übernahme rückgängig' }).click();
-  await expect(page.getByTestId('active-plan')).toHaveText('Mein Plan');
-  await dialog.getByRole('button', { name: 'Schließen' }).click();
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'Fabrikrechner-Rundlauf.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(output.proposal.plan)),
-  });
-  await expect(page.getByTestId('active-plan')).toHaveText(
-    'Fabrikrechner-Rundlauf',
-  );
-  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        window.__planner
-          ?.getState()
-          .layout.entities.some(({ id }) => id.startsWith('calc-')),
-      ),
-    )
-    .toBe(true);
-});
-
-test('reopens the calculator on the source plan after adopting a variant', async ({
-  page,
-}) => {
-  await openPlanner(page);
-  const selectWuling = () =>
-    page.getByTestId('region-select').selectOption({ label: 'Wuling' });
-  await selectWuling();
-  await page.getByRole('button', { name: 'Depot', exact: true }).click();
-  const depot = page.getByRole('dialog', { name: 'Depot' });
-  await depot.getByLabel('Item hinzufügen').selectOption(ore);
-  await depot.getByRole('button', { name: 'Hinzufügen' }).click();
-  await depot.locator('input[name^="inflow"]').fill('30');
-  await depot.getByRole('button', { name: 'Speichern' }).click();
-
-  const openCalculator = () =>
-    page.getByRole('button', { name: 'Fabrikrechner', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Fabrikrechner' });
-  const close = dialog.getByRole('button', { name: 'Schließen' });
-  const undo = dialog.getByRole('button', { name: 'Übernahme rückgängig' });
-  const results = dialog.getByTestId('goal-result');
-  const addGoal = dialog.getByRole('button', { name: 'Ziel hinzufügen' });
-  const calculate = async (amount: string) => {
-    await dialog.getByRole('combobox', { name: 'Item' }).selectOption(ferrium);
-    await dialog.getByLabel('Mindestmenge').fill(amount);
-    await addGoal.click();
-    await dialog.getByRole('button', { name: 'Berechnen' }).click();
-    await expect(results).toBeVisible({ timeout: 15000 });
-  };
-  const planMenu = page.getByRole('button', { name: 'Plan', exact: true });
-  const switchPlan = async (name: string) => {
-    await planMenu.click();
-    await page.getByRole('button', { name, exact: true }).click();
-    await expect(page.getByTestId('active-plan')).toHaveText(name);
-    await selectWuling();
-  };
-  const exportActivePlan = async () => {
-    await planMenu.click();
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'JSON exportieren' }).click(),
-    ]);
-    return JSON.parse(await readFile((await download.path())!, 'utf8'));
-  };
-
-  await openCalculator();
-  await calculate('30');
-  await dialog
-    .getByRole('button', { name: 'Als Planvariante übernehmen' })
-    .click();
-  await expect(undo).toBeVisible();
-  await close.click();
-  await openCalculator();
-  await expect(undo).toBeVisible();
-  await close.click();
-  const variant = await exportActivePlan();
-
-  await switchPlan('Mein Plan');
-  await openCalculator();
-  await expect(undo).toBeHidden();
-  await expect(results).toBeHidden();
-  await expect(addGoal).toBeEnabled();
-  await calculate('15');
-  await expect(results.getByRole('rowheader')).toContainText('15 /min');
-  await close.click();
-
-  await switchPlan('Mein Plan – Fabrikvorschlag');
-  expect(await exportActivePlan()).toEqual(variant);
-});
-
 async function point(page: Page, [x, y]: Cell) {
   await page.waitForFunction(() => Boolean(window.__planner));
   return page.evaluate(({ x, y }) => window.__planner!.cellToScreen(x, y), {
@@ -413,11 +191,14 @@ test('draws a Wuling water pipe and produces filled bottles after ten minutes', 
   await inspector.getByText('Ports', { exact: false }).first().click();
   await inspector.getByLabel('Item für Ausgang Süden 2').selectOption(bottle);
   await draw(page, [14, 27], [], [14, 30]);
+  await place(page, 'warehouse', 'log_hongs_bus_source', [14, 40]);
+  await place(page, 'warehouse', 'loader_1', [14, 38]);
+  await draw(page, [14, 33], [], [14, 38]);
   await page.getByRole('button', { name: 'Depot', exact: true }).click();
   const depot = page.getByRole('dialog', { name: 'Depot' });
   await depot.getByLabel('Item hinzufügen').selectOption(bottle);
   await depot.getByRole('button', { name: 'Hinzufügen' }).click();
-  await depot.locator('input[name^="stock"]').fill('500');
+  await depot.locator('input[name^="stock"]').fill('2000');
   await depot.getByRole('button', { name: 'Speichern' }).click();
   await page.getByRole('button', { name: 'Vorspulen', exact: true }).click();
   const chooser = page.getByRole('dialog', { name: 'Vorspulen' });
@@ -436,6 +217,19 @@ test('draws a Wuling water pipe and produces filled bottles after ten minutes', 
     return app.simSnapshot().machines[entity.id]?.completedCycles;
   });
   expect(cycles).toBeGreaterThan(0);
+  await report.getByRole('button', { name: 'Schließen' }).click();
+  await page.getByTestId('language-select').selectOption('en');
+  await page.getByRole('button', { name: 'Factory calculator' }).click();
+  const analysis = page.getByRole('dialog', { name: 'Factory calculator' });
+  await analysis.getByRole('button', { name: 'Analyze factory' }).click();
+  await expect(
+    analysis.locator('[data-item-id="item_iron_bottle"]').getByRole('cell'),
+  ).toHaveText(['Wuling', '0', '30', '-30']);
+  await expect(
+    analysis.getByRole('rowheader', { name: 'Clean Water', exact: true }),
+  ).toBeVisible();
+  await analysis.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByTestId('sim-time')).toHaveText('00:10:00');
 });
 
 test('simulates a depot chain across two sites and jumps to a remote bottleneck', async ({
@@ -504,6 +298,38 @@ test('simulates a depot chain across two sites and jumps to a remote bottleneck'
   await selectSite('Infra-Außenposten', 50);
   await expect(page.getByTestId('sim-time')).toHaveText('00:01:00');
   await selectSite('Haupt-AIC', 80);
+  await page
+    .getByRole('button', { name: 'Fabrikrechner', exact: true })
+    .click();
+  const analysis = page.getByRole('dialog', { name: 'Fabrikrechner' });
+  await analysis.getByRole('button', { name: 'Fabrik auswerten' }).click();
+  const middle = analysis.locator('[data-item-id="item_iron_nugget"]');
+  await expect(middle.getByRole('cell')).toHaveText([
+    'Tal IV',
+    '30',
+    '30',
+    '0',
+  ]);
+  await expect(middle.getByRole('rowheader')).toHaveText('Ferrium');
+  await expect(middle.getByRole('rowheader').locator('img')).toBeVisible();
+  await expect(
+    analysis.locator('[data-item-id="item_iron_powder"]').getByRole('cell'),
+  ).toHaveText(['Tal IV', '30', '0', '+30']);
+  await expect(
+    analysis
+      .getByRole('row')
+      .filter({ hasText: 'Veredelungseinheit' })
+      .filter({ hasText: 'Eingabe fehlt' }),
+  ).toContainText('0 %');
+  await analysis
+    .getByRole('searchbox', { name: 'Nach Item filtern' })
+    .fill('Ferrium-Pulver');
+  await expect(middle).toHaveCount(0);
+  await expect(
+    analysis.locator('[data-item-id="item_iron_powder"]'),
+  ).toBeVisible();
+  await analysis.getByRole('button', { name: 'Schließen' }).click();
+  await expect(page.getByTestId('sim-time')).toHaveText('00:01:00');
   await page.getByRole('button', { name: 'Vorspulen', exact: true }).click();
   const chooser = page.getByRole('dialog', { name: 'Vorspulen' });
   await chooser.getByLabel('Zeitraum').selectOption('1');

@@ -8,6 +8,11 @@ import {
   sink,
 } from '../../../packages/engine/sim/fixtures';
 import { createSimulationRunner, type FrameClock } from './runner';
+import {
+  createWorkerHandler,
+  type WorkerResponse,
+  type WorkerTransport,
+} from './workerProtocol';
 
 function fakeFrames() {
   let next: ((time: number) => void) | undefined;
@@ -130,4 +135,45 @@ it('uses successful transfers at the chosen bridge lane, including a measured ze
   expect(runner.transportThroughput('belt', vertical)).toEqual({
     kind: 'measuring',
   });
+});
+
+it('analyzes a fresh copy of the plan without resetting playback or replacing the last report', async () => {
+  const frames = fakeFrames();
+  const createWorker = (): WorkerTransport => {
+    let receive: (message: WorkerResponse) => void;
+    const handle = createWorkerHandler(
+      (message) => receive(message),
+      async () => {},
+    );
+    return {
+      postMessage: (message) => void handle(message),
+      subscribe: (listener) => {
+        receive = listener;
+      },
+      terminate: () => {},
+    };
+  };
+  const runner = createSimulationRunner(
+    [{ entities: [], model: catalog }],
+    { inflowPerMinute: { [ore]: 2 } },
+    frames.clock,
+    createWorker,
+  );
+  const reference = await runner.fastForward(60_000);
+  runner.start();
+  const revision = runner.analysisRevision();
+  const result = await runner.analyze(60_000);
+  expect(result).toMatchObject({
+    measuredFromMs: 30_000,
+    measuredToMs: 60_000,
+  });
+  expect(runner.snapshot()).toMatchObject({
+    elapsedMs: 60_000,
+    running: true,
+    fastForward: null,
+  });
+  expect(runner.snapshot().report).toBe(reference);
+  expect(runner.analysisRevision()).toBe(revision);
+  runner.reset();
+  expect(runner.analysisRevision()).toBeGreaterThan(revision);
 });
