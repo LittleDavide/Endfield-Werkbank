@@ -30,11 +30,21 @@ export function PlanMenu({ session }: { session: PlanSession }) {
     duplicate: { title: t.duplicatePlan, submit: t.duplicate },
     delete: { title: t.deletePlan, submit: t.delete },
   } satisfies Record<Action, { title: string; submit: string }>;
-  const { active, plans, busy, error, notice, eventTags, pipeMargin } =
-    useStore(session);
+  const {
+    active,
+    plans,
+    busy,
+    error,
+    notice,
+    eventTags,
+    pipeMargin,
+    dirty,
+    saveConflict,
+  } = useStore(session);
   const [minimum, setMinimum] = useState(0);
   const activeGroups = eventTags ?? session.eventGroups;
   const [open, setOpen] = useState(false);
+  const [backups, setBackups] = useState<PlanSummary[]>([]);
   const [action, setAction] = useState<Action | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -78,12 +88,15 @@ export function PlanMenu({ session }: { session: PlanSession }) {
     setOpen(false);
     const file = session.exportCurrent();
     if (!file) return;
+    saveJson(file, active ? planLabel(active, plans) : file.name);
+  }
+
+  function saveJson(file: { contents: string }, label: string) {
     const url = URL.createObjectURL(
       new Blob([file.contents], { type: 'application/json' }),
     );
     const link = document.createElement('a');
     link.href = url;
-    const label = active ? planLabel(active, plans) : file.name;
     link.download = label.replace(/[^\p{L}\p{N} _.-]/gu, '-') + '.json';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
@@ -118,7 +131,16 @@ export function PlanMenu({ session }: { session: PlanSession }) {
         aria-controls="plan-menu"
         disabled={busy}
         onClick={() => {
-          if (!open) session.clearError();
+          if (!open) {
+            session.clearError();
+            if (session.shared) {
+              void session.refreshPlans();
+              void session
+                .listLocalBackups()
+                .then(setBackups)
+                .catch(() => setBackups([]));
+            }
+          }
           setOpen(!open);
         }}
       >
@@ -127,6 +149,15 @@ export function PlanMenu({ session }: { session: PlanSession }) {
       {open && (
         <div id="plan-menu" className="plan-dropdown">
           <div role="group" aria-label={t.planActions}>
+            {session.shared && active && (
+              <button
+                type="button"
+                disabled={!dirty || saveConflict}
+                onClick={() => void session.flush()}
+              >
+                {t.save}
+              </button>
+            )}
             <button type="button" onClick={() => choose('create')}>
               {t.newAction}
             </button>
@@ -202,6 +233,28 @@ export function PlanMenu({ session }: { session: PlanSession }) {
               )}
             </fieldset>
           )}
+          {session.shared && backups.length > 0 && (
+            <details className="plan-list">
+              <summary>{t.localPlanBackups}</summary>
+              {backups.map((backup) => (
+                <button
+                  type="button"
+                  key={backup.id}
+                  onClick={() => {
+                    void session
+                      .exportLocalBackup(backup.id)
+                      .then((file) => {
+                        setOpen(false);
+                        saveJson(file, planLabel(backup, backups));
+                      })
+                      .catch(session.report);
+                  }}
+                >
+                  {planLabel(backup, backups)}
+                </button>
+              ))}
+            </details>
+          )}
           {plans.length > 0 && (
             <div className="plan-list" role="group" aria-label={t.savedPlans}>
               {plans.map((plan) => (
@@ -273,7 +326,7 @@ export function PlanMenu({ session }: { session: PlanSession }) {
               <p>
                 {t.deletePrefix}
                 {active ? planLabel(active, plans) : ''}
-                {t.deleteSuffix}
+                {session.shared ? t.deleteSharedSuffix : t.deleteSuffix}
               </p>
             ) : (
               <label>

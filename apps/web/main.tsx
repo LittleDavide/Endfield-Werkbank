@@ -5,6 +5,7 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/jetbrains-mono/400.css';
+import { createSharedPlanStore } from './storage/sharedPlanStore';
 import { createIndexedDbPlanStore } from './storage/indexedDbPlanStore';
 import { applyTheme } from './theme/tokens';
 import { App } from './ui/App';
@@ -18,7 +19,7 @@ applyTheme(document.documentElement);
 const root = createRoot(document.getElementById('root')!);
 
 async function loadRegions() {
-  if (import.meta.env.MODE === 'catalog') {
+  if (import.meta.env.MODE === 'catalog' || import.meta.env.MODE === 'hosted') {
     const data = await readCatalog();
     return [
       fromPackSites(JSON.parse(data['tal-iv'])),
@@ -68,7 +69,11 @@ async function start() {
       <LocaleProvider>
         <App
           regionModels={regionModels}
-          planStore={createIndexedDbPlanStore()}
+          planStore={
+            import.meta.env.MODE === 'hosted'
+              ? createSharedPlanStore()
+              : createIndexedDbPlanStore()
+          }
         />
       </LocaleProvider>
     </StrictMode>,

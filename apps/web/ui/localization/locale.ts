@@ -26,10 +26,14 @@ const de = {
   planDataUpdated:
     'Die Spieldaten wurden aktualisiert. Prüfe markierte Gebäude im Inspektor.',
   planOtherTabActive:
-    'Dieser Plan wurde in einem anderen Tab geändert oder gelöscht. Exportiere deinen Stand als JSON, bevor du neu lädst.',
+    'Dieser Plan wurde auf einem anderen Gerät oder in einem anderen Tab geändert oder gelöscht. Exportiere deinen Stand als JSON, bevor du neu lädst.',
   planOtherTabSelected:
-    'Der ausgewählte Plan wurde in einem anderen Tab geändert oder gelöscht. Öffne ihn erneut.',
+    'Der ausgewählte Plan wurde auf einem anderen Gerät oder in einem anderen Tab geändert oder gelöscht. Öffne ihn erneut.',
   planProcessingFailed: 'Der Plan konnte nicht verarbeitet werden.',
+  planSharedUnavailable:
+    'Die gemeinsame Planliste ist gerade nicht erreichbar.',
+  planSharedTooLarge: 'Der Plan ist zu gross für die gemeinsame Liste.',
+  planSharedFull: 'Die gemeinsame Planliste ist voll.',
   planNotFound: 'Dieser Plan wurde nicht gefunden.',
   planNoReplacement:
     'Der Plan wurde gelöscht, aber es konnte kein anderer Plan geöffnet werden. Wähle im Planmenü einen Plan aus oder erstelle einen neuen.',
@@ -202,6 +206,8 @@ const de = {
   duplicateAction: 'Als Variante duplizieren',
   variant: 'Variante',
   deletePlan: 'Plan löschen',
+  deleteSharedSuffix: '“ wird für alle mit Zugriff auf die Seite gelöscht.',
+  localPlanBackups: 'Alte Browser-Pläne als JSON sichern',
   delete: 'Löschen',
   deletePrefix: '„',
   deleteSuffix: '“ endgültig löschen?',
@@ -296,10 +302,13 @@ const en = {
   planDataUpdated:
     'Game data was updated. Check flagged buildings in the inspector.',
   planOtherTabActive:
-    'This plan was changed or deleted in another tab. Export your current version as JSON before reloading.',
+    'This plan was changed or deleted on another device or in another tab. Export your current version as JSON before reloading.',
   planOtherTabSelected:
-    'The selected plan was changed or deleted in another tab. Reopen it.',
+    'The selected plan was changed or deleted on another device or in another tab. Reopen it.',
   planProcessingFailed: 'Could not process the plan.',
+  planSharedUnavailable: 'The shared plan list is currently unavailable.',
+  planSharedTooLarge: 'This plan is too large for the shared list.',
+  planSharedFull: 'The shared plan list is full.',
   planNotFound: 'This plan was not found.',
   planNoReplacement:
     'The plan was deleted but no other plan could be opened. Open or create a plan from the Plan menu.',
@@ -472,6 +481,8 @@ const en = {
   duplicateAction: 'Duplicate as a variant',
   variant: 'Variant',
   deletePlan: 'Delete plan',
+  deleteSharedSuffix: '” will be deleted for everyone with access to the site.',
+  localPlanBackups: 'Export old browser plans as JSON',
   delete: 'Delete',
   deletePrefix: 'Permanently delete “',
   deleteSuffix: '”?',
