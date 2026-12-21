@@ -9,6 +9,7 @@
 !data/names/**
 !data/packs/**
 !data/planning/**
+!data/modeler-build-limits.json
 !reference/game/**
 **/*.test.ts
 **/*.test.tsx

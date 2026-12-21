@@ -901,8 +901,10 @@ export function attachCanvasControls(
           event.preventDefault();
           releaseEdit();
           groupTool = null;
-          if (key === 'z' && !event.shiftKey) state.undo();
-          else state.redo();
+          const restored =
+            key === 'z' && !event.shiftKey ? state.undo() : state.redo();
+          const issue = editor.getState().blockedPlacement;
+          if (!restored && issue) showNotice(issueMessage(issue, language));
           invalidate();
         } else if (!event.shiftKey && key === 'c' && state.selectedIds.length) {
           event.preventDefault();
@@ -1008,11 +1010,9 @@ export function attachCanvasControls(
         if (state.execute({ kind: 'delete-selection' })) {
           groupTool = null;
         } else if (editor.getState().blockedPlacement) {
-          const reason = placementMessage(
-            editor.getState().blockedPlacement!,
-            language,
+          showNotice(
+            issueMessage(editor.getState().blockedPlacement!, language),
           );
-          if (reason) showNotice(reason);
         } else if (state.selectedIds.length === 1) {
           const entity = firstSelected();
           if (entity) showSelectionNotice(entity.typeId, 'locked');

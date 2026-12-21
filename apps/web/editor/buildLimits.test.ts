@@ -64,6 +64,8 @@ it('marks an older plan above the bus cap without removing anything and lets the
   editor.getState().selectEntity('2');
   expect(editor.getState().execute({ kind: 'delete-selection' })).toBe(true);
   expect(editor.getState().getIssues().size).toBe(0);
+  expect(editor.getState().undo()).toBe(false);
+  expect(editor.getState().blockedPlacement?.kind).toBe('build-limit');
 });
 
 it('rejects placing a detached segment or moving/deleting the seed while a segment depends on it', () => {
@@ -114,6 +116,13 @@ it('counts Forges of the Sky across sites, even when the current site still has 
   expect(place(peer, forge, 35, 35)).toBe(false);
   expect(editor.getState().undo()).toBe(true);
   expect(place(peer, forge, 35, 35)).toBe(true);
+  expect(editor.getState().redo()).toBe(false);
+  expect(editor.getState().blockedPlacement).toMatchObject({
+    kind: 'build-limit',
+    scope: 'region',
+  });
+  expect(peer.getState().undo()).toBe(true);
+  expect(editor.getState().redo()).toBe(true);
 });
 
 it('keeps a belt route, a pasted splitter and moved belts in the core while allowing outer pipes', () => {

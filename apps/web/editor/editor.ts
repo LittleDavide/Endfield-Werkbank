@@ -193,7 +193,7 @@ interface EditorState {
   getConnectedPorts: () => ReadonlyMap<string, readonly number[]>;
   getSelectedTransportSection: () => SelectedTransportSection | null;
   requiredPipeMargin: (limit: number) => number;
-  blockedPlacement: PlacementResult | null;
+  blockedPlacement: EntityIssue | null;
   setRegionPeers: (
     peers: readonly { getState: () => { layout: Layout } }[],
   ) => void;
@@ -346,6 +346,49 @@ export function createEditor(fixture: PlannerFixture) {
         : { kind: 'valid' };
     }
 
+    function inspectBuildRules(layout: Layout) {
+      const {
+        occupied,
+        issues,
+        bus: structuralBus,
+      } = inspectLayout(
+        get().site,
+        layout.entities,
+        buildings,
+        unknownTypes,
+        fixed,
+      );
+      const counts = new Map<string, number>();
+      for (const entity of layout.entities) {
+        if (!limits.some(({ typeId }) => typeId === entity.typeId)) continue;
+        const used = (counts.get(entity.typeId) ?? 0) + 1;
+        counts.set(entity.typeId, used);
+        const result = quota(entity.typeId, used);
+        if (!issues.has(entity.id) && result.kind !== 'valid')
+          issues.set(entity.id, result);
+      }
+      const bus = issues.size
+        ? layoutDepotBus(
+            fixed.bus,
+            layout.entities.filter(({ id }) => !issues.has(id)),
+            buildings,
+          )
+        : structuralBus;
+      if (bus !== structuralBus) {
+        for (const entity of layout.entities) {
+          if (issues.has(entity.id)) continue;
+          const result = classifyBusPlacement(
+            buildings.get(entity.typeId)!,
+            entity,
+            entity.rotation,
+            bus,
+          );
+          if (result.kind !== 'valid') issues.set(entity.id, result);
+        }
+      }
+      return { occupied, issues, bus };
+    }
+
     function getDerived() {
       const { layout, site } = get();
       const regionUsage = limits
@@ -357,45 +400,7 @@ export function createEditor(fixture: PlannerFixture) {
         derived.site !== site ||
         derived.regionUsage !== regionUsage
       ) {
-        const {
-          occupied,
-          issues,
-          bus: structuralBus,
-        } = inspectLayout(
-          site,
-          layout.entities,
-          buildings,
-          unknownTypes,
-          fixed,
-        );
-        const counts = new Map<string, number>();
-        for (const entity of layout.entities) {
-          if (!limits.some(({ typeId }) => typeId === entity.typeId)) continue;
-          const used = (counts.get(entity.typeId) ?? 0) + 1;
-          counts.set(entity.typeId, used);
-          const result = quota(entity.typeId, used);
-          if (!issues.has(entity.id) && result.kind !== 'valid')
-            issues.set(entity.id, result);
-        }
-        const bus = issues.size
-          ? layoutDepotBus(
-              fixed.bus,
-              layout.entities.filter(({ id }) => !issues.has(id)),
-              buildings,
-            )
-          : structuralBus;
-        if (bus !== structuralBus) {
-          for (const entity of layout.entities) {
-            if (issues.has(entity.id)) continue;
-            const result = classifyBusPlacement(
-              buildings.get(entity.typeId)!,
-              entity,
-              entity.rotation,
-              bus,
-            );
-            if (result.kind !== 'valid') issues.set(entity.id, result);
-          }
-        }
+        const { occupied, issues, bus } = inspectBuildRules(layout);
         const connectedPorts = new Map<string, readonly number[]>();
         for (const entity of layout.entities) {
           const building = buildings.get(entity.typeId)!;
@@ -1067,6 +1072,40 @@ export function createEditor(fixture: PlannerFixture) {
       });
     }
 
+    function restoreHistory(patches: Patch[]) {
+      const before = get().layout;
+      const layout = applyPatches(before, patches);
+      const previouslyPlaced = new Map(
+        before.entities.map((entity) => [entity.id, entity]),
+      );
+      const previousIssues = getDerived().issues;
+      const { issues } = inspectBuildRules(layout);
+      for (const entity of layout.entities) {
+        const issue = issues.get(entity.id);
+        const building = buildings.get(entity.typeId);
+        // The plan session expands the configurable pipe margin after a redo.
+        if (
+          !issue ||
+          (issue.kind === 'outside' && building && isPipeTransport(building))
+        )
+          continue;
+        const old = previouslyPlaced.get(entity.id);
+        if (
+          previousIssues.get(entity.id)?.kind !== issue.kind ||
+          old?.typeId !== entity.typeId ||
+          old.x !== entity.x ||
+          old.y !== entity.y ||
+          old.rotation !== entity.rotation
+        ) {
+          set({ blockedPlacement: issue });
+          return false;
+        }
+      }
+      set({ blockedPlacement: null });
+      setLayout(layout);
+      return true;
+    }
+
     function commit(change: (draft: Layout) => void, selectAdded = false) {
       const before = get().layout;
       const [layout, forward, inverse] = produceWithPatches(before, change);
@@ -1608,17 +1647,19 @@ export function createEditor(fixture: PlannerFixture) {
         });
       },
       undo: () => {
-        const entry = past.pop();
-        if (!entry) return false;
+        if (get().blockedPlacement) set({ blockedPlacement: null });
+        const entry = past.at(-1);
+        if (!entry || !restoreHistory(entry.inverse)) return false;
+        past.pop();
         future.push(entry);
-        setLayout(applyPatches(get().layout, entry.inverse));
         return true;
       },
       redo: () => {
-        const entry = future.pop();
-        if (!entry) return false;
+        if (get().blockedPlacement) set({ blockedPlacement: null });
+        const entry = future.at(-1);
+        if (!entry || !restoreHistory(entry.forward)) return false;
+        future.pop();
         past.push(entry);
-        setLayout(applyPatches(get().layout, entry.forward));
         return true;
       },
     };
