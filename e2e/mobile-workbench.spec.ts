@@ -295,6 +295,56 @@ test('edits a Tal IV group, pans over a machine and switches sites in landscape'
   await expect(page.getByTestId('status-buildings')).toHaveText('Gebäude 2');
 });
 
+test('opens the landscape inspector without clicking the recipe underneath the tap', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await page.goto('/');
+  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+  await expect(page.getByTestId('planner-canvas')).toBeVisible();
+  await chooseTool(page, 'basicProduction', 'furnance_1');
+  await place(page, 49, 67);
+  await page.evaluate(() => {
+    document.body.dataset.recipeClicks = '0';
+    document.addEventListener('click', (event) => {
+      if (event.isTrusted && event.target instanceof Element) {
+        if (!event.target.closest('.inspector .recipe-picker-control')) return;
+        document.body.dataset.recipeClicks = String(
+          Number(document.body.dataset.recipeClicks) + 1,
+        );
+      }
+    });
+  });
+  const point = await gridPoint(page, 49, 67);
+  await page.touchscreen.tap(point.x, point.y);
+  const inspector = page.getByTestId('inspector');
+  const recipe = inspector.getByRole('combobox', {
+    name: 'Rezept',
+    exact: true,
+  });
+  await expect(recipe).toBeVisible();
+  // The same screen point would hit the recipe once the inspector opens.
+  const hitRecipe = await recipe.evaluate(
+    (element, { x, y }) =>
+      element.contains(document.elementFromPoint(Math.round(x), Math.round(y))),
+    point,
+  );
+  expect(hitRecipe).toBe(true);
+  await expect(page.locator('body')).toHaveAttribute('data-recipe-clicks', '0');
+  await expect(recipe).toHaveValue('');
+  await expect(inspector.locator('select:open')).toHaveCount(0);
+
+  // A physical tap on the same point now belongs to the open inspector.
+  await page.touchscreen.tap(point.x, point.y);
+  await expect(page.locator('body')).toHaveAttribute('data-recipe-clicks', '1');
+  await expect(inspector.locator('select:open')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(inspector.locator('select:open')).toHaveCount(0);
+  await button(page, 'Rezeptdetails').tap();
+  await button(page, 'Rezept übernehmen').tap();
+  await expect(recipe).not.toHaveValue('');
+});
+
 test('finishes a rectangle without a compatibility click and respects cancellation and Enter', async ({
   page,
   context,

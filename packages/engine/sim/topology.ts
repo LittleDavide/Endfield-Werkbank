@@ -17,6 +17,8 @@ import { portKey, rotatePort, type Port } from '../domain/ports';
 import { resolvePowerCoverage } from '../domain/power';
 import { recipeOutcomes, type ProductionRecipe } from '../domain/recipes';
 
+import { storageSubmissionSeconds } from '../domain/storage';
+
 export const TICK_MS = 100;
 
 export interface Ingredient {
@@ -33,7 +35,7 @@ interface Recipe {
 
 export interface Node {
   id: string;
-  kind: 'lane' | 'junction' | 'machine' | 'depot' | 'tank';
+  kind: 'lane' | 'junction' | 'machine' | 'depot' | 'tank' | 'stash';
   inputs: number[];
   outputs: number[];
   recipe?: Recipe;
@@ -47,6 +49,7 @@ export interface Node {
   track?: Cell & BeltLane & { medium?: 'pipe'; travelTicks: number };
   storage?: number;
   reserveItem?: string;
+  submitEveryTicks?: number;
   allowedItem?: string;
 }
 
@@ -326,10 +329,7 @@ export function compileTopology(
       building.transport === 'converger'
     ) {
       addNode({ ...base, kind: 'junction' }, entity, building, building.ports);
-    } else if (
-      building.depot ||
-      (building.solidStorage && entity.config?.submitToDepot)
-    ) {
+    } else if (building.depot) {
       addNode(
         { ...base, kind: 'depot', unpowered: unpowered.has(entity.id) },
         entity,
@@ -338,7 +338,9 @@ export function compileTopology(
       );
     } else if (
       building.fluidStorage ||
-      (building.solidStorage && entity.config?.reserve)
+      (building.solidStorage &&
+        entity.config?.reserve &&
+        !entity.config?.submitToDepot)
     ) {
       const reserve = entity.config?.reserve;
       addNode(
@@ -353,6 +355,24 @@ export function compileTopology(
             : building.fluidStorage,
           reserveItem: reserve?.itemId,
           unpowered: unpowered.has(entity.id),
+        },
+        entity,
+        building,
+        building.ports,
+      );
+    } else if (building.solidStorage) {
+      const seconds = entity.config?.submitToDepot
+        ? storageSubmissionSeconds(building)
+        : undefined;
+      addNode(
+        {
+          ...base,
+          kind: 'stash',
+          storage: building.solidStorage,
+          unpowered: unpowered.has(entity.id),
+          submitEveryTicks: seconds
+            ? Math.ceil((seconds * 1000) / TICK_MS)
+            : undefined,
         },
         entity,
         building,
@@ -465,10 +485,12 @@ export function compileTopology(
 
   const senders: number[] = [];
   const machines: number[] = [];
+  const stashes: number[] = [];
   for (const [index, node] of nodes.entries()) {
     node.inputs = node.inputs.filter((port) => ports[port]!.peer !== -1);
     node.outputs = node.outputs.filter((port) => ports[port]!.peer !== -1);
     if (node.kind === 'machine') machines.push(index);
+    if (node.kind === 'stash') stashes.push(index);
     if (node.outputs.length) senders.push(index);
   }
   const environmentSources = machines.filter(
@@ -488,6 +510,7 @@ export function compileTopology(
     ports,
     senders,
     machines,
+    stashes,
     solidItems,
     fluidItems,
     fluidDomains,

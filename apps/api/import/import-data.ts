@@ -450,7 +450,6 @@ async function importData(regionId: string) {
       ?.filter(({ id }) => projectionIds.has(id))
       .map(({ localRect }) => localRect);
     const solidStorage =
-      settings.includePipePorts &&
       !building.tags.includes('不可摆放') &&
       building.inspectors?.some(({ type }) => type === 'submit-to-warehouse') &&
       ports.length > 0 &&

@@ -78,6 +78,7 @@ import {
   type GroupPosition,
 } from './groups';
 
+import { storageSubmissionSeconds } from '../../../packages/engine/domain/storage';
 import { buildLimits, regionalBuildLimits } from './buildLimits';
 
 enablePatches();
@@ -109,6 +110,7 @@ type EditorCommand =
   | { kind: 'delete-selection' }
   | { kind: 'fill-stress' }
   | { kind: 'set-recipe'; id: string; recipeId?: string }
+  | { kind: 'set-storage-mode'; id: string; submitToDepot: boolean }
   | {
       kind: 'set-controller-limit';
       id: string;
@@ -1395,7 +1397,13 @@ export function createEditor(fixture: PlannerFixture) {
     function configure(
       command: Extract<
         EditorCommand,
-        { kind: 'set-recipe' | 'set-port-item' | 'set-controller-limit' }
+        {
+          kind:
+            | 'set-recipe'
+            | 'set-storage-mode'
+            | 'set-port-item'
+            | 'set-controller-limit';
+        }
       >,
     ) {
       const index = get().layout.entities.findIndex(
@@ -1408,7 +1416,16 @@ export function createEditor(fixture: PlannerFixture) {
       const config = { ...entity.config };
       const selected = selectEventRecipes(get().eventTags);
       const recipes = building.recipes?.filter(selected);
-      if (command.kind === 'set-recipe') {
+      if (command.kind === 'set-storage-mode') {
+        if (
+          !storageSubmissionSeconds(building) ||
+          (config.submitToDepot ?? false) === command.submitToDepot
+        )
+          return false;
+        if (command.submitToDepot) config.submitToDepot = true;
+        else delete config.submitToDepot;
+      } else if (command.kind === 'set-recipe') {
+        if (building.solidStorage) return false;
         const recipe = recipes?.find(({ id }) => id === command.recipeId);
         if (
           command.recipeId === config.recipeId ||
@@ -1625,6 +1642,7 @@ export function createEditor(fixture: PlannerFixture) {
         if (get().blockedPlacement) set({ blockedPlacement: null });
         if (
           command.kind === 'set-recipe' ||
+          command.kind === 'set-storage-mode' ||
           command.kind === 'set-port-item' ||
           command.kind === 'set-controller-limit'
         )

@@ -24,16 +24,18 @@ export function SimulationMachineDetails({
   const machine = Object.hasOwn(snapshot.machines, id)
     ? snapshot.machines[id]
     : undefined;
+  const stash = Object.hasOwn(snapshot.stashes, id)
+    ? snapshot.stashes[id]
+    : undefined;
   if (
     !snapshot.started ||
     snapshot.siteId !== siteId ||
     snapshot.regionId !== regionId ||
-    !machine
+    (!machine && !stash)
   )
     return null;
   const rate = makeNumberFormatter(language, { maximumFractionDigits: 2 });
   const minutes = snapshot.elapsedMs / 60_000;
-  const progress = machine.progress ?? 0;
   const inventory = (buffer: Readonly<Record<string, number>>) =>
     Object.entries(buffer)
       .map(([itemId, amount]) => {
@@ -41,6 +43,16 @@ export function SimulationMachineDetails({
         return `${itemName(itemId, fallback, language)} × ${rate.format(amount)}`;
       })
       .join(', ') || t.emptyBuffer;
+  if (!machine)
+    return (
+      <section className="machine-simulation" aria-label={t.simulation}>
+        <dl className="inspector-values" data-testid="stash-contents">
+          <dt>{t.storageContents}</dt>
+          <dd>{inventory(stash ?? {})}</dd>
+        </dl>
+      </section>
+    );
+  const progress = machine.progress ?? 0;
   return (
     <section className="machine-simulation" aria-label={t.simulation}>
       <dl className="inspector-values">

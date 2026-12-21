@@ -8,6 +8,7 @@ import type {
 } from '../../../packages/engine/data/schema';
 import { unknownBuilding } from '../../../packages/engine/data/unknownBuilding';
 import { conduitPairs } from '../../../packages/engine/domain/conduits';
+import { storageSubmissionSeconds } from '../../../packages/engine/domain/storage';
 import { portKey } from '../../../packages/engine/domain/ports';
 import { recipeOutputMatchesPort } from '../../../packages/engine/domain/recipes';
 import type { PlannerEditor } from '../editor/editor';
@@ -167,14 +168,17 @@ export const Inspector = memo(function Inspector({
         const ports = state.inspectPorts(entity);
         const connected = ports.filter((port) => port.connected).length;
         const recipeId = entity.config?.recipeId ?? '';
-        const recipes = building.recipes?.filter(recipeSelected) ?? [];
+        const recipes = building.solidStorage
+          ? []
+          : (building.recipes?.filter(recipeSelected) ?? []);
         const savedRecipe = building.recipes?.find(({ id }) => id === recipeId);
         const disabledRecipe = savedRecipe && !recipeSelected(savedRecipe);
         const selectedRecipe = disabledRecipe ? undefined : savedRecipe;
         const inletId = claimed.get(entity.id);
         const inlet = inletId && entities.find(({ id }) => id === inletId);
         const partner = links.get(entity.id);
-        const picker = (
+        const submitSeconds = storageSubmissionSeconds(building);
+        const picker = !building.solidStorage && (
           <>
             {' '}
             {disabledRecipe && (
@@ -244,6 +248,41 @@ export const Inspector = memo(function Inspector({
                 </>
               )}
             </dl>
+            {!!building.solidStorage && (
+              <dl className="inspector-values">
+                <dt>{t.storageCapacity}</dt>
+                <dd>
+                  {format(
+                    entity.config?.reserve && !entity.config.submitToDepot
+                      ? Math.min(
+                          building.solidStorage,
+                          entity.config.reserve.capacity,
+                        )
+                      : building.solidStorage,
+                  )}
+                </dd>
+              </dl>
+            )}
+            {submitSeconds !== undefined && (
+              <label className={choiceClass}>
+                {t.storageMode}
+                <select
+                  className={selectClass}
+                  disabled={editingDisabled}
+                  value={entity.config?.submitToDepot ? 'depot' : 'local'}
+                  onChange={(event) =>
+                    state.execute({
+                      kind: 'set-storage-mode',
+                      id: entity.id,
+                      submitToDepot: event.currentTarget.value === 'depot',
+                    })
+                  }
+                >
+                  <option value="local">{t.storageLocal}</option>
+                  <option value="depot">{t.storageDepot}</option>
+                </select>
+              </label>
+            )}
             <SimulationMachineDetails
               runner={runner}
               regionId={fixture.region.id}

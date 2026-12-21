@@ -60,6 +60,7 @@ export interface SiteSimulation {
   nextInput: number[];
   nextOutput: number[];
   tanks: ({ item: string; count: number } | null)[];
+  stashes: Record<string, Inventory>;
 }
 
 export interface SimState {
@@ -213,6 +214,9 @@ function createSiteSimulation(
     portCounts,
     nextInput: topology.nodes.map(() => 0),
     nextOutput: topology.nodes.map(() => 0),
+    stashes: Object.fromEntries(
+      topology.stashes.map((index) => [topology.nodes[index]!.id, {}]),
+    ),
     tanks: topology.nodes.map(({ reserveItem, storage }) =>
       options.fillReserves && reserveItem && storage
         ? { item: reserveItem, count: storage }
@@ -480,6 +484,12 @@ function prepareRegion(state: SimState) {
     );
     const cargo = site.cargo.slice();
     const tanks = site.tanks.map((tank) => tank && { ...tank });
+    const stashes = Object.fromEntries(
+      Object.entries(site.stashes).map(([id, inventory]) => [
+        id,
+        { ...inventory },
+      ]),
+    );
     const portReady = site.portReady.slice();
     const portCounts = site.portCounts.slice();
     const nextInput = site.nextInput.slice();
@@ -508,6 +518,7 @@ function prepareRegion(state: SimState) {
             amount(output, item) >= 1,
         )?.item;
       }
+      if (node.kind === 'stash') return Object.keys(stashes[node.id]!)[0];
       if (node.kind === 'tank')
         return node.unpowered ? undefined : tanks[port.node]?.item;
       const load = cargo[port.node];
@@ -569,6 +580,14 @@ function prepareRegion(state: SimState) {
       } else if (target.kind === 'depot') {
         if (target.unpowered || !deposit(item, 1)) return false;
         add(siteStored, item, 1);
+      } else if (target.kind === 'stash') {
+        const inventory = stashes[target.id]!;
+        if (
+          Object.values(inventory).reduce((total, count) => total + count, 0) >=
+          target.storage!
+        )
+          return false;
+        add(inventory, item, 1);
       } else if (target.kind === 'tank') {
         const tank = tanks[incoming.node];
         if (
@@ -613,8 +632,14 @@ function prepareRegion(state: SimState) {
       for (let offset = 0; offset < node.outputs.length; offset++) {
         const slot = (cursor + offset) % node.outputs.length;
         const output = node.outputs[slot]!;
-        const item = offer(output);
-        if (!item || !transfer(output, item)) continue;
+        const item =
+          node.kind === 'stash' && portReady[output]! <= tick
+            ? Object.keys(stashes[node.id]!).find((stored) =>
+                transfer(output, stored),
+              )
+            : offer(output);
+        if (!item || (node.kind !== 'stash' && !transfer(output, item)))
+          continue;
         nextOutput[index] = (slot + 1) % node.outputs.length;
         if (node.kind !== 'lane')
           portReady[output] = tick + ports[output]!.delay;
@@ -624,6 +649,9 @@ function prepareRegion(state: SimState) {
           add(siteWithdrawn, item, 1);
         } else if (node.kind === 'machine') {
           add(machineByNode[index]!.output, item, -1);
+        } else if (node.kind === 'stash') {
+          add(stashes[node.id]!, item, -1);
+          wakeInputs(node);
         } else if (node.kind === 'tank') {
           if (--tanks[index]!.count === 0) tanks[index] = null;
         } else {
@@ -673,6 +701,19 @@ function prepareRegion(state: SimState) {
         dispatch(index);
       }
       queue.length = 0;
+      for (const index of topology.stashes) {
+        const { id, submitEveryTicks, unpowered } = nodes[index]!;
+        if (unpowered || !submitEveryTicks || tick % submitEveryTicks !== 0)
+          continue;
+        const inventory = stashes[id]!;
+        for (const [item, count] of Object.entries(inventory)) {
+          const submitted = deposit(item, count);
+          if (submitted > 0) {
+            add(inventory, item, -submitted);
+            add(siteStored, item, submitted);
+          }
+        }
+      }
     }
     return {
       runTick,
@@ -685,6 +726,7 @@ function prepareRegion(state: SimState) {
         portReady,
         portCounts,
         tanks,
+        stashes,
         depotStored: siteStored,
         depotWithdrawn: siteWithdrawn,
         portItems: portReport(topology, portCounts),

@@ -1,3 +1,4 @@
+import solidStorageDefaults from '../../../data/planning/solid-storage.json';
 import { selectEventRecipes } from './eventRecipes';
 import { packSchema } from './pack';
 import {
@@ -7,6 +8,10 @@ import {
 } from './schema';
 
 type PackSelection = { eventTags?: readonly string[] };
+
+const catalogStorage = solidStorageDefaults as Readonly<
+  Record<string, Readonly<Record<string, number>>>
+>;
 
 export function fromPack(
   raw: unknown,
@@ -122,6 +127,10 @@ export function fromPackSites(
       return [
         {
           ...building,
+          // Older Tal IV releases omitted this field because solid storage was
+          // imported only when pipe support was enabled. Raw pack/DB stay intact.
+          solidStorage:
+            building.solidStorage ?? catalogStorage[pack.region.id]?.[id],
           categoryId:
             transport === 'belt'
               ? building.transportMedium === 'pipe'

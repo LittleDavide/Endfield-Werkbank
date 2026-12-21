@@ -207,6 +207,7 @@ export function attachCanvasControls(
   const touchPoints = new Map<number, Point>();
   let multiTouch = false;
   let selecting = false;
+  let inspectorTap: (Point & { expiresAt: number }) | undefined;
   // Keep a tap in grid coordinates. A touch pointer leaves the canvas as
   // soon as the finger lifts, and zooming may move the tile on screen.
   let target: Cell | null = null;
@@ -759,7 +760,7 @@ export function attachCanvasControls(
     return applied;
   }
 
-  function tapGrid(cursor: Cell) {
+  function tapGrid(cursor: Cell, release: PointerEvent) {
     const state = editor.getState();
     const medium = activeMedium();
     if (medium) {
@@ -777,7 +778,17 @@ export function attachCanvasControls(
     } else if (groupTool || state.tool) target = cursor;
     else {
       state.selectAt(cursor);
-      if (editor.getState().selectedIds.length) inspectTouch?.();
+      if (inspectTouch && editor.getState().selectedIds.length) {
+        // Opening the modal during pointerup can put a different control
+        // under the finger before Chromium dispatches its touch click.
+        if (release.pointerType === 'touch')
+          inspectorTap = {
+            x: release.clientX,
+            y: release.clientY,
+            expiresAt: performance.now() + 700,
+          };
+        inspectTouch();
+      }
     }
     invalidate();
   }
@@ -836,6 +847,34 @@ export function attachCanvasControls(
         }
         break;
     }
+  }
+
+  if (inspectTouch) {
+    const capture = { ...options, capture: true };
+    host.ownerDocument.addEventListener(
+      'pointerdown',
+      () => {
+        // A new physical tap (including on the same point) is intentional.
+        inspectorTap = undefined;
+      },
+      capture,
+    );
+    host.ownerDocument.addEventListener(
+      'click',
+      (event) => {
+        if (!inspectorTap || !event.isTrusted || !event.detail) return;
+        const { expiresAt, ...point } = inspectorTap;
+        inspectorTap = undefined;
+        if (
+          performance.now() > expiresAt ||
+          crossedPanThreshold(point, { x: event.clientX, y: event.clientY })
+        )
+          return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      capture,
+    );
   }
 
   host.addEventListener(
@@ -953,7 +992,7 @@ export function attachCanvasControls(
         finishDrag();
         const state = editor.getState();
         if (event.button === 0 && pointer && clearSelectionOnClick) {
-          if (inspectTouch) tapGrid(screenToCell(camera, pointer));
+          if (inspectTouch) tapGrid(screenToCell(camera, pointer), event);
           else state.selectAt(null);
         }
         if (

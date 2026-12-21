@@ -34,6 +34,7 @@ export interface SimulationSnapshot {
   remainderMs: number;
   depot: Readonly<Record<string, number>>;
   machines: Readonly<Record<string, MachineSnapshot>>;
+  stashes: Readonly<Record<string, Readonly<Record<string, number>>>>;
   cargo: readonly { id: number; item: string; x: number; y: number }[];
   fastForward: { elapsedMs: number; totalMs: number } | null;
   report: SimulationReport | null;
@@ -127,6 +128,7 @@ function makeSnapshot(
     remainderMs: state.remainderMs,
     depot: region.depot,
     machines,
+    stashes: site.stashes,
     cargo,
   };
 }

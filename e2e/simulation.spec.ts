@@ -759,3 +759,80 @@ test('switches product art in Wuling recipe details and keeps unillustrated prod
   await expect(selected).toHaveText('Proto-Geschoss Chubby Lung');
   await expect(selected.locator('img')).toHaveCount(0);
 });
+
+test('a manually placed Wuling Protocol Stash stores production and can submit it to the depot', async ({
+  page,
+}) => {
+  await openPlanner(page);
+  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+  const inspector = page.getByRole('complementary', { name: 'Inspektor' });
+  await place(page, 'warehouse', 'log_hongs_bus_source', [14, 24]);
+  await place(page, 'warehouse', 'unloader_1', [14, 27]);
+  await click(page, [14, 27]);
+  await inspector.locator('summary').filter({ hasText: 'Ports' }).click();
+  await inspector.getByLabel('Item für Ausgang Süden 2').selectOption(ore);
+
+  await place(page, 'basicProduction', 'furnance_1', [14, 32]);
+  await click(page, [14, 32]);
+  await inspector
+    .getByRole('combobox', { name: 'Rezept', exact: true })
+    .selectOption('r_furnace_iron_nugget_from_iron_ore_basic');
+  await place(page, 'resourcePower', 'power_diffuser_1', [18, 35]);
+  await place(page, 'warehouse', 'storager_1', [14, 38]);
+  await draw(page, [14, 27], [], [14, 31]);
+  await draw(page, [14, 33], [], [14, 37]);
+  await click(page, [14, 38]);
+  const mode = inspector.getByLabel('Lagermodus');
+  await expect(mode).toHaveValue('local');
+  await expect(
+    inspector.getByRole('combobox', { name: 'Rezept', exact: true }),
+  ).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Depot', exact: true }).click();
+  const depot = page.getByRole('dialog', { name: 'Depot' });
+  await depot.getByLabel('Item hinzufügen').selectOption(ore);
+  await depot.getByRole('button', { name: 'Hinzufügen' }).click();
+  await depot.locator('input[name^="stock"]').fill('2000');
+  await depot.getByRole('button', { name: 'Speichern' }).click();
+  async function simulate() {
+    await page.getByRole('button', { name: 'Vorspulen', exact: true }).click();
+    const chooser = page.getByRole('dialog', { name: 'Vorspulen' });
+    await chooser.getByLabel('Zeitraum').selectOption('10min');
+    await chooser.getByRole('button', { name: 'Vorspulen' }).click();
+    const report = page.getByRole('dialog', { name: 'Bericht' });
+    await expect(report).toBeVisible();
+    const recipeHeader = page.getByRole('columnheader', {
+      name: 'Typ und Rezept',
+    });
+    const machines = report.getByRole('table').filter({ has: recipeHeader });
+    await expect(machines).toBeVisible();
+    await expect(machines.getByText('Protokolllager')).toHaveCount(0);
+    await report.getByRole('button', { name: 'Schließen' }).click();
+    await click(page, [14, 38]);
+  }
+  await simulate();
+  await expect(inspector.getByTestId('stash-contents')).toContainText(
+    /Ferrium × [1-9]/,
+  );
+  expect(
+    await page.evaluate(
+      (item) => window.__planner!.simSnapshot().depot[item] ?? 0,
+      ferrium,
+    ),
+  ).toBe(0);
+
+  await mode.selectOption('depot');
+  await expect(page.getByTestId('plan-save-status')).toHaveText('Gespeichert');
+  await page.reload();
+  await expect(page.getByTestId('planner-canvas')).toBeVisible();
+  await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
+  await click(page, [14, 38]);
+  await expect(mode).toHaveValue('depot');
+  await simulate();
+  expect(
+    await page.evaluate(
+      (item) => window.__planner!.simSnapshot().depot[item] ?? 0,
+      ferrium,
+    ),
+  ).toBeGreaterThan(100);
+});
