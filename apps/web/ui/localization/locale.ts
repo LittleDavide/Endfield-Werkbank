@@ -3,6 +3,24 @@ export const LANGUAGE_STORAGE_KEY = 'endfield-workbench-language';
 export type Language = 'de' | 'en';
 
 const de = {
+  mobilePower: 'Stromabdeckung',
+  mobileHelp:
+    'Zum Verschieben über das Raster streichen. Zum Bauen ein Feld antippen und die Vorschau bestätigen. Für eine Route Start, Ecken und Ziel antippen. In einer Gruppe einzeln antippen oder ein Rechteck ziehen.',
+  mobileGroup: 'Gruppe',
+  mobileMove: 'Verschieben',
+  mobileCopy: 'Kopieren',
+  mobilePaste: 'Einfügen',
+  mobileTurn: 'Drehen',
+  mobilePlace: 'Platzieren',
+  mobileDone: 'Fertig',
+  mobileTarget: 'Ziel antippen',
+  mobileRoute: 'Start, Ecken und Ziel antippen',
+  mobileSelect: 'Antippen oder Rahmen ziehen',
+  mobileIssues: 'Bauverstösse',
+  mobileCell: 'Feld antippen',
+  mobileBlocked: 'Keine Änderung möglich',
+  mobileCopied: 'Kopiert',
+  mobileSelection: 'Auswahl',
   mobileControls: 'Aktionen',
   mobileRasterTools: 'Rasterwerkzeuge',
   mobileZoomIn: 'Vergrössern',
@@ -288,6 +306,24 @@ type MessageKey = keyof typeof de;
 type Messages = Record<MessageKey, string>;
 
 const en = {
+  mobilePower: 'Power coverage',
+  mobileHelp:
+    'Swipe to pan. Tap a tile and confirm the preview to build. For a route, tap the start, corners and target. Tap individual items or drag a rectangle to select a group.',
+  mobileGroup: 'Group',
+  mobileMove: 'Move',
+  mobileCopy: 'Copy',
+  mobilePaste: 'Paste',
+  mobileTurn: 'Rotate',
+  mobilePlace: 'Place',
+  mobileDone: 'Done',
+  mobileTarget: 'Tap target',
+  mobileRoute: 'Tap start, corners and target',
+  mobileSelect: 'Tap or drag a rectangle',
+  mobileIssues: 'Build violations',
+  mobileCell: 'Tap a tile',
+  mobileBlocked: 'Cannot apply change',
+  mobileCopied: 'Copied',
+  mobileSelection: 'Selection',
   mobileControls: 'Actions',
   mobileRasterTools: 'Grid tools',
   mobileZoomIn: 'Zoom in',
