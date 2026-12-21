@@ -586,7 +586,7 @@ test('pauses live playback on a hidden page and resumes without catching up', as
   expect(snapshot.elapsedMs).toBe(elapsed);
 });
 
-test('shows the product icon but not the ingredient icon in the recipe picker', async ({
+test('shows only the product name and icon in the selected recipe', async ({
   page,
 }) => {
   await openPlanner(page);
@@ -598,14 +598,57 @@ test('shows the product icon but not the ingredient icon in the recipe picker', 
   await recipe.click();
   await expect(recipe.and(page.locator(':open'))).toBeVisible();
   await expect(option).toBeVisible();
-  const product = await option.evaluate((element) => {
-    const icon = getComputedStyle(element, '::after');
-    return { layer: icon.backgroundImage, size: icon.width };
-  });
-  expect(product.layer).toMatch(/^url\("[^"]*\/ferrium[.-][^"]*"\)$/);
-  expect(product.size).toBe('24px');
+  await expect(option.locator('img')).toHaveCount(1);
+  await expect(option.locator('img')).toHaveAttribute('src', /\/ferrium[.-]/);
+  await expect(option.locator('.recipe-picker-variant')).toHaveText(
+    '· 1× Ferrium-Erz',
+  );
   await option.click();
   await expect(recipe).toHaveValue(id);
+  const selected = recipe.locator('selectedcontent');
+  await expect(selected.locator('.recipe-picker-item')).toHaveText('Ferrium');
+  await expect(selected.locator('img')).toBeVisible();
+  await expect(
+    selected.getByText('Ferrium-Erz', { exact: false }),
+  ).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 780 });
+  await recipe.scrollIntoViewIfNeeded();
+  await expect(selected.locator('img')).toBeInViewport();
+  await expect(selected.locator('.recipe-picker-item')).toBeInViewport();
+  await recipe.focus();
+  await expect(recipe).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(recipe.and(page.locator(':open'))).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(recipe.and(page.locator(':open'))).toHaveCount(0);
+  await expect(recipe).toHaveValue(id);
+});
+
+test('keeps a compact native recipe picker without customizable select', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'HTMLSelectedContentElement', {
+      value: undefined,
+    });
+  });
+  await openPlanner(page);
+  await place(page, 'basicProduction', 'furnance_1', [20, 16]);
+  await click(page, [20, 16]);
+  const picker = page.getByRole('combobox', { name: 'Rezept', exact: true });
+  const ore = 'r_furnace_iron_nugget_from_iron_ore_basic';
+  const powder = 'r_furnace_iron_nugget_from_iron_powder_basic';
+  await expect(picker.locator(`option[value="${ore}"]`)).toHaveText(
+    'Ferrium · 1× Ferrium-Erz',
+  );
+  await expect(picker.locator(`option[value="${powder}"]`)).toHaveText(
+    'Ferrium · 1× Ferrium-Pulver',
+  );
+  await picker.selectOption(powder);
+  await expect(picker).toHaveValue(powder);
+  const compact = page.locator('.recipe-picker-fallback');
+  await expect(compact).toHaveText('Ferrium');
+  await expect(compact.locator('img')).toBeVisible();
 });
 
 test('keeps the same Wuling recipe while displaying sourced material names', async ({
@@ -617,9 +660,9 @@ test('keeps the same Wuling recipe while displaying sourced material names', asy
   await click(page, [30, 30]);
   const recipeId = 'r_furnace_iron_nugget_from_iron_ore_basic';
   const recipe = page.getByRole('combobox', { name: 'Rezept', exact: true });
-  await expect(recipe.locator(`option[value="${recipeId}"]`)).toContainText(
-    'Ferrium-Erz',
-  );
+  await expect(
+    recipe.locator(`option[value="${recipeId}"] .recipe-picker-item`),
+  ).toHaveText('Ferrium');
   await recipe.selectOption(recipeId);
   await page
     .getByRole('button', { name: 'Rezeptdetails', exact: true })
@@ -668,10 +711,10 @@ test('shows all four original bottle icons in the Wuling shaper', async ({
   ]) {
     const option = picker.locator(`option[value="${id}"]`);
     await expect(option).toBeVisible();
-    const icon = await option.evaluate(
-      (element) => getComputedStyle(element, '::after').backgroundImage,
+    await expect(option.locator('img')).toHaveAttribute(
+      'src',
+      new RegExp(`/${image}[.-]`),
     );
-    expect(icon).toMatch(new RegExp(`/${image}[.-]`));
   }
 });
 
@@ -709,4 +752,10 @@ test('switches product art in Wuling recipe details and keeps unillustrated prod
       .getByRole('listitem')
       .filter({ hasText: '1 × Proto-Geschoss Chubby Lung' }),
   ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+  const selected = page
+    .getByRole('combobox', { name: 'Rezept', exact: true })
+    .locator('selectedcontent');
+  await expect(selected).toHaveText('Proto-Geschoss Chubby Lung');
+  await expect(selected.locator('img')).toHaveCount(0);
 });
