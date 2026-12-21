@@ -11,6 +11,16 @@ import { buildingName } from './localization/buildingName';
 import type { CanvasAction, TouchMode } from './canvasControls';
 import { issueMessage } from './issueMessage';
 
+const icons = {
+  'zoom-out': 'M4 12h16',
+  'zoom-in': 'M4 12h16M12 4v16',
+  fit: 'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M8 8h8v8H8z',
+  undo: 'M9 4L3 10l6 6M3 10h11a7 7 0 0 1 7 7v3',
+  redo: 'M15 4l6 6-6 6M21 10H10a7 7 0 0 0-7 7v3',
+  rotate: 'M21 3v7h-7M20 9a8.5 8.5 0 1 0 0 7',
+  'turn-back': 'M3 3v7h7M4 9a8.5 8.5 0 1 1 0 7',
+};
+
 export function TouchDock({
   editor,
   fixture,
@@ -66,7 +76,7 @@ export function TouchDock({
       setError(issue ? issueMessage(issue, language) : t.mobileBlocked);
     }
   }
-  function icon(action: CanvasAction, label: string, glyph: string) {
+  function icon(action: keyof typeof icons | 'turn', label: string) {
     return (
       <button
         type="button"
@@ -78,7 +88,15 @@ export function TouchDock({
             : act(action)
         }
       >
-        {glyph}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d={icons[action === 'turn' ? 'rotate' : action]} />
+        </svg>
       </button>
     );
   }
@@ -93,8 +111,8 @@ export function TouchDock({
         >
           {t.mobileMove}
         </button>
-        {icon('turn-back', t.mobileTurn + ' −90°', '↺')}
-        {icon('turn', t.mobileTurn + ' +90°', '↻')}
+        {icon('turn-back', t.mobileTurn + ' −90°')}
+        {icon('turn', t.mobileTurn + ' +90°')}
         <button
           type="button"
           className="panel-button"
@@ -119,9 +137,9 @@ export function TouchDock({
     <>
       <div className="touch-dock" role="group" aria-label={t.mobileRasterTools}>
         <div className="touch-view">
-          {icon('zoom-out', t.mobileZoomOut, '−')}
-          {icon('zoom-in', t.mobileZoomIn, '+')}
-          {icon('fit', t.mobileFit, '⛶')}
+          {icon('zoom-out', t.mobileZoomOut)}
+          {icon('zoom-in', t.mobileZoomIn)}
+          {icon('fit', t.mobileFit)}
           {idle ? (
             <>
               {issues > 0 && (
@@ -134,8 +152,8 @@ export function TouchDock({
                   ⚠ {issues}
                 </button>
               )}
-              {icon('undo', t.undo, '↶')}
-              {icon('redo', t.redo, '↷')}
+              {icon('undo', t.undo)}
+              {icon('redo', t.redo)}
             </>
           ) : (
             <span className="touch-instruction">
@@ -204,7 +222,7 @@ export function TouchDock({
               >
                 {t.cancel}
               </button>
-              {!route && !grouping && icon('rotate', t.mobileRotate, '↻')}
+              {!route && !grouping && icon('rotate', t.mobileRotate)}
               <button
                 type="button"
                 className="panel-button touch-primary"

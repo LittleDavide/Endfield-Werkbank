@@ -310,30 +310,37 @@ test('uses live simulation and the calculator on a phone', async ({ page }) => {
   });
 });
 
-test('keeps mouse controls, keyboard shortcuts and focus on a touchscreen laptop', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
-  await expect(page.getByTestId('planner-canvas')).toBeVisible();
-  await expect(button(page, 'Aktionen')).toHaveCount(0);
-  await page.getByTestId('category-basicProduction').click();
-  await page.getByTestId('tool-furnance_1').click();
-  await page.keyboard.press('r');
-  const { x, y } = await gridPoint(page, 34, 34);
-  await page.mouse.click(x, y);
-  await page.keyboard.press('Escape');
-  await page.mouse.click(x, y);
-  const inspector = page.getByTestId('inspector');
-  await expect(inspector.getByText('90°')).toBeVisible();
-  await button(page, 'Auswahl aufheben').focus();
-  await page.keyboard.press('Tab');
-  await expect(
-    inspector.getByRole('combobox', { name: 'Rezept', exact: true }),
-  ).toBeFocused();
-  await page.locator('.canvas-host').focus();
-  await page.keyboard.press('Delete');
-  await expect(page.getByTestId('status-buildings')).toHaveText('Gebäude 0');
-  await page.keyboard.press('Control+z');
-  await expect(page.getByTestId('status-buildings')).toHaveText('Gebäude 1');
+test.describe('Touchscreen laptop', () => {
+  test.use({
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+    isMobile: false,
+    hasTouch: true,
+  });
+  test('keeps mouse controls, keyboard shortcuts and focus', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('planner-canvas')).toBeVisible();
+    await expect(button(page, 'Aktionen')).toHaveCount(0);
+    await page.getByTestId('category-basicProduction').click();
+    await page.getByTestId('tool-furnance_1').click();
+    await page.keyboard.press('r');
+    const { x, y } = await gridPoint(page, 34, 34);
+    await page.mouse.click(x, y);
+    await page.keyboard.press('Escape');
+    await page.mouse.click(x, y);
+    const inspector = page.getByTestId('inspector');
+    await expect(inspector.getByText('90°')).toBeVisible();
+    await button(page, 'Auswahl aufheben').focus();
+    await page.keyboard.press('Tab');
+    await expect(
+      inspector.getByRole('combobox', { name: 'Rezept', exact: true }),
+    ).toBeFocused();
+    await page.locator('.canvas-host').focus();
+    await page.keyboard.press('Delete');
+    await expect(page.getByTestId('status-buildings')).toHaveText('Gebäude 0');
+    await page.keyboard.press('Control+z');
+    await expect(page.getByTestId('status-buildings')).toHaveText('Gebäude 1');
+  });
 });
