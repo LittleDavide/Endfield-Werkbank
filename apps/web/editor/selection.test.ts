@@ -167,15 +167,16 @@ it('rejects rotations into the border strip or beyond the site', () => {
   const command = { kind: 'move-selection', delta, rotation: 90 } as const;
   expect(state().previewMove(delta, 90)[0]?.result.kind).toBe('border');
   expect(state().execute(command)).toBe(false);
-  belt(0, 0, 4, 0);
+  belt(20, 5, 24, 5);
   state().selectAt(null);
-  state().selectRectangle({ x: 0, y: 0 }, { x: 4, y: 0 });
+  state().selectRectangle({ x: 20, y: 5 }, { x: 24, y: 5 });
+  const outside = { x: 0, y: -5 };
   expect(
     state()
-      .previewMove(delta, 90)
+      .previewMove(outside, 90)
       .map(({ result }) => result.kind),
   ).toContain('outside');
-  expect(state().execute(command)).toBe(false);
+  expect(state().execute({ ...command, delta: outside })).toBe(false);
 });
 
 it('previews and commits a translated rotation as one move and can turn the PAC in place', () => {

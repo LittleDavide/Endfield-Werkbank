@@ -230,8 +230,9 @@ it('requires an in-core Wuling bus segment to connect to a placed source', () =>
   expect(place('log_hongs_bus', 34, 30)).toBe(true);
   expect(place('unloader_1', 34, 38)).toBe(true);
   editor().selectAt({ x: 31, y: 31 });
-  expect(editor().execute({ kind: 'delete-selection' })).toBe(true);
-  expect(editor().getIssues().size).toBe(2);
+  expect(editor().execute({ kind: 'delete-selection' })).toBe(false);
+  expect(editor().blockedPlacement?.kind).toBe('depot-bus-dependent');
+  expect(editor().getIssues().size).toBe(0);
 });
 
 it('keeps belts disconnected from pipe-only inputs', () => {
