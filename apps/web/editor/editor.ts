@@ -186,6 +186,7 @@ interface EditorState {
   selectEntity: (id: string) => void;
   selectEntities: (ids: readonly string[], focus?: boolean) => void;
   selectRectangle: (from: Cell, to: Cell) => void;
+  selectionCenter: () => Cell | null;
   copySelection: () => boolean;
   entityAt: (cell: Cell) => PlacedEntity | undefined;
   inspectPorts: (entity: PlacedEntity) => Array<Port & { connected: boolean }>;
@@ -1546,6 +1547,12 @@ export function createEditor(fixture: PlannerFixture) {
           tool: null,
           focusRequest: focus ? { id: selectedIds[0]! } : null,
         });
+      },
+      selectionCenter: () => {
+        const selected = selectedEntities();
+        return selected.length
+          ? measureGroup(selected, buildings).center
+          : null;
       },
       copySelection: () => {
         const entities = selectedEntities().filter(

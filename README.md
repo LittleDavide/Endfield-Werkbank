@@ -7,6 +7,15 @@
 - **Use the factory calculator.** Analyze production, consumption and machine utilization for the factory you built, without advancing live simulation.
 - **Keep your plans.** Local plans stay in your browser profile. An access-restricted hosted build can share a plan list in D1. Export JSON as a backup or to move plans between modes.
 
+## Plan on a phone
+
+Open the same planner link. On a touch-only phone, use **Plan** to open or create a plan and choose the region and site at the top. The plan name and save status stay above the board.
+
+- Swipe to pan, even over a building. Use **+**, **−** and **Fit to view** to zoom. Tap a building to inspect its recipe and ports, rotate, move, copy or delete it.
+- Open **Tools**, choose a category and machine, tap the destination and confirm the preview with **Place**. For belts and pipes, tap the start, any corners and the destination port, then **Done**.
+- Use **Group** to toggle individual buildings or drag a rectangle. Tap **Done** to edit the selection. After copying, use **Paste** on the board and confirm the destination.
+- Open **Actions** for simulation, the calculator, depot, transfers, power coverage, site statistics and language.
+
 ## Start locally with Docker
 
 From a clean checkout or extracted source archive, open a terminal in the directory containing [compose.yaml](compose.yaml). **Docker with Compose v2 is the only prerequisite.** Start Docker and run

@@ -1,6 +1,6 @@
 import { selectEventRecipes } from '../../../packages/engine/data/eventRecipes';
 import { buildingName } from './localization/buildingName';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import type {
   BuildingDefinition,
@@ -62,11 +62,13 @@ export const Inspector = memo(function Inspector({
   editor,
   runner,
   editingDisabled,
+  actions,
 }: {
   fixture: PlannerFixture;
   editor: PlannerEditor;
   runner: SimulationRunner;
   editingDisabled: boolean;
+  actions?: ReactNode;
 }) {
   const { language, t } = useLocale();
   const format = makeNumberFormatter(language, {
@@ -113,19 +115,21 @@ export const Inspector = memo(function Inspector({
       aria-label={t.inspector}
       data-testid="inspector"
     >
-      <header className="panel-header">
-        <h2>{t.inspector}</h2>
-        {!!selected.length && (
-          <button
-            type="button"
-            className={buttonClass}
-            aria-label={t.clearSelection}
-            onClick={() => state.selectAt(null)}
-          >
-            ×
-          </button>
-        )}
-      </header>
+      {actions ?? (
+        <header className="panel-header">
+          <h2>{t.inspector}</h2>
+          {!!selected.length && (
+            <button
+              type="button"
+              className={buttonClass}
+              aria-label={t.clearSelection}
+              onClick={() => state.selectAt(null)}
+            >
+              ×
+            </button>
+          )}
+        </header>
+      )}
       {selected.length > 1 && (
         <p className="selection-count">
           {language === 'de'
@@ -170,12 +174,45 @@ export const Inspector = memo(function Inspector({
         const inletId = claimed.get(entity.id);
         const inlet = inletId && entities.find(({ id }) => id === inletId);
         const partner = links.get(entity.id);
+        const picker = (
+          <>
+            {' '}
+            {disabledRecipe && (
+              <p className="tool-lock">{t.disabledEventRecipe}</p>
+            )}
+            {!!building.recipes?.length && (
+              <RecipePicker
+                choiceClass={choiceClass}
+                selectClass={selectClass}
+                recipes={recipes}
+                items={items}
+                value={recipeId}
+                unavailableLabel={
+                  selectedRecipe
+                    ? undefined
+                    : disabledRecipe
+                      ? t.inactiveRecipe
+                      : t.unknownRecipe
+                }
+                disabled={editingDisabled}
+                onChange={(value) =>
+                  state.execute({
+                    kind: 'set-recipe',
+                    id: entity.id,
+                    recipeId: value || undefined,
+                  })
+                }
+              />
+            )}
+          </>
+        );
         return (
           <section key={entity.id} className={entityClass}>
             <h3>
               <BuildingIcon icon={building.icon} />
               {buildingName(building, language)}
             </h3>
+            {actions !== undefined && picker}
             {issue && (
               <p className="entity-issue" data-testid="entity-issue">
                 {issueMessage(issue, language)}
@@ -214,33 +251,7 @@ export const Inspector = memo(function Inspector({
               id={entity.id}
               items={fixture.items}
             />
-            {disabledRecipe && (
-              <p className="tool-lock">{t.disabledEventRecipe}</p>
-            )}
-            {!!building.recipes?.length && (
-              <RecipePicker
-                choiceClass={choiceClass}
-                selectClass={selectClass}
-                recipes={recipes}
-                items={items}
-                value={recipeId}
-                unavailableLabel={
-                  selectedRecipe
-                    ? undefined
-                    : disabledRecipe
-                      ? t.inactiveRecipe
-                      : t.unknownRecipe
-                }
-                disabled={editingDisabled}
-                onChange={(value) =>
-                  state.execute({
-                    kind: 'set-recipe',
-                    id: entity.id,
-                    recipeId: value || undefined,
-                  })
-                }
-              />
-            )}
+            {actions === undefined && picker}
             {building.conduitEnd === 'inlet' && (
               <label className={choiceClass}>
                 {t.linkConduitOutlet}

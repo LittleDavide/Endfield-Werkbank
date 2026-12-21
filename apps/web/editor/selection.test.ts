@@ -30,10 +30,12 @@ function setup() {
 
 it('copies a group around its center, rotates the belt lanes, and undoes the paste in one step', () => {
   const { state, place, belt } = setup();
+  expect(state().selectionCenter()).toBeNull();
   place('gearing', 8, 8);
   belt(15, 8, 16, 8);
   state().selectRectangle({ x: 7, y: 7 }, { x: 16, y: 12 });
   expect(state().selectedIds).toHaveLength(3);
+  expect(state().selectionCenter()).toEqual({ x: 12, y: 9 });
   expect(state().copySelection()).toBe(true);
   const before = state().layout;
   expect(

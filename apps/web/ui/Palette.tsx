@@ -40,9 +40,10 @@ const englishCategories: Record<string, readonly [string, string]> = {
 interface Props {
   fixture: PlannerFixture;
   editor: PlannerEditor;
+  onPick?: () => void;
 }
 
-export function Palette({ fixture, editor }: Props) {
+export function Palette({ fixture, editor, onPick }: Props) {
   const { language, t } = useLocale();
   const selected = useStore(editor, (state) => state.categoryId);
   const tool = useStore(editor, (state) => state.tool);
@@ -179,7 +180,10 @@ export function Palette({ fixture, editor }: Props) {
                       : 'B'
                     : undefined
                 }
-                onClick={() => editor.getState().selectTool(building.id)}
+                onClick={() => {
+                  editor.getState().selectTool(building.id);
+                  onPick?.();
+                }}
               >
                 <BuildingIcon icon={building.icon} />
                 <span>{buildingName(building, language)}</span>

@@ -19,6 +19,7 @@ import { Inspector } from './Inspector';
 import { useLocale } from './localization/LocaleProvider';
 import { localizedSimulationMessage } from './localization/appDiagnostic';
 import { WorkbenchNavigation } from './WorkbenchNavigation';
+import { TouchSheet, useTouchWorkbench } from './TouchSheet';
 import { Palette } from './Palette';
 import { PlannerCanvas } from './PlannerCanvas';
 import { PlanMenu, PlanStatus } from './PlanMenu';
@@ -65,6 +66,7 @@ export function App({
   const regionOptions = regionModels.map(([{ region }]) => region);
 
   const { language, t } = useLocale();
+  const mobile = useTouchWorkbench();
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [plans] = useState(() =>
     createPlanSession(planStore, mainSite, createEditor(mainSite), otherSites),
@@ -185,26 +187,124 @@ export function App({
     );
   }, []);
 
+  const navigation = (
+    <WorkbenchNavigation
+      machine={fixture.buildings.find(
+        (building) =>
+          building.recipes?.length && building.icon.kind === 'asset',
+      )}
+    />
+  );
+  const actions = (
+    <div className="toolbar-actions" id="toolbar-actions">
+      <FactoryCalculator runner={runner} disabled={busy || !active} />
+      <DepotDialog
+        key={regionId}
+        items={(fixture.items ?? []).filter(
+          ({ id, transport }) =>
+            transport === 'belt' ||
+            fixture.buildings.some(({ fluidDepot }) => fluidDepot) ||
+            transfers.some(
+              ({ itemId, fromRegion, toRegion }) =>
+                itemId === id &&
+                (fromRegion === regionId || toRegion === regionId),
+            ),
+        )}
+        plans={plans}
+        runner={runner}
+        disabled={busy || !active}
+      />
+      <TransfersDialog
+        plans={plans}
+        regions={regionOptions}
+        disabled={busy || !active}
+      />
+      {!mobile && <ShortcutHelp />}
+    </div>
+  );
+  const simulation = (
+    <div className="toolbar-simulation" id="toolbar-simulation">
+      <SimulationControls
+        runner={runner}
+        disabled={busy || !active}
+        selectEntities={(regionId, siteId, ids, focus) => {
+          setMobileControlsOpen(false);
+          plans.selectSite(siteId, regionId);
+          plans
+            .getSite(siteId, regionId)
+            .editor.getState()
+            .selectEntities(ids, focus);
+        }}
+      />
+      {!mobile && <PlanStatus session={plans} />}
+      {import.meta.env.DEV && !mobile && (
+        <StressControls editor={editor} disabled={busy || !active} />
+      )}
+    </div>
+  );
+  const stats = (
+    <footer className="status-bar">
+      <span className="status-cursor" data-testid="status-cursor">
+        X {cursor?.x ?? '–'} · Y {cursor?.y ?? '–'}
+      </span>
+      <span data-testid="status-core">
+        {t.appCoreTiles} {usedCoreCells} / {totalCoreCells}
+      </span>
+      <span>
+        <span data-testid="status-buildings">
+          {t.buildings} {buildingCount}
+        </span>
+        {' · '}
+        <span data-testid="status-logistics">
+          {t.appLogistics} {logisticsCount}
+        </span>
+      </span>
+      <span data-testid="status-power">
+        {t.unpoweredBuildings} {unpowered}
+      </span>
+      {fixture.logistics?.pipeSecondsPerCell !== undefined && (
+        <span data-testid="status-pipes">
+          {t.appPipeTiles} {pipeCells} · {t.appPipeDevices} {pipeDevices} /{' '}
+          {fixture.site.pipeLimit ?? '∞'}
+        </span>
+      )}
+      {limitSummary && (
+        <span
+          data-testid="status-build-limits"
+          title={
+            language === 'de'
+              ? 'Limits bei vollem Ausbau'
+              : 'Limits at full expansion'
+          }
+        >
+          {limitSummary}
+        </span>
+      )}
+      {issueCount > 0 && (
+        <span data-testid="status-build-issues">
+          {language === 'de' ? 'Bauverstösse' : 'Build violations'}:{' '}
+          {issueCount}
+        </span>
+      )}
+      {!mobile && <span>{t.appPanHint}</span>}
+    </footer>
+  );
+  const overlay = useStore(editor, (state) => state.powerOverlay);
   return (
-    <div className="planner">
-      <header
-        className="toolbar"
-        data-mobile-controls-open={mobileControlsOpen}
-      >
-        <WorkbenchNavigation
-          machine={fixture.buildings.find(
-            (building) =>
-              building.recipes?.length && building.icon.kind === 'asset',
-          )}
-        />
+    <div className="planner" data-touch={mobile}>
+      <header className="toolbar">
+        {!mobile && navigation}
         <div className="toolbar-main">
-          <h1 aria-label="Endfield Factory Planner">Factory Planner</h1>
+          {!mobile && (
+            <h1 aria-label="Endfield Factory Planner">Factory Planner</h1>
+          )}
           <div className="site-picker">
             <PlanMenu session={plans} />
             <label>
-              {t.region}
+              {!mobile && t.region}
               <select
                 disabled={busy || !active}
+                aria-label={t.region}
                 data-testid="region-select"
                 value={regionId}
                 onChange={(event) =>
@@ -219,9 +319,10 @@ export function App({
               </select>
             </label>
             <label>
-              {t.site}
+              {!mobile && t.site}
               <select
                 disabled={busy || !active}
+                aria-label={t.site}
                 data-testid="site-select"
                 value={siteId}
                 onChange={(event) =>
@@ -236,65 +337,54 @@ export function App({
               </select>
             </label>
           </div>
-          <button
-            className="panel-button mobile-toolbar-toggle"
-            type="button"
-            aria-expanded={mobileControlsOpen}
-            aria-controls="toolbar-actions toolbar-simulation"
-            onClick={() => setMobileControlsOpen((open) => !open)}
-          >
-            {t.mobileControls}
-          </button>
-          <div className="toolbar-actions" id="toolbar-actions">
-            <FactoryCalculator runner={runner} disabled={busy || !active} />
-            <DepotDialog
-              key={regionId}
-              items={(fixture.items ?? []).filter(
-                ({ id, transport }) =>
-                  transport === 'belt' ||
-                  fixture.buildings.some(({ fluidDepot }) => fluidDepot) ||
-                  transfers.some(
-                    ({ itemId, fromRegion, toRegion }) =>
-                      itemId === id &&
-                      (fromRegion === regionId || toRegion === regionId),
-                  ),
-              )}
-              plans={plans}
-              runner={runner}
-              disabled={busy || !active}
-            />
-            <TransfersDialog
-              plans={plans}
-              regions={regionOptions}
-              disabled={busy || !active}
-            />
-            <ShortcutHelp />
-          </div>
-        </div>
-        <div className="toolbar-simulation" id="toolbar-simulation">
-          <SimulationControls
-            runner={runner}
-            disabled={busy || !active}
-            selectEntities={(regionId, siteId, ids, focus) => {
-              plans.selectSite(siteId, regionId);
-              plans
-                .getSite(siteId, regionId)
-                .editor.getState()
-                .selectEntities(ids, focus);
-            }}
-          />
-          <PlanStatus session={plans} />
-          {import.meta.env.DEV && (
-            <StressControls editor={editor} disabled={busy || !active} />
+          {mobile ? (
+            <button
+              className="panel-button"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setMobileControlsOpen(true)}
+            >
+              {t.mobileControls}
+            </button>
+          ) : (
+            actions
           )}
         </div>
+        {mobile ? (
+          <>
+            <PlanStatus session={plans} />
+            <TouchSheet
+              title={t.mobileControls}
+              open={mobileControlsOpen}
+              onDismiss={() => setMobileControlsOpen(false)}
+            >
+              {navigation}
+              {actions}
+              {simulation}
+              <button
+                type="button"
+                className="panel-button"
+                aria-pressed={overlay}
+                onClick={() => editor.getState().togglePowerOverlay()}
+              >
+                {t.mobilePower} {overlay ? '✓' : ''}
+              </button>
+              {stats}
+              <p>{t.mobileHelp}</p>
+            </TouchSheet>
+          </>
+        ) : (
+          simulation
+        )}
       </header>
 
       <div className="planner-body">
-        <Palette fixture={fixture} editor={editor} />
+        {!mobile && <Palette fixture={fixture} editor={editor} />}
         <main className="workspace" aria-label={t.workspace}>
           {active ? (
             <PlannerCanvas
+              mobile={mobile}
+              editingDisabled={busy}
               key={JSON.stringify([active.id, regionId, siteId])}
               viewId={JSON.stringify([active.id, regionId, siteId])}
               views={views}
@@ -309,12 +399,14 @@ export function App({
               {busy ? t.appLoadingPlan : t.appNoPlan}
             </p>
           )}
-          <Inspector
-            fixture={fixture}
-            editor={editor}
-            runner={runner}
-            editingDisabled={busy}
-          />
+          {!mobile && (
+            <Inspector
+              fixture={fixture}
+              editor={editor}
+              runner={runner}
+              editingDisabled={busy}
+            />
+          )}
           {simulationNotice && (
             <p className="simulation-notice" role="status">
               {localizedSimulationMessage(simulationNotice, language)}
@@ -322,52 +414,7 @@ export function App({
           )}
         </main>
       </div>
-
-      <footer className="status-bar">
-        <span className="status-cursor" data-testid="status-cursor">
-          X {cursor?.x ?? '–'} · Y {cursor?.y ?? '–'}
-        </span>
-        <span data-testid="status-core">
-          {t.appCoreTiles} {usedCoreCells} / {totalCoreCells}
-        </span>
-        <span>
-          <span data-testid="status-buildings">
-            {t.buildings} {buildingCount}
-          </span>
-          {' · '}
-          <span data-testid="status-logistics">
-            {t.appLogistics} {logisticsCount}
-          </span>
-        </span>
-        <span data-testid="status-power">
-          {t.unpoweredBuildings} {unpowered}
-        </span>
-        {fixture.logistics?.pipeSecondsPerCell !== undefined && (
-          <span data-testid="status-pipes">
-            {t.appPipeTiles} {pipeCells} · {t.appPipeDevices} {pipeDevices} /{' '}
-            {fixture.site.pipeLimit ?? '∞'}
-          </span>
-        )}
-        {limitSummary && (
-          <span
-            data-testid="status-build-limits"
-            title={
-              language === 'de'
-                ? 'Limits bei vollem Ausbau'
-                : 'Limits at full expansion'
-            }
-          >
-            {limitSummary}
-          </span>
-        )}
-        {issueCount > 0 && (
-          <span data-testid="status-build-issues">
-            {language === 'de' ? 'Bauverstösse' : 'Build violations'}:{' '}
-            {issueCount}
-          </span>
-        )}
-        <span>{t.appPanHint}</span>
-      </footer>
+      {!mobile && stats}
     </div>
   );
 }

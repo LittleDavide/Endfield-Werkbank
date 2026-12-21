@@ -4,126 +4,268 @@
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source './Inspector.tsx';
 
-/* Keep workshop tokens and desktop layout; only restructure constrained screens. */
-.mobile-toolbar-toggle,
-.mobile-canvas-tools {
-  display: none;
-}
-
+/* Overflow protection for the existing narrow desktop layout. */
 @media (max-width: 900px) {
-  .palette-rail {
+  .palette-rail,
+  .palette-tabs {
     @apply wb:min-w-0;
   }
-
   .palette-tabs {
-    @apply wb:min-w-0 wb:overflow-x-auto;
+    @apply wb:overflow-x-auto;
   }
-
   .palette-tab,
   .palette-toggle {
     @apply wb:shrink-0;
   }
 }
-
-@media (max-width: 600px),
-  (max-width: 900px) and (hover: none) and (pointer: coarse) {
-  .planner {
-    @apply wb:overflow-visible;
+@media (max-width: 600px) {
+  .planner[data-touch='false'] .workspace {
+    grid-template-rows: minmax(18rem, 1fr) auto;
   }
-
-  .toolbar-main {
-    @apply wb:grid wb:grid-cols-[minmax(0,1fr)_auto] wb:gap-2 wb:px-2;
+  .planner[data-touch='false'] .inspector {
+    @apply wb:static wb:w-auto wb:max-h-none wb:wrap-anywhere;
   }
-
-  .toolbar-main h1 {
-    @apply wb:text-xl;
-  }
-
-  .toolbar-main .site-picker {
-    @apply wb:order-2 wb:col-span-2 wb:grid wb:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.2fr)] wb:items-end wb:gap-2;
-  }
-
-  .site-picker label {
-    @apply wb:grid wb:min-w-0 wb:gap-1;
-  }
-
-  .toolbar-main .site-picker select {
-    @apply wb:w-full wb:max-w-none;
-  }
-
-  .mobile-toolbar-toggle {
-    @apply wb:block wb:min-h-11 wb:px-2;
-    border: 1px solid var(--border);
-    background: var(--surface);
-  }
-
-  .toolbar[data-mobile-controls-open='false']
-    :is(.toolbar-actions, .toolbar-simulation) {
-    @apply wb:hidden;
-  }
-
-  .toolbar-actions {
-    @apply wb:order-3 wb:col-span-2 wb:m-0;
-  }
-
-  .toolbar :is(button, select),
-  .inspector :is(button, select),
-  dialog :is(button, select),
-  .palette :is(.palette-tab, .palette-toggle) {
+  .inspector :is(button, select) {
     @apply wb:min-h-11;
   }
-
-  .site-picker :is(.plan-dropdown, .plan-error, .plan-notice) {
-    inline-size: min(var(--plan-menu-width), calc(100vw - 1rem));
+  .site-picker :is(.plan-dropdown, .plan-notice, .plan-error) {
+    max-inline-size: calc(100vw - 2 * var(--space-4));
   }
-
-  .planner-body {
-    @apply wb:grid-rows-[auto_auto];
-  }
-
-  .workspace {
-    @apply wb:grid-rows-[auto_auto];
-  }
-
-  .stage {
-    @apply wb:min-h-[calc(max(15rem,48svh)+3.75rem)] wb:grid-rows-[minmax(0,1fr)_auto] wb:gap-1 wb:px-1 wb:py-1;
-  }
-
-  .mobile-canvas-tools {
-    @apply wb:flex wb:flex-wrap wb:justify-center wb:gap-1;
-  }
-
-  .mobile-canvas-tools button {
-    @apply wb:min-h-11 wb:min-w-11 wb:px-1.5;
-    border: 1px solid var(--border);
-    background: var(--surface);
-  }
-
-  .inspector {
-    @apply wb:static wb:w-auto wb:min-w-0 wb:max-h-none wb:overflow-visible wb:rounded-none wb:shadow-none wb:wrap-anywhere;
-  }
-
-  .status-bar {
-    @apply wb:gap-1 wb:px-2 wb:wrap-anywhere;
-  }
-
   .workbench-nav {
-    @apply wb:gap-2 wb:px-2;
+    gap: var(--space-2);
   }
-
-  .workbench-nav :is(.module-trigger, .workbench-language) {
-    @apply wb:min-h-10;
+}
+/* Only applied to primary touch devices. The board never grows when a
+   menu opens, so its screen coordinates stay stable between taps. */
+.planner[data-touch='true'] {
+  @apply wb:h-dvh wb:min-h-0 wb:grid-rows-[auto_minmax(0,1fr)] wb:overflow-hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+  & .toolbar-main {
+    @apply wb:grid wb:grid-cols-[minmax(0,1fr)_auto] wb:min-h-0;
+    padding: var(--space-1);
+    gap: var(--space-1);
   }
-
-  dialog:is(.plan-dialog, .depot-dialog, .shortcut-help, .module-overview) {
-    @apply wb:max-h-[calc(100dvh-1rem)] wb:overscroll-contain wb:wrap-anywhere;
+  & .site-picker {
+    @apply wb:grid wb:grid-cols-[auto_minmax(0,2fr)_minmax(0,3fr)];
+    gap: var(--space-1);
   }
-
-  .plan-dialog-actions {
-    @apply wb:flex-wrap;
+  & .site-picker > label,
+  & .site-picker > label select {
+    @apply wb:min-w-0 wb:w-full wb:max-w-none;
   }
-
-  .module-grid .factory-module {
-    @apply wb:grid-cols-1;
+  &
+    :is(
+      button,
+      select,
+      input:not([type='checkbox']),
+      summary,
+      .plan-event-groups label,
+      .recipe-picker option
+    ) {
+    min-block-size: 2.75rem;
+  }
+  & :is(button, select, input:not([type='checkbox'])) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  & :is(button, summary) {
+    touch-action: manipulation;
+  }
+  & .toolbar-plan-status {
+    @apply wb:justify-between;
+    padding: 0 var(--space-2) var(--space-1);
+  }
+  & .active-plan-name {
+    max-inline-size: none;
+  }
+  & .planner-body,
+  & .workspace {
+    @apply wb:min-w-0 wb:grid-rows-[minmax(0,1fr)];
+  }
+  & .stage {
+    @apply wb:grid-rows-[minmax(0,1fr)_auto] wb:p-0;
+  }
+  & .touch-dock {
+    background: var(--panel-rail);
+    color: var(--surface);
+    padding: var(--space-1);
+  }
+  & :is(.touch-view, .touch-commands, .touch-edit) {
+    @apply wb:flex wb:items-center;
+    gap: var(--space-1);
+  }
+  & .touch-commands {
+    margin-top: var(--space-1);
+  }
+  & .touch-commands button,
+  & .touch-edit button {
+    flex: 1 1 auto;
+  }
+  & .touch-dock .panel-button {
+    background: var(--panel-rail);
+    border-color: var(--text-muted);
+    color: var(--surface);
+  }
+  & .touch-dock .touch-primary:not(:disabled),
+  & .touch-sheet > button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  & .touch-dock button:disabled {
+    color: var(--border);
+    border-color: var(--text-muted);
+  }
+  & button.touch-icon {
+    flex: 0 0 2.75rem;
+    font-size: var(--text-title);
+  }
+  & .touch-view button:nth-child(3) {
+    margin-inline-end: auto;
+  }
+  & .touch-edit {
+    flex-wrap: wrap;
+  }
+  & .touch-instruction {
+    @apply wb:min-w-0 wb:truncate;
+    padding-inline: var(--space-1);
+    font-family: var(--font-heading);
+  }
+  & .touch-instruction small {
+    display: block;
+    font-family: var(--font-body);
+    white-space: normal;
+  }
+  & .touch-sheet {
+    @apply wb:overscroll-contain wb:wrap-anywhere wb:overflow-auto;
+    inline-size: min(100%, var(--help-width));
+    max-inline-size: 100%;
+    max-block-size: 100dvh;
+    padding: 0 var(--space-2) var(--space-2);
+    border: 0;
+    background: var(--surface);
+    color: var(--text);
+  }
+  & .touch-sheet::backdrop {
+    background: var(--dialog-backdrop);
+  }
+  & .touch-sheet > .panel-header {
+    @apply wb:sticky wb:top-0 wb:z-10;
+    margin: 0 calc(-1 * var(--space-2)) var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    color: var(--surface);
+    background: var(--panel-rail);
+    border-block-start: var(--space-1) solid var(--accent);
+  }
+  & .touch-sheet > .panel-header button {
+    inline-size: 2.75rem;
+    font-size: var(--text-title);
+  }
+  & .inspector {
+    @apply wb:static wb:w-full wb:max-h-none wb:p-0 wb:overflow-visible wb:shadow-none wb:border-0;
+  }
+  & .inspector summary {
+    padding-block: var(--space-3);
+  }
+  & .inspector ul {
+    padding-inline-start: var(--space-4);
+  }
+  & .inspector .inspected-entity {
+    margin-top: var(--space-2);
+  }
+  & .palette {
+    block-size: min(70dvh, calc(100dvh - 5rem));
+    flex-direction: column;
+  }
+  & .palette-toggle {
+    display: none;
+  }
+  & .palette-rail {
+    flex: none;
+    overflow: visible;
+  }
+  & .palette-tabs {
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  & .palette-tab {
+    flex: 1;
+    justify-content: center;
+  }
+  & .palette-tab svg {
+    display: none;
+  }
+  & .palette-panel {
+    flex: 1;
+    min-block-size: 0;
+  }
+  & .palette-tools {
+    @apply wb:grid-flow-row wb:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))];
+  }
+  & :is(.toolbar-actions, .toolbar-simulation, .status-bar, .workbench-nav) {
+    padding: var(--space-2);
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+  & .toolbar-actions button,
+  & .simulation-controls button {
+    flex: auto;
+  }
+  & .status-bar {
+    margin-top: var(--space-2);
+  }
+  & .module-grid .factory-module {
+    grid-template-columns: 1fr;
+  }
+  & dialog:is(.plan-dialog, .depot-dialog, .module-overview) {
+    @apply wb:max-h-dvh wb:overscroll-contain wb:wrap-anywhere;
+    max-inline-size: 100%;
+    padding: var(--space-3);
+  }
+  & .plan-dialog-actions,
+  & .depot-add {
+    flex-wrap: wrap;
+  }
+  & .report-table-scroll {
+    overflow-wrap: normal;
+  }
+  & .plan-dialog label {
+    min-inline-size: 0;
+  }
+  & .plan-dialog input {
+    width: 100%;
+  }
+}
+@media (max-height: 480px) and (min-width: 660px) {
+  .planner[data-touch='true'] {
+    & .toolbar {
+      display: flex;
+      align-items: center;
+    }
+    & .toolbar-main {
+      flex: 1;
+      min-width: 0;
+    }
+    & .toolbar-plan-status {
+      display: grid;
+      max-width: 25%;
+      gap: 0;
+    }
+    & .touch-dock {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    & .touch-view {
+      flex: 1;
+      min-width: 0;
+    }
+    & .touch-commands {
+      margin: 0;
+    }
+    & .inspector .inspected-entity h3 {
+      font-size: var(--text-body);
+    }
   }
 }

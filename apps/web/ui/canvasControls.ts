@@ -57,7 +57,10 @@ export interface CanvasHint {
   kind?: 'pipe-travel' | 'belt-travel';
 }
 
+export type TouchMode = 'group' | 'move' | 'paste' | 'idle' | 'place' | 'route';
 interface CanvasFeedback {
+  mode: TouchMode;
+  canConfirm: boolean;
   cell: Cell | null;
   hint: CanvasHint | null;
   notice: string | null;
@@ -119,7 +122,22 @@ export function crossedPanThreshold(start: Point, current: Point) {
 }
 
 export type CanvasAction =
-  'zoom-in' | 'zoom-out' | 'fit' | 'rotate' | 'cancel' | 'finish-route';
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'fit'
+  | 'rotate'
+  | 'cancel'
+  | 'finish-route'
+  | 'group'
+  | 'move'
+  | 'paste'
+  | 'undo'
+  | 'redo'
+  | 'confirm'
+  | 'delete'
+  | 'copy'
+  | 'turn'
+  | 'turn-back';
 
 export function attachCanvasControls(
   host: HTMLDivElement,
@@ -133,6 +151,7 @@ export function attachCanvasControls(
   savedView: CanvasView | undefined,
   saveView: (view: CanvasView) => void,
   language: Language,
+  inspectTouch?: () => void,
 ) {
   const options = { signal };
   const providerTypes = new Set(
@@ -186,6 +205,17 @@ export function attachCanvasControls(
   let spaceDown = false;
   const touchPoints = new Map<number, Point>();
   let multiTouch = false;
+  let selecting = false;
+  // Keep a tap in grid coordinates. A touch pointer leaves the canvas as
+  // soon as the finger lifts, and zooming may move the tile on screen.
+  let target: Cell | null = null;
+
+  function touchMode(): TouchMode {
+    if (selecting) return 'group';
+    if (groupTool) return groupTool.kind;
+    if (activeMedium()) return 'route';
+    return editor.getState().tool ? 'place' : 'idle';
+  }
 
   function updateTouch(event: PointerEvent) {
     if (event.pointerType !== 'touch') return false;
@@ -327,7 +357,13 @@ export function attachCanvasControls(
     )
       return;
     const state = editor.getState();
-    const point = drag?.placementTypeId === null ? null : pointer;
+    const point =
+      inspectTouch && !editPress
+        ? target && cellToScreen(camera, target)
+        : drag?.placementTypeId === null
+          ? null
+          : pointer;
+    let canConfirm = false;
     const cell = point && screenToCell(camera, point);
     const ghosts: BuildingPreview[] = [];
     let hint: CanvasFeedback['hint'] = null;
@@ -341,6 +377,8 @@ export function attachCanvasControls(
     if (medium) {
       const tiles = state.previewBelt(beltRoute(cell), medium);
       const routeValid = tiles.every(({ result }) => result.kind === 'valid');
+      canConfirm =
+        !!target && !!tiles.length && routeValid && !!beltWaypoints.length;
       for (const tile of tiles) {
         const { x, y, typeId, rotation, lanes, result, junctionSide } = tile;
         ghosts.push({
@@ -404,6 +442,7 @@ export function attachCanvasControls(
       const placement = state.preview(state.tool, cell);
       if (placement) {
         const { anchor, result, rotation } = placement;
+        canConfirm = result.kind === 'valid';
         ghosts.push({
           ...anchor,
           typeId: state.tool.typeId,
@@ -433,6 +472,7 @@ export function attachCanvasControls(
               )
             : [];
       const invalid = tiles.find(({ result }) => result.kind !== 'valid');
+      canConfirm = tiles.length > 0 && !invalid;
       for (const { x, y, typeId, rotation, lanes } of tiles) {
         ghosts.push({ x, y, typeId, rotation, lanes, valid: !invalid });
       }
@@ -525,6 +565,8 @@ export function attachCanvasControls(
       }
     }
     onFeedback({
+      mode: inspectTouch ? touchMode() : 'idle',
+      canConfirm: !!inspectTouch && canConfirm,
       cell,
       hint,
       notice,
@@ -564,6 +606,7 @@ export function attachCanvasControls(
   }
 
   function resetBelt() {
+    if (activeMedium()) target = null;
     beltWaypoints = [];
     beltClicks = 0;
     releaseBeltPress();
@@ -629,6 +672,12 @@ export function attachCanvasControls(
 
   function updateDrag(active: Drag, event: PointerEvent) {
     const current = { x: event.clientX, y: event.clientY };
+    if (
+      inspectTouch &&
+      active.clearSelectionOnClick &&
+      !crossedPanThreshold(active.start, current)
+    )
+      return;
     if (!sameCell(active.start, current)) active.clearSelectionOnClick = false;
     if (active.placementTypeId !== null) {
       if (!crossedPanThreshold(active.start, current)) return;
@@ -690,11 +739,85 @@ export function attachCanvasControls(
     return applied;
   }
 
+  function confirmGroup(cursor: Cell) {
+    const state = editor.getState();
+    if (!groupTool) return false;
+    const applied =
+      groupTool.kind === 'paste'
+        ? state.execute({
+            kind: 'paste',
+            cursor,
+            rotation: groupTool.rotation,
+          })
+        : applySelectionMove(
+            cellDelta(groupTool.origin, cursor),
+            groupTool.rotation,
+          );
+    if (applied) groupTool = null;
+
+    return applied;
+  }
+
+  function tapGrid(cursor: Cell) {
+    const state = editor.getState();
+    const medium = activeMedium();
+    if (medium) {
+      const next = beltCell(cursor);
+      if (!beltWaypoints.length) {
+        const kind = state.previewBelt([next], medium)[0]?.result.kind;
+        if (kind === 'valid' || kind === 'awaiting-direction')
+          beltWaypoints = [next];
+      } else if (target) {
+        // Commit only the previous corner. Keep the final (possibly occupied)
+        // port cell as the cursor for both preview and execution.
+        fixBeltCorner(target);
+      }
+      target = next;
+    } else if (groupTool || state.tool) target = cursor;
+    else {
+      state.selectAt(cursor);
+      if (editor.getState().selectedIds.length) inspectTouch?.();
+    }
+    invalidate();
+  }
+
+  function confirmTarget() {
+    if (!target) return;
+    const state = editor.getState();
+    const tool = state.tool;
+    if (groupTool) {
+      if (confirmGroup(target)) target = null;
+    } else if (activeMedium()) {
+      finishBelt(target);
+      if (!beltWaypoints.length) state.cancelTool();
+    } else if (tool) {
+      const placement = state.preview(tool, target);
+      if (
+        placement?.result.kind === 'valid' &&
+        state.execute({
+          kind: 'place',
+          typeId: tool.typeId,
+          rotation: placement.rotation,
+          cell: placement.anchor,
+        })
+      )
+        state.cancelTool();
+    }
+  }
+
   function completeEdit(press: EditPress, cursor: Cell) {
     const state = editor.getState();
     switch (press.kind) {
       case 'rectangle':
         if (press.crossed) state.selectRectangle(press.origin, cursor);
+        else if (selecting) {
+          const hit = state.entityAt(press.origin);
+          if (hit && state.selectedIds.includes(hit.id)) {
+            const rest = state.selectedIds.filter((id) => id !== hit.id);
+            if (rest.length) state.selectEntities(rest);
+            else state.selectAt(null);
+          } else if (hit) state.selectAt(press.origin, true);
+        }
         break;
       case 'move':
         if (press.crossed) {
@@ -708,18 +831,7 @@ export function attachCanvasControls(
         break;
       case 'confirm':
         if (!press.crossed && groupTool) {
-          const applied =
-            groupTool.kind === 'paste'
-              ? state.execute({
-                  kind: 'paste',
-                  cursor,
-                  rotation: groupTool.rotation,
-                })
-              : applySelectionMove(
-                  cellDelta(groupTool.origin, cursor),
-                  groupTool.rotation,
-                );
-          if (applied) groupTool = null;
+          confirmGroup(cursor);
         }
         break;
     }
@@ -736,7 +848,7 @@ export function attachCanvasControls(
           pointer = null;
           finishDrag();
           releaseEdit();
-          resetBelt();
+          if (!inspectTouch) resetBelt();
           for (const id of touchPoints.keys()) host.setPointerCapture(id);
           invalidate();
           return;
@@ -745,6 +857,14 @@ export function attachCanvasControls(
       if (!canEdit() || drag || editPress) return;
       pointer = pointInHost(event);
       const state = editor.getState();
+      if (inspectTouch && event.button === 0 && pointer) {
+        // One finger always pans, including over machines and during routing.
+        // Rectangle selection is the only explicit drag tool.
+        if (selecting)
+          beginEdit(event, screenToCell(camera, pointer), 'rectangle');
+        else beginDrag(event, null, true);
+        return;
+      }
       if (event.button === 1 || (event.button === 0 && spaceDown)) {
         if (!beltPress) beginDrag(event);
         return;
@@ -831,8 +951,10 @@ export function attachCanvasControls(
         const { placementTypeId, clearSelectionOnClick } = drag;
         finishDrag();
         const state = editor.getState();
-        if (event.button === 0 && pointer && clearSelectionOnClick)
-          state.selectAt(null);
+        if (event.button === 0 && pointer && clearSelectionOnClick) {
+          if (inspectTouch) tapGrid(screenToCell(camera, pointer));
+          else state.selectAt(null);
+        }
         if (
           event.button === 0 &&
           pointer &&
@@ -1160,6 +1282,8 @@ export function attachCanvasControls(
     if (groupTool?.kind === 'move' && !state.selectedIds.length)
       groupTool = null;
     if (state.tool !== previous.tool) {
+      if (state.tool?.typeId !== previous.tool?.typeId) target = null;
+      selecting = false;
       resetBelt();
       if (state.tool) {
         groupTool = null;
@@ -1220,7 +1344,7 @@ export function attachCanvasControls(
       invalidate();
     },
     act(action: CanvasAction) {
-      if (drag || editPress || multiTouch) return;
+      if (drag || editPress || multiTouch || beltPress) return false;
       if (action === 'fit') {
         camera = fitCamera(viewport, fixture.site);
         fitted = true;
@@ -1236,11 +1360,71 @@ export function attachCanvasControls(
         fitted = false;
       } else if (canEdit()) {
         const state = editor.getState();
-        if (action === 'rotate') state.rotateTool(1);
-        if (action === 'cancel') state.cancelTool();
-        if (action === 'finish-route' && beltWaypoints.length) finishBelt(null);
-      }
+        const t = messages[language];
+        switch (action) {
+          case 'turn':
+          case 'turn-back':
+            if (
+              !applySelectionMove({ x: 0, y: 0 }, action === 'turn' ? 90 : 270)
+            )
+              return false;
+            break;
+          case 'rotate':
+            if (groupTool)
+              groupTool.rotation = rotateBy(groupTool.rotation, 90);
+            else state.rotateTool(1);
+            break;
+          case 'move': {
+            const origin = state.selectionCenter();
+            if (!origin) return false;
+            state.cancelTool();
+            groupTool = { kind: 'move', origin, rotation: 0 };
+            target = null;
+            break;
+          }
+          case 'copy':
+            if (!state.copySelection()) return false;
+            showNotice(t.mobileCopied);
+            break;
+          case 'delete':
+            if (!state.execute({ kind: 'delete-selection' })) return false;
+            break;
+          case 'paste':
+            if (state.clipboard?.regionId !== fixture.region.id) return false;
+            state.cancelTool();
+            groupTool = { kind: 'paste', rotation: 0 };
+            target = null;
+            break;
+          case 'undo':
+          case 'redo': {
+            const restored = action === 'undo' ? state.undo() : state.redo();
+            const issue = editor.getState().blockedPlacement;
+            if (!restored)
+              showNotice(
+                issue ? issueMessage(issue, language) : t.mobileBlocked,
+              );
+            break;
+          }
+          case 'group':
+            state.cancelTool();
+            selecting = !selecting;
+            if (!selecting && state.selectedIds.length) inspectTouch?.();
+            break;
+          case 'cancel':
+            if (selecting) state.selectAt(null);
+            selecting = false;
+            groupTool = null;
+            target = null;
+            state.cancelTool();
+            break;
+          case 'confirm':
+          case 'finish-route':
+            confirmTarget();
+            break;
+        }
+      } else return false;
       invalidate();
+      return true;
     },
   };
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useStore } from 'zustand';
 import type { PlannerFixture } from '../../../packages/engine/data/schema';
 import type { Cell } from '../../../packages/engine/domain/geometry';
 import type { PlannerEditor } from '../editor/editor';
@@ -7,12 +6,13 @@ import { createPlannerScene } from '../render/scene';
 import type { SimulationRunner } from '../workers/runner';
 import {
   attachCanvasControls,
-  type CanvasAction,
+  type TouchMode,
   type CanvasHint,
   type CanvasView,
   type ControllerRuleMarker,
 } from './canvasControls';
 
+import { TouchDock } from './TouchDock';
 import { useLocale } from './localization/LocaleProvider';
 import { sideLabelKeys } from './localization/locale';
 
@@ -36,6 +36,8 @@ function sameControllerRule(
 }
 
 interface Props {
+  mobile: boolean;
+  editingDisabled: boolean;
   fixture: PlannerFixture;
   editor: PlannerEditor;
   runner: SimulationRunner;
@@ -46,6 +48,8 @@ interface Props {
 }
 
 export function PlannerCanvas({
+  mobile,
+  editingDisabled,
   fixture,
   editor,
   runner,
@@ -57,29 +61,9 @@ export function PlannerCanvas({
   const { language, t } = useLocale();
   const currentLanguage = useRef(language);
   const controls = useRef<ReturnType<typeof attachCanvasControls> | null>(null);
-  const toolId = useStore(editor, (state) => state.tool?.typeId);
-  const transportTool = useStore(editor, (state) =>
-    Boolean(
-      toolId && (toolId === state.beltTypeId || toolId === state.pipeTypeId),
-    ),
-  );
-  const mobileActions: {
-    action: CanvasAction;
-    label: string;
-    glyph: string;
-  }[] = [
-    { action: 'zoom-out', label: t.mobileZoomOut, glyph: '−' },
-    { action: 'zoom-in', label: t.mobileZoomIn, glyph: '+' },
-    { action: 'fit', label: t.mobileFit, glyph: '⛶' },
-  ];
-  if (toolId)
-    mobileActions.push(
-      transportTool
-        ? { action: 'finish-route', label: t.mobileFinishRoute, glyph: '✓' }
-        : { action: 'rotate', label: t.mobileRotate, glyph: '↻' },
-      { action: 'cancel', label: t.mobileCancelTool, glyph: '×' },
-    );
-
+  const [mode, setMode] = useState<TouchMode>('idle');
+  const [canConfirm, setCanConfirm] = useState(false);
+  const [inspecting, setInspecting] = useState(false);
   useEffect(() => {
     currentLanguage.current = language;
     controls.current?.setLanguage(language);
@@ -110,7 +94,17 @@ export function PlannerCanvas({
           fixture,
           editor,
           runner,
-          ({ cell, hint, notice, controllerRule, transportSectionSummary }) => {
+          ({
+            cell,
+            hint,
+            notice,
+            controllerRule,
+            transportSectionSummary,
+            mode,
+            canConfirm,
+          }) => {
+            setMode(mode);
+            setCanConfirm(canConfirm);
             onCursorCell(cell);
             setHint((previous) =>
               previous?.message === hint?.message &&
@@ -133,6 +127,7 @@ export function PlannerCanvas({
           views.get(viewId),
           (view) => views.set(viewId, view),
           currentLanguage.current,
+          mobile ? () => setInspecting(true) : undefined,
         );
       })
       .catch((error: unknown) => {
@@ -145,7 +140,7 @@ export function PlannerCanvas({
       controls.current = null;
       controller.abort();
     };
-  }, [fixture, editor, runner, onCursorCell, canEdit, views, viewId]);
+  }, [fixture, editor, runner, onCursorCell, canEdit, views, viewId, mobile]);
 
   return (
     <div className="stage">
@@ -209,24 +204,19 @@ export function PlannerCanvas({
           {t.canvasFailed}
         </p>
       )}
-      <div
-        className="mobile-canvas-tools"
-        role="group"
-        aria-label={t.mobileRasterTools}
-      >
-        {mobileActions.map(({ action, label, glyph }) => (
-          <button
-            key={action}
-            type="button"
-            className="panel-button"
-            aria-label={label}
-            title={label}
-            onClick={() => controls.current?.act(action)}
-          >
-            <span aria-hidden="true">{glyph}</span>
-          </button>
-        ))}
-      </div>
+      {mobile && (
+        <TouchDock
+          editor={editor}
+          runner={runner}
+          fixture={fixture}
+          editingDisabled={editingDisabled}
+          mode={mode}
+          canConfirm={canConfirm}
+          act={(action) => controls.current?.act(action) ?? false}
+          inspecting={inspecting}
+          setInspecting={setInspecting}
+        />
+      )}
     </div>
   );
 }
