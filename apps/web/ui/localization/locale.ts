@@ -3,6 +3,14 @@ export const LANGUAGE_STORAGE_KEY = 'endfield-workbench-language';
 export type Language = 'de' | 'en';
 
 const de = {
+  mobileControls: 'Aktionen',
+  mobileRasterTools: 'Rasterwerkzeuge',
+  mobileZoomIn: 'Vergrössern',
+  mobileZoomOut: 'Verkleinern',
+  mobileFit: 'Gesamtansicht',
+  mobileRotate: 'Werkzeug drehen',
+  mobileCancelTool: 'Werkzeug abwählen',
+  mobileFinishRoute: 'Route abschliessen',
   catalogLoading: 'Spieldaten werden geladen …',
   catalogFailed:
     'Die Spieldaten fehlen oder passen nicht zu dieser Version. Deine Pläne bleiben unverändert.',
@@ -280,6 +288,14 @@ type MessageKey = keyof typeof de;
 type Messages = Record<MessageKey, string>;
 
 const en = {
+  mobileControls: 'Actions',
+  mobileRasterTools: 'Grid tools',
+  mobileZoomIn: 'Zoom in',
+  mobileZoomOut: 'Zoom out',
+  mobileFit: 'Fit to view',
+  mobileRotate: 'Rotate tool',
+  mobileCancelTool: 'Deselect tool',
+  mobileFinishRoute: 'Finish route',
   catalogLoading: 'Loading game data …',
   catalogFailed:
     'Game data is unavailable or incompatible with this version. Your plans are unchanged.',

@@ -526,7 +526,6 @@ h1 {
 }
 
 .site-picker select,
-.inspector-choice select,
 .depot-dialog input,
 .depot-dialog select,
 .panel-button {
@@ -775,11 +774,6 @@ h1 {
   font-size: 1.125rem;
 }
 
-.inspector .inspector-choice select {
-  min-block-size: 2rem;
-  border-radius: var(--radius-panel);
-}
-
 .panel-header {
   display: flex;
   align-items: center;
@@ -811,12 +805,6 @@ h1 {
   margin: var(--space-1) 0 0;
   color: var(--text-muted);
   font-size: var(--text-small);
-}
-
-.inspected-entity {
-  margin-block-start: var(--space-3);
-  padding-block-start: var(--space-2);
-  border-top: 1px solid var(--border);
 }
 
 .inspected-entity h3 {
@@ -1349,9 +1337,6 @@ h1 {
 }
 .inspected-entity h3 img {
   background: var(--surface-alt);
-}
-.inspector .recipe-details {
-  margin-block: var(--space-2);
 }
 dialog:is(.plan-dialog, .depot-dialog, .shortcut-help) {
   border-block-start: 4px solid var(--accent);

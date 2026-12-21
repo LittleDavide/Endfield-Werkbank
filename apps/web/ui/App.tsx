@@ -65,6 +65,7 @@ export function App({
   const regionOptions = regionModels.map(([{ region }]) => region);
 
   const { language, t } = useLocale();
+  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [plans] = useState(() =>
     createPlanSession(planStore, mainSite, createEditor(mainSite), otherSites),
   );
@@ -186,7 +187,10 @@ export function App({
 
   return (
     <div className="planner">
-      <header className="toolbar">
+      <header
+        className="toolbar"
+        data-mobile-controls-open={mobileControlsOpen}
+      >
         <WorkbenchNavigation
           machine={fixture.buildings.find(
             (building) =>
@@ -232,7 +236,16 @@ export function App({
               </select>
             </label>
           </div>
-          <div className="toolbar-actions">
+          <button
+            className="panel-button mobile-toolbar-toggle"
+            type="button"
+            aria-expanded={mobileControlsOpen}
+            aria-controls="toolbar-actions toolbar-simulation"
+            onClick={() => setMobileControlsOpen((open) => !open)}
+          >
+            {t.mobileControls}
+          </button>
+          <div className="toolbar-actions" id="toolbar-actions">
             <FactoryCalculator runner={runner} disabled={busy || !active} />
             <DepotDialog
               key={regionId}
@@ -258,7 +271,7 @@ export function App({
             <ShortcutHelp />
           </div>
         </div>
-        <div className="toolbar-simulation">
+        <div className="toolbar-simulation" id="toolbar-simulation">
           <SimulationControls
             runner={runner}
             disabled={busy || !active}

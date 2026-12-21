@@ -26,6 +26,17 @@ import {
   type Language,
 } from './localization/locale';
 
+const focusClass =
+  'wb:focus-visible:[outline:2px_solid_var(--panel-rail)] wb:focus-visible:outline-offset-2';
+const controlClass =
+  'wb:py-(--space-1) wb:px-(--space-2) wb:[border:1px_solid_var(--border)] wb:bg-(--surface-alt) wb:text-(color:--text)';
+const buttonClass = `${controlClass} ${focusClass} wb:[min-inline-size:var(--space-5)] wb:rounded-(--radius-sm) wb:[font-family:var(--font-heading)] wb:[font-weight:600] wb:text-(length:--text-body) wb:cursor-pointer wb:hover:border-(--text-muted) wb:disabled:text-(color:--text-muted) wb:disabled:cursor-default`;
+const choiceClass =
+  'wb:grid wb:gap-(--space-1) wb:[margin-block:var(--space-1)_var(--space-2)] wb:text-(length:--text-small)';
+const selectClass = `${controlClass} ${focusClass} wb:[inline-size:100%] wb:[min-inline-size:0] wb:[min-block-size:var(--space-6)] wb:rounded-(--radius-panel)`;
+const entityClass =
+  'inspected-entity wb:[margin-block-start:var(--space-3)] wb:[padding-block-start:var(--space-2)] wb:[border-top:1px_solid_var(--border)] wb:[overflow-wrap:anywhere]';
+
 function formatRecipe(
   {
     inputs,
@@ -107,7 +118,7 @@ export const Inspector = memo(function Inspector({
         {!!selected.length && (
           <button
             type="button"
-            className="panel-button"
+            className={buttonClass}
             aria-label={t.clearSelection}
             onClick={() => state.selectAt(null)}
           >
@@ -123,7 +134,7 @@ export const Inspector = memo(function Inspector({
         </p>
       )}
       {otherIssues.length > 0 && (
-        <section className="inspected-entity">
+        <section className={entityClass}>
           <details open={!selected.length}>
             <summary>
               {language === 'de'
@@ -135,7 +146,7 @@ export const Inspector = memo(function Inspector({
                 <li key={id}>
                   <button
                     type="button"
-                    className="panel-button"
+                    className={buttonClass}
                     onClick={() => state.selectEntity(id)}
                   >
                     {buildingName(definition(typeId), language)} · X {x} · Y {y}
@@ -160,7 +171,7 @@ export const Inspector = memo(function Inspector({
         const inlet = inletId && entities.find(({ id }) => id === inletId);
         const partner = links.get(entity.id);
         return (
-          <section key={entity.id} className="inspected-entity">
+          <section key={entity.id} className={entityClass}>
             <h3>
               <BuildingIcon icon={building.icon} />
               {buildingName(building, language)}
@@ -208,6 +219,8 @@ export const Inspector = memo(function Inspector({
             )}
             {!!building.recipes?.length && (
               <RecipePicker
+                choiceClass={choiceClass}
+                selectClass={selectClass}
                 recipes={recipes}
                 items={items}
                 value={recipeId}
@@ -229,9 +242,10 @@ export const Inspector = memo(function Inspector({
               />
             )}
             {building.conduitEnd === 'inlet' && (
-              <label className="inspector-choice">
+              <label className={choiceClass}>
                 {t.linkConduitOutlet}
                 <select
+                  className={selectClass}
                   value={partner?.id ?? ''}
                   disabled={editingDisabled}
                   onChange={(event) =>
@@ -267,6 +281,7 @@ export const Inspector = memo(function Inspector({
             )}
             {!!recipes.length && (
               <RecipeDialog
+                triggerClassName={`${buttonClass} wb:my-(--space-2)`}
                 recipes={recipes}
                 current={recipeId}
                 disabled={editingDisabled}
@@ -336,7 +351,7 @@ export const Inspector = memo(function Inspector({
                         {' · '}
                         {port.connected ? t.linkedPort : t.freePort}
                         {outputKey && (
-                          <label className="inspector-choice">
+                          <label className={choiceClass}>
                             {controller
                               ? port.medium === 'pipe'
                                 ? t.allowedFluid
@@ -345,6 +360,7 @@ export const Inspector = memo(function Inspector({
                                 ? `${recipeOutlet ? 'Produkt' : 'Item'} für Ausgang ${t[sideLabelKeys[port.side]]} ${port.index + 1}`
                                 : `${recipeOutlet ? 'Product' : 'Item'} for ${t[sideLabelKeys[port.side]]} output ${port.index + 1}`}
                             <select
+                              className={selectClass}
                               disabled={editingDisabled}
                               value={itemId}
                               onChange={(event) =>
@@ -379,9 +395,10 @@ export const Inspector = memo(function Inspector({
                           </label>
                         )}
                         {controller && outputKey && (
-                          <label className="inspector-choice">
+                          <label className={choiceClass}>
                             {t.controllerLimit}
                             <input
+                              className={focusClass}
                               key={limit ?? 'unset'}
                               disabled={editingDisabled}
                               type="number"

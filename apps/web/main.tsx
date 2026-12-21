@@ -11,6 +11,7 @@ import { applyTheme } from './theme/tokens';
 import { App } from './ui/App';
 import { LocaleProvider, useLocale } from './ui/localization/LocaleProvider';
 import './ui/app.css';
+import './ui/inspector-utilities.css';
 
 import { readCatalog } from '../../packages/engine/data/catalog';
 import { fromPackSites } from '../../packages/engine/data/fromPack';

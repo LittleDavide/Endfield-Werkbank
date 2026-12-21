@@ -33,6 +33,8 @@ function RecipeProducts({
 }
 
 export function RecipePicker({
+  choiceClass,
+  selectClass,
   recipes,
   items,
   value,
@@ -40,6 +42,8 @@ export function RecipePicker({
   disabled,
   onChange,
 }: {
+  choiceClass: string;
+  selectClass: string;
   recipes: readonly Recipe[];
   items: readonly { id: string; name: string }[];
   value: string;
@@ -82,7 +86,7 @@ export function RecipePicker({
   const selected = choices.find(({ recipe }) => recipe.id === value);
 
   return (
-    <label className="inspector-choice">
+    <label className={`inspector-choice ${choiceClass}`}>
       {t.recipe}
       <span className="recipe-picker-control">
         {!customizableSelect && selected && (
@@ -91,13 +95,13 @@ export function RecipePicker({
           </span>
         )}
         <select
-          className={
+          className={`${selectClass} ${
             customizableSelect
               ? 'recipe-picker'
               : selected
                 ? 'recipe-picker-native recipe-picker-native-summary'
                 : 'recipe-picker-native'
-          }
+          }`}
           disabled={disabled}
           value={value}
           onChange={(event) => onChange(event.currentTarget.value)}

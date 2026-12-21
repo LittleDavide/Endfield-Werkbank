@@ -118,6 +118,9 @@ export function crossedPanThreshold(start: Point, current: Point) {
   return Math.hypot(current.x - start.x, current.y - start.y) >= 4;
 }
 
+export type CanvasAction =
+  'zoom-in' | 'zoom-out' | 'fit' | 'rotate' | 'cancel' | 'finish-route';
+
 export function attachCanvasControls(
   host: HTMLDivElement,
   scene: PlannerScene,
@@ -181,6 +184,45 @@ export function attachCanvasControls(
   let beltPress: BeltPress | null = null;
   let beltClicks = 0;
   let spaceDown = false;
+  const touchPoints = new Map<number, Point>();
+  let multiTouch = false;
+
+  function updateTouch(event: PointerEvent) {
+    if (event.pointerType !== 'touch') return false;
+    const point = pointInHost(event);
+    if (!point) return multiTouch;
+    if (!touchPoints.has(event.pointerId)) return multiTouch;
+    const previous = touchPair();
+    touchPoints.set(event.pointerId, point);
+    const next = touchPair();
+    if (multiTouch && previous && next) {
+      const delta = -Math.log(next.distance / previous.distance) / 0.002;
+      const fittedSize = fitCamera(viewport, fixture.site).cellSize;
+      camera = zoomAt(camera, previous.center, delta, fittedSize);
+      camera.x += next.center.x - previous.center.x;
+      camera.y += next.center.y - previous.center.y;
+      fitted = false;
+      invalidate();
+    }
+    return multiTouch;
+  }
+
+  function touchPair() {
+    const [first, second] = touchPoints.values();
+    if (!first || !second) return undefined;
+    return {
+      center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+      distance: Math.max(1, Math.hypot(first.x - second.x, first.y - second.y)),
+    };
+  }
+
+  function endTouch(event: PointerEvent) {
+    if (event.pointerType !== 'touch') return false;
+    const wasMultiTouch = multiTouch;
+    touchPoints.delete(event.pointerId);
+    if (!touchPoints.size) multiTouch = false;
+    return wasMultiTouch;
+  }
   scene.resize(viewport);
 
   function activeMedium(
@@ -686,6 +728,20 @@ export function attachCanvasControls(
   host.addEventListener(
     'pointerdown',
     (event) => {
+      if (event.pointerType === 'touch') {
+        const point = pointInHost(event);
+        if (point) touchPoints.set(event.pointerId, point);
+        if (touchPoints.size > 1 || multiTouch) {
+          multiTouch = true;
+          pointer = null;
+          finishDrag();
+          releaseEdit();
+          resetBelt();
+          for (const id of touchPoints.keys()) host.setPointerCapture(id);
+          invalidate();
+          return;
+        }
+      }
       if (!canEdit() || drag || editPress) return;
       pointer = pointInHost(event);
       const state = editor.getState();
@@ -741,6 +797,7 @@ export function attachCanvasControls(
   host.addEventListener(
     'pointermove',
     (event) => {
+      if (updateTouch(event)) return;
       pointer = pointInHost(event);
       if (drag?.id === event.pointerId) updateDrag(drag, event);
       if (editPress?.id === event.pointerId) updateEdit(editPress, event);
@@ -761,6 +818,7 @@ export function attachCanvasControls(
   host.addEventListener(
     'pointerup',
     (event) => {
+      if (endTouch(event)) return;
       pointer = pointInHost(event);
       if (!canEdit()) {
         finishDrag();
@@ -829,6 +887,7 @@ export function attachCanvasControls(
     host.addEventListener(
       eventName,
       (event) => {
+        if (eventName === 'pointercancel') endTouch(event);
         if (drag?.id === event.pointerId) finishDrag();
         if (editPress?.id === event.pointerId) releaseEdit();
         if (beltPress?.id === event.pointerId) resetBelt();
@@ -1039,6 +1098,8 @@ export function attachCanvasControls(
     'blur',
     () => {
       spaceDown = false;
+      touchPoints.clear();
+      multiTouch = false;
       pointer = null;
       finishDrag();
       releaseEdit();
@@ -1149,13 +1210,38 @@ export function attachCanvasControls(
     { once: true },
   );
   invalidate();
-  return (next: Language) => {
-    if (next === language) return;
-    language = next;
-    ({ formatNumber, formatRate } = formatters(language));
-    notice = null;
-    window.clearTimeout(noticeTimer);
-    invalidate();
+  return {
+    setLanguage(next: Language) {
+      if (next === language) return;
+      language = next;
+      ({ formatNumber, formatRate } = formatters(language));
+      notice = null;
+      window.clearTimeout(noticeTimer);
+      invalidate();
+    },
+    act(action: CanvasAction) {
+      if (drag || editPress || multiTouch) return;
+      if (action === 'fit') {
+        camera = fitCamera(viewport, fixture.site);
+        fitted = true;
+      } else if (action === 'zoom-in' || action === 'zoom-out') {
+        const center = { x: viewport.width / 2, y: viewport.height / 2 };
+        const fittedSize = fitCamera(viewport, fixture.site).cellSize;
+        camera = zoomAt(
+          camera,
+          center,
+          action === 'zoom-in' ? -190 : 190,
+          fittedSize,
+        );
+        fitted = false;
+      } else if (canEdit()) {
+        const state = editor.getState();
+        if (action === 'rotate') state.rotateTool(1);
+        if (action === 'cancel') state.cancelTool();
+        if (action === 'finish-route' && beltWaypoints.length) finishBelt(null);
+      }
+      invalidate();
+    },
   };
 }
 

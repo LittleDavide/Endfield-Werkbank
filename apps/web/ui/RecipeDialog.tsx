@@ -7,11 +7,13 @@ import { itemIconUrl } from '../render/icons';
 type Recipe = NonNullable<BuildingDefinition['recipes']>[number];
 
 export function RecipeDialog({
+  triggerClassName,
   recipes,
   current,
   disabled,
   onApply,
 }: {
+  triggerClassName: string;
   recipes: readonly Recipe[];
   current: string;
   disabled: boolean;
@@ -27,7 +29,7 @@ export function RecipeDialog({
     <>
       <button
         type="button"
-        className="panel-button recipe-details"
+        className={triggerClassName}
         aria-haspopup="dialog"
         onClick={() => {
           setChoice(
