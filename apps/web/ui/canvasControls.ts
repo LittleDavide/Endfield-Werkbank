@@ -129,6 +129,7 @@ export type CanvasAction =
   | 'cancel'
   | 'finish-route'
   | 'group'
+  | 'finish-group'
   | 'move'
   | 'paste'
   | 'undo'
@@ -1407,8 +1408,12 @@ export function attachCanvasControls(
           }
           case 'group':
             state.cancelTool();
-            selecting = !selecting;
-            if (!selecting && state.selectedIds.length) inspectTouch?.();
+            selecting = true;
+            break;
+          case 'finish-group':
+            if (!selecting) return true;
+            selecting = false;
+            if (state.selectedIds.length) inspectTouch?.();
             break;
           case 'cancel':
             if (selecting) state.selectAt(null);

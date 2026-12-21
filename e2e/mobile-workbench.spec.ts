@@ -295,6 +295,54 @@ test('edits a Tal IV group, pans over a machine and switches sites in landscape'
   await expect(page.getByTestId('status-buildings')).toHaveText('Gebäude 2');
 });
 
+test('finishes a rectangle without a compatibility click and respects cancellation and Enter', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 780, height: 360 });
+  await page.goto('/');
+  await expect(page.getByTestId('planner-canvas')).toBeVisible();
+  await chooseTool(page, 'basicProduction', 'furnance_1');
+  await place(page, 33, 35);
+  await button(page, 'Gruppe').tap();
+  const done = button(page, 'Fertig');
+  // Chromium can omit the click on the first tap after dragging a rectangle.
+  await done.evaluate((element) => {
+    element.addEventListener('touchend', (event) => event.preventDefault(), {
+      once: true,
+      passive: false,
+    });
+  });
+  await swipe(
+    page,
+    await gridPoint(page, 30, 32),
+    await gridPoint(page, 40, 38),
+  );
+  await done.tap();
+  await expect(button(page, 'Löschen')).toBeVisible();
+  await button(page, 'Schließen').tap();
+  await button(page, 'Gruppe').tap();
+  const center = await done.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [center],
+  });
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchCancel',
+    touchPoints: [],
+  });
+  await cdp.detach();
+  await expect(done).toBeVisible();
+  await swipe(page, center, { x: center.x + 7, y: center.y });
+  await expect(done).toBeVisible();
+  await done.press('Enter');
+  await expect(button(page, 'Löschen')).toBeVisible();
+});
+
 test('uses live simulation and the calculator on a phone', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('planner-canvas')).toBeVisible();

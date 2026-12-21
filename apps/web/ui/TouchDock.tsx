@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import type { PlannerFixture } from '../../../packages/engine/data/schema';
 import type { PlannerEditor } from '../editor/editor';
@@ -20,6 +20,59 @@ const icons = {
   rotate: 'M21 3v7h-7M20 9a8.5 8.5 0 1 0 0 7',
   'turn-back': 'M3 3v7h7M4 9a8.5 8.5 0 1 1 0 7',
 };
+
+function FinishGroupButton({
+  disabled,
+  finish,
+}: {
+  disabled: boolean;
+  finish: () => void;
+}) {
+  const { t } = useLocale();
+  const press = useRef<{ id: number; x: number; y: number } | null>(null);
+  // Chromium can omit the click immediately after a touch selection drag.
+  return (
+    <button
+      type="button"
+      className="panel-button touch-primary"
+      disabled={disabled}
+      onPointerDown={(event) => {
+        if (!disabled && event.pointerType === 'touch' && event.isPrimary)
+          press.current = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+          };
+      }}
+      onPointerCancel={() => {
+        press.current = null;
+      }}
+      onPointerUp={(event) => {
+        const start = press.current;
+        press.current = null;
+        if (disabled || start?.id !== event.pointerId) return;
+        const { clientX: x, clientY: y } = event;
+        if (
+          Math.hypot(x - start.x, y - start.y) <= 5 &&
+          event.currentTarget.contains(document.elementFromPoint(x, y))
+        )
+          finish();
+      }}
+      onClick={(event) => {
+        // A compatibility click must not turn a rejected drag into a tap.
+        if (
+          event.nativeEvent instanceof PointerEvent &&
+          event.nativeEvent.pointerType === 'touch' &&
+          event.detail > 0
+        )
+          return;
+        finish();
+      }}
+    >
+      {t.mobileDone}
+    </button>
+  );
+}
 
 export function TouchDock({
   editor,
@@ -223,17 +276,22 @@ export function TouchDock({
                 {t.cancel}
               </button>
               {!route && !grouping && icon('rotate', t.mobileRotate)}
-              <button
-                type="button"
-                className="panel-button touch-primary"
-                aria-label={route ? t.mobileFinishRoute : undefined}
-                disabled={editingDisabled || (!grouping && !canConfirm)}
-                onClick={() =>
-                  act(grouping ? 'group' : route ? 'finish-route' : 'confirm')
-                }
-              >
-                {route || grouping ? t.mobileDone : t.mobilePlace}
-              </button>
+              {grouping ? (
+                <FinishGroupButton
+                  disabled={editingDisabled}
+                  finish={() => act('finish-group')}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="panel-button touch-primary"
+                  aria-label={route ? t.mobileFinishRoute : undefined}
+                  disabled={editingDisabled || !canConfirm}
+                  onClick={() => act(route ? 'finish-route' : 'confirm')}
+                >
+                  {route ? t.mobileDone : t.mobilePlace}
+                </button>
+              )}
             </>
           )}
         </div>
