@@ -551,6 +551,50 @@ h1 {
   color: var(--text);
 }
 
+.recipe-picker-control {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.recipe-picker-fallback {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: var(--space-2) var(--space-5);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  color: var(--text);
+}
+
+.recipe-picker-fallback .recipe-picker-item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector-choice .recipe-picker-native-summary {
+  color: transparent;
+  min-block-size: calc(var(--space-5) + 2 * var(--space-1));
+}
+
+.recipe-picker-native option {
+  color: var(--text);
+}
+
+.recipe-picker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.recipe-picker-item .recipe-product-icon {
+  flex: none;
+  margin-inline-end: 0;
+}
+
 @supports (appearance: base-select) and selector(::picker(select)) {
   .recipe-picker,
   .recipe-picker::picker(select) {
@@ -580,13 +624,12 @@ h1 {
     background: var(--surface-alt);
   }
 
-  .recipe-picker option[style]::after {
-    content: '';
-    order: -1;
-    flex: none;
-    inline-size: var(--recipe-products-width);
-    block-size: 1.5rem;
-    background: var(--recipe-products);
+  .recipe-picker-variant {
+    color: var(--text-muted);
+  }
+
+  .recipe-picker selectedcontent .recipe-picker-variant {
+    display: none;
   }
 
   .recipe-picker option::checkmark {

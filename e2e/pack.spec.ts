@@ -275,8 +275,8 @@ test('shows the Protocol Stash and a newly illustrated Tal IV recipe', async ({
     exact: true,
   });
   await picker.selectOption(recipeId);
-  await expect(picker.locator(`option[value="${recipeId}"]`)).toHaveAttribute(
-    'style',
+  await expect(picker.locator('selectedcontent img')).toHaveAttribute(
+    'src',
     /item_copper_bright_cmpt.*\.webp/,
   );
   await inspector.locator('.recipe-details').click();
