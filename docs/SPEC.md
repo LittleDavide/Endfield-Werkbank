@@ -16,19 +16,19 @@ Erfolgskriterium: Ein komplettes Tal-IV-Setup (Haupt-AIC, Sub-AICs, gemeinsames 
 
 ## 2. Domänenmodell
 
-| Begriff               | Bedeutung                                                                                                                                                                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Region**            | Hauptregion wie Tal IV oder Wuling. Hat eigene Maschinen, Rezepte, Bauflächen, ein **Depot** und ein **Stromnetz**.                                                         |
-| **Baufläche** (Site)  | Bebaubarer Bereich einer Region: Haupt-AIC, Sub-AIC, später weitere. Rechteckiges Raster mit Kern (Gebäude erlaubt) und **Randstreifen** (nur Bänder/Logistik).             |
-| **Layout**            | Alle platzierten Entitäten einer Baufläche.                                                                                                                                 |
-| **Gebäudetyp**        | Definition aus den Spieldaten: Größe in Feldern, Ports, Stromverbrauch, erlaubte Rezepte, Kategorie.                                                                        |
-| **Entität**           | Platziertes Gebäude: Typ, Position (linke obere Ecke), Rotation 0/90/180/270, Konfiguration (z. B. Rezept).                                                                 |
-| **Port**              | Ein-/Ausgang eines Gebäudes an einer bestimmten Randzelle und Kante. Kapazität 30 Items/min.                                                                                |
-| **Band**              | Jedes Bandfeld ist eine 1×1-Entität mit Richtung. Weitere 1×1-Logistik: Splitter, Converger, Brücke.                                                                        |
-| **Depot**             | Gemeinsames Lager pro Region. PACs und Depotgeräte buchen direkt. Bauflächen sind untereinander **nur über das Depot** verbunden.                                           |
-| **Transfer**          | Rechnerischer Depottransfer, z. B. „Tal IV → Wuling, Originium, 25 pro Minute“. Das Item muss in beiden Paketen vorkommen. Dezimalraten sind möglich.                       |
-| **Rezept**            | Eingaben, Ausgaben, Dauer, Gebäudetyp.                                                                                                                                      |
-| **Ressourcengrenzen** | 1. Fläche, 2. Strom, 3. Erzvorkommen/Abbaupunkte, 4. Depotbestand, 5. Gebäudelimit/Protocol Capacity. Alle fünf sind im Modell vorhanden und werden im Bericht ausgewiesen. |
+| Begriff               | Bedeutung                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Region**            | Hauptregion wie Tal IV oder Wuling. Hat eigene Maschinen, Rezepte, Bauflächen, ein **Depot** und ein **Stromnetz**.                                                                        |
+| **Baufläche** (Site)  | Bebaubarer Bereich einer Region: Haupt-AIC, Sub-AIC, später weitere. Rechteckiges Raster mit Kern (Gebäude erlaubt) und **Randstreifen** (nur dafür zugelassene Anlagen und Rohrlogistik). |
+| **Layout**            | Alle platzierten Entitäten einer Baufläche.                                                                                                                                                |
+| **Gebäudetyp**        | Definition aus den Spieldaten: Größe in Feldern, Ports, Stromverbrauch, erlaubte Rezepte, Kategorie.                                                                                       |
+| **Entität**           | Platziertes Gebäude: Typ, Position (linke obere Ecke), Rotation 0/90/180/270, Konfiguration (z. B. Rezept).                                                                                |
+| **Port**              | Ein-/Ausgang eines Gebäudes an einer bestimmten Randzelle und Kante. Kapazität 30 Items/min.                                                                                               |
+| **Band**              | Jedes Bandfeld ist eine 1×1-Entität mit Richtung. Weitere 1×1-Logistik: Splitter, Converger, Brücke.                                                                                       |
+| **Depot**             | Gemeinsames Lager pro Region. PACs und Depotgeräte buchen direkt. Bauflächen sind untereinander **nur über das Depot** verbunden.                                                          |
+| **Transfer**          | Rechnerischer Depottransfer, z. B. „Tal IV → Wuling, Originium, 25 pro Minute“. Das Item muss in beiden Paketen vorkommen. Dezimalraten sind möglich.                                      |
+| **Rezept**            | Eingaben, Ausgaben, Dauer, Gebäudetyp.                                                                                                                                                     |
+| **Ressourcengrenzen** | 1. Fläche, 2. Strom, 3. Erzvorkommen/Abbaupunkte, 4. Depotbestand, 5. Gebäudelimit/Protocol Capacity. Alle fünf sind im Modell vorhanden und werden im Bericht ausgewiesen.                |
 
 Neue Regionen, Events und Updates sind **Datenpflege**. Der Code enthält keine fest verdrahteten Regions-, Maschinen- oder Rezeptlisten.
 
@@ -131,7 +131,7 @@ Vorlage: der C#-Kern unter `simulation/` im Commit `ec1d62d` mit Tests für Zeit
 - Export und Import als JSON-Datei. Der Nutzer kann mehrere benannte Pläne bzw. Varianten anlegen.
 - Format: `{ schemaVersion, dataVersion, regions: [{ id, sites: [{ id, entities: [...] }] }], transfers: [...] }`
 - Unterstützt werden Pläne mit `schemaVersion: 2` und den Quell-IDs des Datenpakets. Alte v1-Pläne werden abgelehnt, ohne gespeicherte Dateien oder den aktiven Plan zu verändern.
-- Unter **Plan → Rohrrand** sind pro Plan 0 bis 32 Zusatzfelder je Seite einstellbar (optionales JSON-Feld `pipeMargin`, ganzzahlig, Standard 0). Die Obergrenze ist eine technische Planungshilfe. Sie sagt nichts über Spielgrenzen oder Meter pro Feld aus. Auf auswählbaren Flächen mit Rohrlogistik dürfen nur Rohrsegmente, Rohrverteiler, Sammler, Brücken und Ventile diesen Bereich nutzen. Das Bauraster für Maschinen und Bänder bleibt unverändert. Die Werkbank prüft vor dem Verkleinern alle Standorte und zeigt bei belegtem Rand die Mindestbreite an. Stellt Rückgängig oder Wiederholen ein Aussenrohr wieder her, wächst der Rand bei Bedarf mit.
+- Unter **Plan → Rohrrand** sind pro Plan 0 bis 32 Zusatzfelder je Seite einstellbar (optionales JSON-Feld `pipeMargin`, ganzzahlig, Standard 0). Die Obergrenze ist eine technische Planungshilfe. Sie sagt nichts über Spielgrenzen oder Meter pro Feld aus. Auf auswählbaren Flächen mit Rohrlogistik dürfen nur Rohrsegmente, Rohrverteiler, Sammler, Brücken und Ventile diesen Bereich nutzen. Förderbänder und Bandgeräte bleiben auf den AIK-Kern beschränkt; der Rohrrand erweitert nur die Rohrlogistik. Die Werkbank prüft vor dem Verkleinern alle Standorte und zeigt bei belegtem Rand die Mindestbreite an. Stellt Rückgängig oder Wiederholen ein Aussenrohr wieder her, wächst der Rand bei Bedarf mit.
 - Neue Pläne enthalten alle Regionen und Bauflächen der geladenen Datenpakete mit den jeweiligen Start-PACs. Beim Laden ergänzt die App fehlende Regionen und Flächen. Feste Infrastruktur kommt direkt aus dem Paket.
 - Undo, Redo, Auswahl und Kamera bleiben beim Wechsel je Baufläche erhalten. Die Zwischenablage gilt für die Region, aus der die Gruppe kopiert wurde.
 - Jede Region kann optional `depot` mit `initialStock`, `inflowPerMinute` und `cap` speichern. Autosave und JSON-Export übernehmen die Einstellungen. Der Simulationstakt und aktuelle Bestände gehören zur laufenden Sitzung.

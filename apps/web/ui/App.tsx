@@ -1,3 +1,4 @@
+import { buildingName } from './localization/buildingName';
 import { regionName as displayRegionName } from './localization/regionName';
 import { siteName as displaySiteName } from './localization/siteName';
 import { useCallback, useEffect, useState } from 'react';
@@ -161,6 +162,22 @@ export function App({
     editor,
     (state) => state.getPowerCoverage().unpowered.size,
   );
+  const issueCount = useStore(editor, (state) => state.getIssues().size);
+  const limitSummary = useStore(editor, (state) =>
+    state
+      .getBuildLimits()
+      .map(
+        ({ typeId, name, used, limit, scope }) =>
+          `${buildingName({ id: typeId, name }, language)} ${used}/${limit}${
+            scope === 'region'
+              ? language === 'de'
+                ? ' (Region)'
+                : ' (region)'
+              : ''
+          }`,
+      )
+      .join(' · '),
+  );
   const onCursorCell = useCallback((cell: Cell | null) => {
     setCursor((previous) =>
       previous?.x === cell?.x && previous?.y === cell?.y ? previous : cell,
@@ -316,6 +333,24 @@ export function App({
           <span data-testid="status-pipes">
             {t.appPipeTiles} {pipeCells} · {t.appPipeDevices} {pipeDevices} /{' '}
             {fixture.site.pipeLimit ?? '∞'}
+          </span>
+        )}
+        {limitSummary && (
+          <span
+            data-testid="status-build-limits"
+            title={
+              language === 'de'
+                ? 'Limits bei vollem Ausbau'
+                : 'Limits at full expansion'
+            }
+          >
+            {limitSummary}
+          </span>
+        )}
+        {issueCount > 0 && (
+          <span data-testid="status-build-issues">
+            {language === 'de' ? 'Bauverstösse' : 'Build violations'}:{' '}
+            {issueCount}
           </span>
         )}
         <span>{t.appPanHint}</span>

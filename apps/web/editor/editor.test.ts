@@ -105,13 +105,13 @@ it('computes the statistics from fixture categories and updates them on undo and
   editor.getState().execute({
     kind: 'place',
     typeId: 'belt',
-    cell: { x: 0, y: 0 },
+    cell: { x: 5, y: 5 },
     rotation: 0,
   });
   expect(editor.getState().getStats()).toMatchObject({
     buildingCount: 1,
     logisticsCount: 1,
-    usedCoreCells: 90,
+    usedCoreCells: 91,
   });
   editor.getState().undo();
   expect(editor.getState().getStats()).toMatchObject({
@@ -123,6 +123,6 @@ it('computes the statistics from fixture categories and updates them on undo and
   expect(editor.getState().getStats()).toMatchObject({
     buildingCount: 1,
     logisticsCount: 1,
-    usedCoreCells: 90,
+    usedCoreCells: 91,
   });
 });

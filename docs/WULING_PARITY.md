@@ -81,3 +81,16 @@ Je Aufnahme Spielversion, Gebiet, Ausbau- bzw. Forschungsstand und zugehörige I
 2. **Zwei Anbaugebiete.** Je Gebiet die Karte mit Gebietskennung, Terminal und Zaunverlauf zeigen. Im freien Innenfeld ein Anbauwerkzeug und eine normale Produktionsmaschine mit Platzierungsstatus vergleichen. Bei Ablehnung den Grund einblenden. So lassen sich fehlende Forschung und Gebietssperre unterscheiden.
 3. **Sechs Modi.** Pro Familie die Forschungsansicht mit Voraussetzungen und beide Modi im selben Raster aufnehmen. Je Modus durch vier Drehungen schalten, Anschlüsse mit Pfeilen und Medium zeigen. Bei unklarer Anzeige passenden und unpassenden Anschluss versuchen. Die Belegbilder mit den Randzellen oben vergleichen.
 4. **Aktivierung.** Je Transmuter einen separaten, messbaren Aktivierungszulauf nutzen. Für beide Richtungen nach dem Anlaufen über 60 s bei 6/min und darüber Eingangszähler und abgeschlossene Zyklen erfassen. Wenn möglich knapp unter 6/min testen, sonst die kleinste verfügbare Stufe darunter protokollieren. Rezeptzufluss und Puffer getrennt erfassen. Ein eingeblendeter Sollwert belegt die Anforderung, für den tatsächlichen Verbrauch braucht es die Zählerdifferenz.
+
+## Vom Modeler erzwungene Baulimits
+
+Die Werkbank plant wie bei den Flächenmassen mit maximalem Ausbau, nicht mit dem individuellen Spielstand. Die Grenzwerte stehen getrennt vom Rezeptkatalog in [modeler-build-limits.json](../data/modeler-build-limits.json), damit sie auch im Offline-Editor und mit dem bestehenden D1-Katalog gleich gelten.
+
+- Der [AIK-Verwalter](https://endfield.wiki.gg/wiki/AIC_Steward#Wuling_City) listet getrennte Höchstzahlen für Depotbus-Anschlüsse und -Segmente: 2/25 im Haupt-AIC, 2/12 in den drei 50×50-Sub-PAK-Flächen und 3/35 am Alten Damm.
+- Wulings [Depotbus-Spielanleitung](https://endfieldtools.dev/guides/tutorials/factory/#wuling-depot-bus) verlangt eine Verbindung der Segmente zu einem Anschluss innerhalb des AIK-Kerns. Der Modeler sperrt deshalb auch einen Busumbau, der noch verbaute Segmente oder Ein-/Auslader abhängt. Die beiden Anbauflächen ohne PAK haben kein Depotbus-Baubudget.
+- Das [Wuling-AIK-Forschungsmenü](https://endfieldtools.dev/aic-tech-tree/?plan=wuling#frequently-asked-questions) beschreibt bis zu 16 Himmelsschmieden über die ganze Region, nicht 16 pro Baufläche.
+- Bereits gespeicherte oder importierte Entwürfe werden nicht stillschweigend verändert. Der Modeler zeigt die Verstösse direkt am Bauteil und die verwendeten Limits in der Statusleiste. Ein simulierbarer Entwurf ist damit kein Nachweis, dass er im Spiel nachgebaut werden kann.
+
+- Die [Spielanleitung für Förderbänder](https://endfieldtools.dev/guides/tutorials/factory/#transport-belt) beschränkt sie auf den AIK-Kern. Der Modeler prüft das für Bänder und Bandgeräte beim Platzieren, Ziehen, Verschieben und Einfügen. Der separat konfigurierbare Rohrrand gilt weiterhin nur für Rohrlogistik.
+
+Weitere exakte Ingame-Grenzen, einzelne Anschlusspositionen und die Freischaltstufen eines konkreten Spielstands bleiben ausserhalb dieser Prüfung. Unbelegte Limits werden nicht ergänzt.

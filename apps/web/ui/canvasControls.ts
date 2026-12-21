@@ -1007,6 +1007,12 @@ export function attachCanvasControls(
         event.preventDefault();
         if (state.execute({ kind: 'delete-selection' })) {
           groupTool = null;
+        } else if (editor.getState().blockedPlacement) {
+          const reason = placementMessage(
+            editor.getState().blockedPlacement!,
+            language,
+          );
+          if (reason) showNotice(reason);
         } else if (state.selectedIds.length === 1) {
           const entity = firstSelected();
           if (entity) showSelectionNotice(entity.typeId, 'locked');
@@ -1195,10 +1201,13 @@ function placementMessage(
   switch (result.kind) {
     case 'outside':
     case 'border':
+    case 'belt-core':
     case 'outer-edge':
     case 'same-type-spacing':
     case 'pipe-limit':
     case 'depot-bus':
+    case 'depot-bus-dependent':
+    case 'build-limit':
     case 'overlap':
     case 'unique':
     case 'unavailable':

@@ -81,6 +81,13 @@ export function createPlanSession(
     }
     sites.set(bounds.id, site);
   }
+  for (const sites of regions.values()) {
+    const editors = [...sites.values()].map(({ editor }) => editor);
+    for (const editor of editors)
+      editor
+        .getState()
+        .setRegionPeers(editors.filter((peer) => peer !== editor));
+  }
   const lastSites = new Map<string, string>();
   const state = createStore<PlanSessionState>(() => ({
     pipeMargin: 0,

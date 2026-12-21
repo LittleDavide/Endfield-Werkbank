@@ -1,0 +1,16 @@
+{
+  "wuling": {
+    "region": {
+      "xiranite_oven_1": 16
+    },
+    "sites": {
+      "wuling_protocol_core": { "log_hongs_bus_source": 2, "log_hongs_bus": 25 },
+      "wuling_tianwangping_aid": { "log_hongs_bus_source": 2, "log_hongs_bus": 12 },
+      "wuling_heart_repair_station": { "log_hongs_bus_source": 2, "log_hongs_bus": 12 },
+      "stm_hongs_3": { "log_hongs_bus_source": 2, "log_hongs_bus": 12 },
+      "wuling_old_dam_construction_site": { "log_hongs_bus_source": 3, "log_hongs_bus": 35 },
+      "wuling_agricultural_land": { "log_hongs_bus_source": 0, "log_hongs_bus": 0 },
+      "wuling_yuanyuan_zhuang": { "log_hongs_bus_source": 0, "log_hongs_bus": 0 }
+    }
+  }
+}
