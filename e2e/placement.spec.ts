@@ -290,7 +290,7 @@ test('anchors zoom to the cursor, pans with both gestures and fits with F', asyn
   expect(fitted.y).toBeCloseTo(start.y);
 });
 
-test('allows logistics in the border and explains the building restriction', async ({
+test('rejects both buildings and belts in the border with distinct explanations', async ({
   page,
 }) => {
   await openPlanner(page);
@@ -306,16 +306,14 @@ test('allows logistics in the border and explains the building restriction', asy
 
   await page.keyboard.press('1');
   await page.getByTestId('tool-belt_straight_1x1').click();
+  await page.mouse.move(edge.x, edge.y);
+  await expect(page.getByTestId('placement-hint')).toHaveText(
+    'Förderbänder und Bandlogistik nur im AIK-Kern',
+  );
   await page.mouse.click(edge.x, edge.y);
   await page.keyboard.press('Enter');
-  await expect
-    .poll(async () => (await buildings(page))[1])
-    .toMatchObject({ typeId: 'belt_straight_1x1', x: 77, y: 2 });
-  await expect(page.getByTestId('status-core')).toHaveText(
-    'Kernfelder 81 / 4900',
-  );
-  await expect(page.getByTestId('status-buildings')).toHaveText('Gebäude 0');
-  await expect(page.getByTestId('status-logistics')).toHaveText('Logistik 1');
+  await expect.poll(() => buildings(page)).toHaveLength(1);
+  await expect(page.getByTestId('status-logistics')).toHaveText('Logistik 0');
 });
 
 test('keeps site layouts, selections and cameras separate when switching', async ({
@@ -422,9 +420,7 @@ test('rotates a rectangular preview under the same cursor and places at its show
     });
 });
 
-test('offers six Wuling factory sites in the planner and calculator', async ({
-  page,
-}) => {
+test('offers six Wuling factory sites in the planner', async ({ page }) => {
   await openPlanner(page);
   await page.getByTestId('region-select').selectOption({ label: 'Wuling' });
   const picker = page.getByTestId('site-select');
@@ -433,11 +429,32 @@ test('offers six Wuling factory sites in the planner and calculator', async ({
   ).toHaveCount(0);
   await expect(picker.getByRole('option')).toHaveCount(6);
   await picker.selectOption({ label: 'Yuanyuan Village' });
-  await page.getByRole('button', { name: 'Fabrikrechner' }).click();
-  const target = page.getByLabel('Ziel-Baufläche');
-  await expect(target).toHaveValue('wuling_yuanyuan_zhuang');
-  await expect(
-    target.getByRole('option', { name: 'Wuling-Anbaufläche' }),
-  ).toHaveCount(0);
-  await expect(target.getByRole('option')).toHaveCount(7);
+  await expect(picker).toHaveValue('wuling_yuanyuan_zhuang');
+});
+
+test('the Wuling Modeler explains and blocks a third depot bus port', async ({
+  page,
+}) => {
+  await openPlanner(page);
+  await page.getByTestId('region-select').selectOption('wuling');
+  await expect(page.getByTestId('status-build-limits')).toContainText('0/2');
+  const tool = page.getByTestId('tool-log_hongs_bus_source');
+  await page.getByTestId('category-warehouse').click();
+  await tool.click();
+  for (const x of [26, 36, 46]) {
+    const p = await cellPoint(page, x, 26);
+    await page.mouse.click(p.x, p.y);
+  }
+  await expect(page.getByTestId('status-build-limits')).toContainText('2/2');
+  await expect
+    .poll(
+      async () =>
+        (await buildings(page)).filter(
+          ({ typeId }) => typeId === 'log_hongs_bus_source',
+        ).length,
+    )
+    .toBe(2);
+  await expect(page.getByTestId('placement-hint')).toContainText(
+    'Baulimit erreicht: maximal 2',
+  );
 });

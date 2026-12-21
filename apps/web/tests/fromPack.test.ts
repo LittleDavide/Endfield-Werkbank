@@ -129,6 +129,7 @@ it('loads invalid positions, duplicates and Wuling devices and recalculates issu
     editor.execute({ kind: 'move-selection', delta: { x: 3, y: 0 } }),
   ).toBe(true);
   expect(editor.getIssues().has('border')).toBe(false);
-  expect(editor.undo()).toBe(true);
-  expect(editor.getIssues().get('border')?.kind).toBe('border');
+  expect(editor.undo()).toBe(false);
+  expect(editor.getIssues().has('border')).toBe(false);
+  expect(editor.getIssues()).toHaveProperty('size', 4);
 });

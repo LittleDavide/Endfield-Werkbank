@@ -45,6 +45,7 @@ export function isPipeTransport(building: BuildingFootprint) {
 export interface BuildingFootprint extends Footprint {
   name: string;
   allowsBorder: boolean;
+  beltCoreOnly?: boolean;
   allowPipeOverlap?: true;
   allowBeltOverlap?: true;
   transportMedium?: 'pipe';
@@ -109,10 +110,19 @@ export type PlacementResult =
   | { kind: 'valid' }
   | { kind: 'outside' }
   | { kind: 'border' }
+  | { kind: 'belt-core' }
   | { kind: 'outer-edge' }
   | { kind: 'same-type-spacing'; distance: number }
   | { kind: 'pipe-limit'; limit: number }
   | { kind: 'depot-bus' }
+  | { kind: 'depot-bus-dependent' }
+  | {
+      kind: 'build-limit';
+      limit: number;
+      typeId: string;
+      name: string;
+      scope: 'site' | 'region';
+    }
   | { kind: 'overlap'; name: string; typeId: string }
   | { kind: 'unique'; name: string; typeId: string }
   | { kind: 'unavailable'; reason: string };
@@ -407,13 +417,13 @@ export function classifyPlacement(
       return { kind: 'outer-edge' };
   }
   if (
-    !building.allowsBorder &&
+    (building.beltCoreOnly || !building.allowsBorder) &&
     (x < border ||
       y < border ||
       right > site.width - border ||
       bottom > site.height - border)
   ) {
-    return { kind: 'border' };
+    return { kind: building.beltCoreOnly ? 'belt-core' : 'border' };
   }
 
   for (const covered of cellsOf({ ...cell, ...building, rotation })) {

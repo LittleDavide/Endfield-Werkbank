@@ -1,6 +1,6 @@
 import { selectEventRecipes } from '../../../packages/engine/data/eventRecipes';
 import { buildingName } from './localization/buildingName';
-import { memo, type CSSProperties } from 'react';
+import { memo } from 'react';
 import { useStore } from 'zustand';
 import type {
   BuildingDefinition,
@@ -11,16 +11,15 @@ import { conduitPairs } from '../../../packages/engine/domain/conduits';
 import { portKey } from '../../../packages/engine/domain/ports';
 import { recipeOutputMatchesPort } from '../../../packages/engine/domain/recipes';
 import type { PlannerEditor } from '../editor/editor';
-import { itemIconUrl } from '../render/icons';
 import type { SimulationRunner } from '../workers/runner';
 import { RecipeDialog } from './RecipeDialog';
+import { RecipePicker } from './RecipePicker';
 import { BuildingIcon } from './BuildingIcon';
 import { issueMessage } from './issueMessage';
 import { SimulationMachineDetails } from './SimulationMachineDetails';
 
 import { useLocale } from './localization/LocaleProvider';
 import { itemName } from './localization/itemName';
-import './inspector-utilities.css';
 import {
   makeNumberFormatter,
   sideLabelKeys,
@@ -56,26 +55,6 @@ function formatRecipe(
       )
       .join(' + ');
   return `${materials(inputs) || t.noRecipeInput} → ${materials(outputs) || t.noRecipeOutput} · ${format(duration)} s`;
-}
-
-function recipeProductIcons(
-  outputs: NonNullable<BuildingDefinition['recipes']>[number]['outputs'],
-): CSSProperties | undefined {
-  const products = new Set(outputs.map(({ itemId }) => itemId));
-  const icons = [...products].map(itemIconUrl).filter((url) => !!url);
-  if (!icons.length) return undefined;
-
-  const size = 1.5;
-  const gap = 0.25;
-  return {
-    '--recipe-products': icons
-      .map(
-        (url, index) =>
-          `url(${JSON.stringify(url)}) ${index * (size + gap)}rem center / ${size}rem ${size}rem no-repeat`,
-      )
-      .join(', '),
-    '--recipe-products-width': `${icons.length * (size + gap) - gap}rem`,
-  } as CSSProperties;
 }
 
 export const Inspector = memo(function Inspector({
@@ -239,38 +218,28 @@ export const Inspector = memo(function Inspector({
               <p className="tool-lock">{t.disabledEventRecipe}</p>
             )}
             {!!building.recipes?.length && (
-              <label className={choiceClass}>
-                {t.recipe}
-                <select
-                  className={`recipe-picker ${selectClass}`}
-                  disabled={editingDisabled}
-                  value={recipeId}
-                  onChange={(event) =>
-                    state.execute({
-                      kind: 'set-recipe',
-                      id: entity.id,
-                      recipeId: event.currentTarget.value || undefined,
-                    })
-                  }
-                >
-                  <option value="">{t.noRecipe}</option>
-                  {recipeId && !selectedRecipe && (
-                    <option value={recipeId} disabled>
-                      {disabledRecipe ? t.inactiveRecipe : t.unknownRecipe} (
-                      {recipeId})
-                    </option>
-                  )}
-                  {recipes.map((recipe) => (
-                    <option
-                      key={recipe.id}
-                      value={recipe.id}
-                      style={recipeProductIcons(recipe.outputs)}
-                    >
-                      {recipeLabel(recipe)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <RecipePicker
+                choiceClass={choiceClass}
+                selectClass={selectClass}
+                recipes={recipes}
+                items={items}
+                value={recipeId}
+                unavailableLabel={
+                  selectedRecipe
+                    ? undefined
+                    : disabledRecipe
+                      ? t.inactiveRecipe
+                      : t.unknownRecipe
+                }
+                disabled={editingDisabled}
+                onChange={(value) =>
+                  state.execute({
+                    kind: 'set-recipe',
+                    id: entity.id,
+                    recipeId: value || undefined,
+                  })
+                }
+              />
             )}
             {building.conduitEnd === 'inlet' && (
               <label className={choiceClass}>

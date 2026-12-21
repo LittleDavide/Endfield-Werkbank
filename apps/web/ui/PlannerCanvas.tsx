@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useStore } from 'zustand';
 import type { PlannerFixture } from '../../../packages/engine/data/schema';
 import type { Cell } from '../../../packages/engine/domain/geometry';
 import type { PlannerEditor } from '../editor/editor';
@@ -6,13 +7,14 @@ import { createPlannerScene } from '../render/scene';
 import type { SimulationRunner } from '../workers/runner';
 import {
   attachCanvasControls,
+  type CanvasAction,
   type CanvasHint,
   type CanvasView,
   type ControllerRuleMarker,
 } from './canvasControls';
 
 import { useLocale } from './localization/LocaleProvider';
-import { sideLabelKeys, type Language } from './localization/locale';
+import { sideLabelKeys } from './localization/locale';
 
 const outletArrows = { N: '↑', E: '→', S: '↓', W: '←' } as const;
 
@@ -54,11 +56,33 @@ export function PlannerCanvas({
 }: Props) {
   const { language, t } = useLocale();
   const currentLanguage = useRef(language);
-  const applyLanguage = useRef<((language: Language) => void) | null>(null);
+  const controls = useRef<ReturnType<typeof attachCanvasControls> | null>(null);
+  const toolId = useStore(editor, (state) => state.tool?.typeId);
+  const transportTool = useStore(editor, (state) =>
+    Boolean(
+      toolId && (toolId === state.beltTypeId || toolId === state.pipeTypeId),
+    ),
+  );
+  const mobileActions: {
+    action: CanvasAction;
+    label: string;
+    glyph: string;
+  }[] = [
+    { action: 'zoom-out', label: t.mobileZoomOut, glyph: '−' },
+    { action: 'zoom-in', label: t.mobileZoomIn, glyph: '+' },
+    { action: 'fit', label: t.mobileFit, glyph: '⛶' },
+  ];
+  if (toolId)
+    mobileActions.push(
+      transportTool
+        ? { action: 'finish-route', label: t.mobileFinishRoute, glyph: '✓' }
+        : { action: 'rotate', label: t.mobileRotate, glyph: '↻' },
+      { action: 'cancel', label: t.mobileCancelTool, glyph: '×' },
+    );
 
   useEffect(() => {
     currentLanguage.current = language;
-    applyLanguage.current?.(language);
+    controls.current?.setLanguage(language);
   }, [language]);
 
   const hostRef = useRef<HTMLDivElement>(null);
@@ -80,7 +104,7 @@ export function PlannerCanvas({
     void createPlannerScene(host, fixture, signal)
       .then((scene) => {
         if (!scene || signal.aborted) return;
-        applyLanguage.current = attachCanvasControls(
+        controls.current = attachCanvasControls(
           host,
           scene,
           fixture,
@@ -118,7 +142,7 @@ export function PlannerCanvas({
         }
       });
     return () => {
-      applyLanguage.current = null;
+      controls.current = null;
       controller.abort();
     };
   }, [fixture, editor, runner, onCursorCell, canEdit, views, viewId]);
@@ -185,6 +209,24 @@ export function PlannerCanvas({
           {t.canvasFailed}
         </p>
       )}
+      <div
+        className="mobile-canvas-tools"
+        role="group"
+        aria-label={t.mobileRasterTools}
+      >
+        {mobileActions.map(({ action, label, glyph }) => (
+          <button
+            key={action}
+            type="button"
+            className="panel-button"
+            aria-label={label}
+            title={label}
+            onClick={() => controls.current?.act(action)}
+          >
+            <span aria-hidden="true">{glyph}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -78,6 +78,8 @@ import {
   type GroupPosition,
 } from './groups';
 
+import { buildLimits, regionalBuildLimits } from './buildLimits';
+
 enablePatches();
 
 export interface PlacementTool {
@@ -191,6 +193,17 @@ interface EditorState {
   getConnectedPorts: () => ReadonlyMap<string, readonly number[]>;
   getSelectedTransportSection: () => SelectedTransportSection | null;
   requiredPipeMargin: (limit: number) => number;
+  blockedPlacement: EntityIssue | null;
+  setRegionPeers: (
+    peers: readonly { getState: () => { layout: Layout } }[],
+  ) => void;
+  getBuildLimits: () => readonly {
+    typeId: string;
+    name: string;
+    scope: 'site' | 'region';
+    limit: number;
+    used: number;
+  }[];
   getIssues: () => ReadonlyMap<string, EntityIssue>;
   getPowerCoverage: () => PowerCoverage;
   getStats: () => ReturnType<typeof layoutStats>;
@@ -211,7 +224,13 @@ export function createEditor(fixture: PlannerFixture) {
         throw new Error(`Unknown building category: ${building.categoryId}`);
       return [
         building.id,
-        { ...building, countAs: building.countAs ?? category.countAs },
+        {
+          ...building,
+          countAs: building.countAs ?? category.countAs,
+          beltCoreOnly: Boolean(
+            building.transport && building.transportMedium !== 'pipe',
+          ),
+        },
       ] as const;
     }),
   );
@@ -227,7 +246,7 @@ export function createEditor(fixture: PlannerFixture) {
     fixture.buildings.filter(({ unique }) => unique).map(({ id }) => id),
   );
   const transportTypes = new Map(
-    fixture.buildings.flatMap((building) =>
+    [...buildings.values()].flatMap((building) =>
       building.transport && building.placeable
         ? [
             [
@@ -263,6 +282,12 @@ export function createEditor(fixture: PlannerFixture) {
       : [];
   }
 
+  const limits = [
+    ...buildLimits(fixture.region.id, fixture.site.id),
+    ...regionalBuildLimits(fixture.region.id),
+  ];
+  let regionPeers: readonly { getState: () => { layout: Layout } }[] = [];
+
   return createStore<EditorState>()((set, get) => {
     const past: HistoryEntry[] = [];
     const future: HistoryEntry[] = [];
@@ -284,20 +309,98 @@ export function createEditor(fixture: PlannerFixture) {
           stats: ReturnType<typeof layoutStats>;
           connectedPorts: ReadonlyMap<string, readonly number[]>;
           issues: ReadonlyMap<string, EntityIssue>;
+          regionUsage: string;
           power: PowerCoverage;
         }
       | undefined;
 
+    function count(
+      entities: readonly Pick<PlacedEntity, 'typeId'>[],
+      typeId: string,
+    ) {
+      return entities.reduce(
+        (total, entity) => total + Number(entity.typeId === typeId),
+        0,
+      );
+    }
+
+    function reservations(typeId: string) {
+      return regionPeers.reduce(
+        (total, peer) => total + count(peer.getState().layout.entities, typeId),
+        0,
+      );
+    }
+
+    function quota(typeId: string, local: number): PlacementResult {
+      const rule = limits.find((entry) => entry.typeId === typeId);
+      if (!rule) return { kind: 'valid' };
+      const used = local + (rule.scope === 'region' ? reservations(typeId) : 0);
+      return used > rule.limit
+        ? {
+            kind: 'build-limit',
+            scope: rule.scope,
+            limit: rule.limit,
+            typeId,
+            name: buildings.get(typeId)!.name,
+          }
+        : { kind: 'valid' };
+    }
+
+    function inspectBuildRules(layout: Layout) {
+      const {
+        occupied,
+        issues,
+        bus: structuralBus,
+      } = inspectLayout(
+        get().site,
+        layout.entities,
+        buildings,
+        unknownTypes,
+        fixed,
+      );
+      const counts = new Map<string, number>();
+      for (const entity of layout.entities) {
+        if (!limits.some(({ typeId }) => typeId === entity.typeId)) continue;
+        const used = (counts.get(entity.typeId) ?? 0) + 1;
+        counts.set(entity.typeId, used);
+        const result = quota(entity.typeId, used);
+        if (!issues.has(entity.id) && result.kind !== 'valid')
+          issues.set(entity.id, result);
+      }
+      const bus = issues.size
+        ? layoutDepotBus(
+            fixed.bus,
+            layout.entities.filter(({ id }) => !issues.has(id)),
+            buildings,
+          )
+        : structuralBus;
+      if (bus !== structuralBus) {
+        for (const entity of layout.entities) {
+          if (issues.has(entity.id)) continue;
+          const result = classifyBusPlacement(
+            buildings.get(entity.typeId)!,
+            entity,
+            entity.rotation,
+            bus,
+          );
+          if (result.kind !== 'valid') issues.set(entity.id, result);
+        }
+      }
+      return { occupied, issues, bus };
+    }
+
     function getDerived() {
       const { layout, site } = get();
-      if (derived?.layout !== layout || derived.site !== site) {
-        const { occupied, issues, bus } = inspectLayout(
-          site,
-          layout.entities,
-          buildings,
-          unknownTypes,
-          fixed,
-        );
+      const regionUsage = limits
+        .filter(({ scope }) => scope === 'region')
+        .map(({ typeId }) => reservations(typeId))
+        .join(',');
+      if (
+        derived?.layout !== layout ||
+        derived.site !== site ||
+        derived.regionUsage !== regionUsage
+      ) {
+        const { occupied, issues, bus } = inspectBuildRules(layout);
         const connectedPorts = new Map<string, readonly number[]>();
         for (const entity of layout.entities) {
           const building = buildings.get(entity.typeId)!;
@@ -343,6 +446,7 @@ export function createEditor(fixture: PlannerFixture) {
           bus,
           connectedPorts,
           issues,
+          regionUsage,
           power: resolvePowerCoverage(layout.entities, buildings, issues),
           stats: layoutStats(site, occupied, layout.entities, buildings),
         };
@@ -528,6 +632,7 @@ export function createEditor(fixture: PlannerFixture) {
     ) {
       const { occupied, bus, issues } = getDerived();
       let remaining = pipeBudget(ignoredIds);
+      const pending = new Map<string, number>();
       const checked = positions.map((position) => {
         const building = buildings.get(position.typeId)!;
         let result: PlacementResult = building.unavailable
@@ -546,6 +651,17 @@ export function createEditor(fixture: PlannerFixture) {
           --remaining < 0
         )
           result = { kind: 'pipe-limit', limit: fixture.site.pipeLimit! };
+        if (
+          !ignoredIds &&
+          result.kind === 'valid' &&
+          limits.some(({ typeId }) => typeId === position.typeId)
+        ) {
+          const next =
+            (pending.get(position.typeId) ??
+              count(get().layout.entities, position.typeId)) + 1;
+          pending.set(position.typeId, next);
+          result = quota(position.typeId, next);
+        }
         return { ...position, result };
       });
       const proposedBus = positions.some(
@@ -564,7 +680,7 @@ export function createEditor(fixture: PlannerFixture) {
             buildings,
           )
         : bus;
-      return checked.map((position) =>
+      const result = checked.map((position) =>
         position.result.kind === 'valid'
           ? {
               ...position,
@@ -577,6 +693,29 @@ export function createEditor(fixture: PlannerFixture) {
             }
           : position,
       );
+      if (
+        ignoredIds &&
+        proposedBus !== bus &&
+        result.every(({ result }) => result.kind === 'valid')
+      ) {
+        const stranded = get().layout.entities.some(
+          (entity) =>
+            !ignoredIds.has(entity.id) &&
+            !issues.has(entity.id) &&
+            classifyBusPlacement(
+              buildings.get(entity.typeId)!,
+              entity,
+              entity.rotation,
+              proposedBus,
+            ).kind !== 'valid',
+        );
+        if (stranded)
+          return result.map((position) => ({
+            ...position,
+            result: { kind: 'depot-bus-dependent' } as const,
+          }));
+      }
+      return result;
     }
 
     function previewMove(delta: Cell, rotation: Rotation = 0) {
@@ -610,7 +749,7 @@ export function createEditor(fixture: PlannerFixture) {
     }
 
     function validate(
-      building: BuildingDefinition,
+      building: BuildingDefinition & { beltCoreOnly?: boolean },
       anchor: Cell,
       rotation: Rotation,
     ): PlacementResult {
@@ -621,6 +760,13 @@ export function createEditor(fixture: PlannerFixture) {
         get().layout.entities.some(({ typeId }) => typeId === building.id)
       )
         return { kind: 'unique', name: building.name, typeId: building.id };
+      if (limits.some(({ typeId }) => typeId === building.id)) {
+        const result = quota(
+          building.id,
+          count(get().layout.entities, building.id) + 1,
+        );
+        if (result.kind !== 'valid') return result;
+      }
       return classifyPlacement(
         get().site,
         getDerived().occupied,
@@ -926,9 +1072,52 @@ export function createEditor(fixture: PlannerFixture) {
       });
     }
 
+    function restoreHistory(patches: Patch[]) {
+      const before = get().layout;
+      const layout = applyPatches(before, patches);
+      const previouslyPlaced = new Map(
+        before.entities.map((entity) => [entity.id, entity]),
+      );
+      const previousIssues = getDerived().issues;
+      const { issues } = inspectBuildRules(layout);
+      for (const entity of layout.entities) {
+        const issue = issues.get(entity.id);
+        const building = buildings.get(entity.typeId);
+        // The plan session expands the configurable pipe margin after a redo.
+        if (
+          !issue ||
+          (issue.kind === 'outside' && building && isPipeTransport(building))
+        )
+          continue;
+        const old = previouslyPlaced.get(entity.id);
+        if (
+          previousIssues.get(entity.id)?.kind !== issue.kind ||
+          old?.typeId !== entity.typeId ||
+          old.x !== entity.x ||
+          old.y !== entity.y ||
+          old.rotation !== entity.rotation
+        ) {
+          set({ blockedPlacement: issue });
+          return false;
+        }
+      }
+      set({ blockedPlacement: null });
+      setLayout(layout);
+      return true;
+    }
+
     function commit(change: (draft: Layout) => void, selectAdded = false) {
       const before = get().layout;
       const [layout, forward, inverse] = produceWithPatches(before, change);
+      for (const { typeId } of limits) {
+        const used = count(layout.entities, typeId);
+        if (used <= count(before.entities, typeId)) continue;
+        const result = quota(typeId, used);
+        if (result.kind !== 'valid') {
+          set({ blockedPlacement: result });
+          return false;
+        }
+      }
       for (const typeId of uniqueTypes) {
         const count = layout.entities.filter(
           (entity) => entity.typeId === typeId,
@@ -967,6 +1156,7 @@ export function createEditor(fixture: PlannerFixture) {
         unknownTypes.add(typeId);
         buildings.set(typeId, {
           ...unknownBuilding(typeId),
+          beltCoreOnly: false,
           countAs: 'building',
         });
       }
@@ -992,7 +1182,7 @@ export function createEditor(fixture: PlannerFixture) {
       );
       const occupied = new Map(getDerived().occupied);
       const positions: GroupPosition[] = [];
-      const { site } = fixture;
+      const { site } = get();
       for (let y = 0; y < site.height && positions.length < remaining; y += 1) {
         for (
           let x = 0;
@@ -1093,6 +1283,34 @@ export function createEditor(fixture: PlannerFixture) {
           .map(({ id }) => id),
       );
       if (!ids.size) return false;
+      const { bus } = getDerived();
+      const entities = get().layout.entities;
+      if (
+        entities.some(
+          ({ id, typeId }) => ids.has(id) && buildings.get(typeId)?.busRole,
+        )
+      ) {
+        const remaining = entities.filter(({ id }) => !ids.has(id));
+        const nextBus = layoutDepotBus(
+          fixed.bus,
+          remaining.filter(({ id }) => !issues.has(id)),
+          buildings,
+        );
+        const strands = remaining.some((entity) => {
+          const building = buildings.get(entity.typeId)!;
+          return (
+            !issues.has(entity.id) &&
+            classifyBusPlacement(building, entity, entity.rotation, bus)
+              .kind === 'valid' &&
+            classifyBusPlacement(building, entity, entity.rotation, nextBus)
+              .kind !== 'valid'
+          );
+        });
+        if (strands) {
+          set({ blockedPlacement: { kind: 'depot-bus-dependent' } });
+          return false;
+        }
+      }
       return commit((draft) => {
         draft.entities = draft.entities.filter(({ id }) => !ids.has(id));
         for (const entity of draft.entities) {
@@ -1374,10 +1592,30 @@ export function createEditor(fixture: PlannerFixture) {
         }
         return minimum;
       },
+      blockedPlacement: null,
+      setRegionPeers: (peers) => {
+        regionPeers = peers;
+      },
+      getBuildLimits: () =>
+        limits.flatMap((rule) => {
+          const building = buildings.get(rule.typeId);
+          return building
+            ? [
+                {
+                  ...rule,
+                  name: building.name,
+                  used:
+                    count(get().layout.entities, rule.typeId) +
+                    (rule.scope === 'region' ? reservations(rule.typeId) : 0),
+                },
+              ]
+            : [];
+        }),
       getIssues: () => getDerived().issues,
       getPowerCoverage: () => getDerived().power,
       getStats: () => getDerived().stats,
       execute: (command) => {
+        if (get().blockedPlacement) set({ blockedPlacement: null });
         if (
           command.kind === 'set-recipe' ||
           command.kind === 'set-port-item' ||
@@ -1409,17 +1647,19 @@ export function createEditor(fixture: PlannerFixture) {
         });
       },
       undo: () => {
-        const entry = past.pop();
-        if (!entry) return false;
+        if (get().blockedPlacement) set({ blockedPlacement: null });
+        const entry = past.at(-1);
+        if (!entry || !restoreHistory(entry.inverse)) return false;
+        past.pop();
         future.push(entry);
-        setLayout(applyPatches(get().layout, entry.inverse));
         return true;
       },
       redo: () => {
-        const entry = future.pop();
-        if (!entry) return false;
+        if (get().blockedPlacement) set({ blockedPlacement: null });
+        const entry = future.at(-1);
+        if (!entry || !restoreHistory(entry.forward)) return false;
+        future.pop();
         past.push(entry);
-        setLayout(applyPatches(get().layout, entry.forward));
         return true;
       },
     };

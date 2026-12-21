@@ -11,6 +11,10 @@ export function issueMessage(issue: EntityIssue, language: Language): string {
       return de
         ? 'Nur Logistik im Randstreifen'
         : 'Only logistics may be built along the border';
+    case 'belt-core':
+      return de
+        ? 'Förderbänder und Bandlogistik nur im AIK-Kern'
+        : 'Belts and belt logistics must stay in the core AIC area';
     case 'outer-edge':
       return de
         ? 'Nur an der Außenkante mit Ausgang nach innen'
@@ -25,6 +29,27 @@ export function issueMessage(issue: EntityIssue, language: Language): string {
         : `Pipe limit of ${issue.limit} reached`;
     case 'depot-bus':
       return de ? 'Nur am Depot-Bus' : 'Must be placed on the depot bus';
+    case 'depot-bus-dependent':
+      return de
+        ? 'Zuerst die abhängigen Depotbus-Segmente, Ein- und Auslader mit auswählen oder entfernen'
+        : 'First include or remove the dependent depot bus sections, loaders and unloaders';
+    case 'build-limit': {
+      const name = buildingName(
+        { id: issue.typeId, name: issue.name },
+        language,
+      );
+      const scope =
+        issue.scope === 'region'
+          ? de
+            ? 'in dieser Region'
+            : 'in this region'
+          : de
+            ? 'auf dieser Baufläche'
+            : 'in this building area';
+      return de
+        ? `Baulimit erreicht: maximal ${issue.limit} × ${name} ${scope}`
+        : `Build limit reached: at most ${issue.limit} × ${name} ${scope}`;
+    }
     case 'overlap': {
       const name = buildingName(
         { id: issue.typeId, name: issue.name },

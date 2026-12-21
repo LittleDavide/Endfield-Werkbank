@@ -54,6 +54,8 @@ export interface SimulationRunner {
   /** Advance by simulated milliseconds, independent of playback and speed. */
   advance(ms: number): void;
   fastForward(ms: number): Promise<SimulationReport | null>;
+  analyze(ms: number): Promise<SimulationReport | null>;
+  analysisRevision(): number;
   cancelFastForward(): void;
   snapshot(): SimulationSnapshot;
   transportThroughput(
@@ -150,6 +152,7 @@ export function createSimulationRunner(
   };
   let active: { cancel: () => void; discard: () => void } | undefined;
   let jobId = 0;
+  let revision = 0;
   let frame: number | undefined;
   let lastTime: number | undefined;
   let lastPublished: number | undefined;
@@ -228,6 +231,94 @@ export function createSimulationRunner(
     pendingMs = 0;
   }
 
+  async function runWorker(durationMs: number, analysis: boolean) {
+    if (active) return null;
+    if (!createWorker) throw new Error('Vorspulen ist nicht verfügbar.');
+    const worker = createWorker();
+    const id = ++jobId;
+    if (!analysis) stop();
+    return new Promise<SimulationReport | null>((resolve, reject) => {
+      let cancelling = false;
+      const finish = () => {
+        if (active !== job) return false;
+        active = undefined;
+        worker.terminate();
+        return true;
+      };
+      const fail = (message: string) => {
+        if (!finish()) return;
+        update({ ...snapshot, fastForward: null });
+        reject(new Error(message));
+      };
+      const job = {
+        cancel() {
+          if (cancelling) return;
+          cancelling = true;
+          try {
+            worker.postMessage({ type: 'cancel', id });
+          } catch {
+            job.discard();
+            update({ ...snapshot, fastForward: null });
+          }
+        },
+        discard() {
+          if (finish()) resolve(null);
+        },
+      };
+      active = job;
+      try {
+        worker.subscribe((message) => {
+          if (active !== job || message.id !== id) return;
+          if (message.type === 'progress') {
+            if (!cancelling)
+              update({
+                ...snapshot,
+                fastForward: {
+                  elapsedMs: message.elapsedMs,
+                  totalMs: message.totalMs,
+                },
+              });
+            return;
+          }
+          if (message.type === 'error' && !cancelling) {
+            fail(message.message);
+            return;
+          }
+          finish();
+          const result =
+            !cancelling && message.type === 'result' ? message : null;
+          if (result && !analysis) {
+            state = result.state;
+            started = true;
+          }
+          update({
+            ...makeSnapshot(state, regionId, siteId, running, started, speed),
+            fastForward: null,
+            report: analysis
+              ? snapshot.report
+              : (result?.report ?? snapshot.report),
+          });
+          resolve(result?.report ?? null);
+        }, fail);
+        update({
+          ...makeSnapshot(state, regionId, siteId, running, started, speed),
+          report: snapshot.report,
+          fastForward: { elapsedMs: 0, totalMs: durationMs },
+        });
+        worker.postMessage({
+          type: 'start',
+          id,
+          state: analysis ? createPlanSimulation(sites, options) : state,
+          durationMs,
+        });
+      } catch (error) {
+        fail(
+          error instanceof Error ? error.message : 'Vorspulen fehlgeschlagen.',
+        );
+      }
+    });
+  }
+
   return {
     start() {
       if (running || active) return;
@@ -249,6 +340,7 @@ export function createSimulationRunner(
     reset(nextSites = sites, nextOptions = options) {
       const initial = createPlanSimulation(nextSites, nextOptions);
       active?.discard();
+      revision++;
       stop();
       sites = nextSites;
       if (
@@ -286,88 +378,9 @@ export function createSimulationRunner(
       started ||= ms > 0;
       publish();
     },
-    async fastForward(durationMs) {
-      if (active) return null;
-      if (!createWorker) throw new Error('Vorspulen ist nicht verfügbar.');
-      const worker = createWorker();
-      const id = ++jobId;
-      stop();
-      return new Promise((resolve, reject) => {
-        let cancelling = false;
-        const finish = () => {
-          if (active !== job) return false;
-          active = undefined;
-          worker.terminate();
-          return true;
-        };
-        const fail = (message: string) => {
-          if (!finish()) return;
-          update({ ...snapshot, fastForward: null });
-          reject(new Error(message));
-        };
-        const job = {
-          cancel() {
-            if (cancelling) return;
-            cancelling = true;
-            try {
-              worker.postMessage({ type: 'cancel', id });
-            } catch {
-              job.discard();
-              update({ ...snapshot, fastForward: null });
-            }
-          },
-          discard() {
-            if (finish()) resolve(null);
-          },
-        };
-        active = job;
-        try {
-          worker.subscribe((message) => {
-            if (active !== job || message.id !== id) return;
-            if (message.type === 'progress') {
-              if (!cancelling)
-                update({
-                  ...snapshot,
-                  fastForward: {
-                    elapsedMs: message.elapsedMs,
-                    totalMs: message.totalMs,
-                  },
-                });
-              return;
-            }
-            if (message.type === 'error' && !cancelling) {
-              fail(message.message);
-              return;
-            }
-            finish();
-            const result =
-              !cancelling && message.type === 'result' ? message : null;
-            if (result) {
-              state = result.state;
-              started = true;
-            }
-            update({
-              ...makeSnapshot(state, regionId, siteId, running, started, speed),
-              fastForward: null,
-              report: result?.report ?? snapshot.report,
-            });
-            resolve(result?.report ?? null);
-          }, fail);
-          update({
-            ...makeSnapshot(state, regionId, siteId, running, started, speed),
-            report: snapshot.report,
-            fastForward: { elapsedMs: 0, totalMs: durationMs },
-          });
-          worker.postMessage({ type: 'start', id, state, durationMs });
-        } catch (error) {
-          fail(
-            error instanceof Error
-              ? error.message
-              : 'Vorspulen fehlgeschlagen.',
-          );
-        }
-      });
-    },
+    fastForward: (ms) => runWorker(ms, false),
+    analyze: (ms) => runWorker(ms, true),
+    analysisRevision: () => revision,
     cancelFastForward() {
       active?.cancel();
     },

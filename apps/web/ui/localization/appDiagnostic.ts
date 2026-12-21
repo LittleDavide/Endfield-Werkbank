@@ -6,12 +6,14 @@ const planKeys = [
   'planOtherTabSelected',
   'planProcessingFailed',
   'planNotFound',
+  'planSharedUnavailable',
+  'planSharedTooLarge',
+  'planSharedFull',
   'planNoReplacement',
   'planMissingName',
   'planInvalidJson',
   'planInvalidSchema',
   'planSchemaOne',
-  'calcStale',
 ] as const;
 
 const simulationKeys = [

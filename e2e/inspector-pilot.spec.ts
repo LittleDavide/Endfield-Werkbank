@@ -56,7 +56,10 @@ for (const viewport of [
       name: 'Rezept',
       exact: true,
     });
-    await expect(recipe).toHaveCSS('min-block-size', '32px');
+    await expect(recipe).toHaveCSS(
+      'min-block-size',
+      viewport.width < 600 ? '44px' : '32px',
+    );
     await expect(recipe).toHaveCSS('border-top-style', 'solid');
     await expect(recipe).toHaveCSS('color', 'rgb(26, 28, 30)');
     await expect(recipe).toHaveCSS('background-color', 'rgb(246, 246, 244)');
@@ -77,6 +80,7 @@ for (const viewport of [
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(viewport.width);
 
+    await canvas.scrollIntoViewIfNeeded();
     await clickCell(page, 25, 27);
     await page.keyboard.press('b');
     const start = await point(page, 25, 27);

@@ -81,6 +81,13 @@ export function createPlanSession(
     }
     sites.set(bounds.id, site);
   }
+  for (const sites of regions.values()) {
+    const editors = [...sites.values()].map(({ editor }) => editor);
+    for (const editor of editors)
+      editor
+        .getState()
+        .setRegionPeers(editors.filter((peer) => peer !== editor));
+  }
   const lastSites = new Map<string, string>();
   const state = createStore<PlanSessionState>(() => ({
     pipeMargin: 0,
@@ -120,12 +127,12 @@ export function createPlanSession(
         state.setState({
           saveConflict: true,
           error:
-            'Dieser Plan wurde in einem anderen Tab geändert oder gelöscht. Exportiere deinen Stand als JSON, bevor du neu lädst.',
+            'Dieser Plan wurde auf einem anderen Gerät oder in einem anderen Tab geändert oder gelöscht. Exportiere deinen Stand als JSON, bevor du neu lädst.',
         });
       } else {
         state.setState({
           error:
-            'Der ausgewählte Plan wurde in einem anderen Tab geändert oder gelöscht. Öffne ihn erneut.',
+            'Der ausgewählte Plan wurde auf einem anderen Gerät oder in einem anderen Tab geändert oder gelöscht. Öffne ihn erneut.',
         });
       }
       return;
@@ -257,6 +264,7 @@ export function createPlanSession(
       plan.regions.reduce((count, { sites }) => count + sites.length, 0);
     const normalized = { ...entry, plan };
     if (
+      !store.shared &&
       plan.dataVersion === dataVersion &&
       siteCount(plan) !== siteCount(entry.plan as Plan)
     )
@@ -356,7 +364,8 @@ export function createPlanSession(
     const updated = entry.plan.dataVersion !== dataVersion;
     if (updated) {
       entry = { ...entry, plan: { ...entry.plan, dataVersion } };
-      entry.revision = await store.save(entry, entry.revision);
+      if (!store.shared)
+        entry.revision = await store.save(entry, entry.revision);
     }
     await store.setLastOpened(entry.id);
     activate(entry, updated || updatedOnImport, location);
@@ -406,9 +415,15 @@ export function createPlanSession(
       const selected = plans.find(({ id }) => id === lastOpened) ?? plans[0];
       if (selected) {
         try {
-          await openRecord(await load(selected.id));
+          const entry = await load(selected.id);
+          await openRecord(
+            entry,
+            false,
+            store.shared ? busiestImportedSite(entry.plan) : undefined,
+          );
           return;
         } catch (error) {
+          if (store.shared) throw error;
           await openRecord(await createDefault());
           const reason = error instanceof Error ? error.message : String(error);
           report(
@@ -419,7 +434,7 @@ export function createPlanSession(
           return;
         }
       }
-      await openRecord(await createDefault());
+      if (!store.shared) await openRecord(await createDefault());
     });
     return initialization;
   }
@@ -514,11 +529,36 @@ export function createPlanSession(
     },
     flush,
     initialize,
+    shared: !!store.shared,
+    async refreshPlans() {
+      const before = state.getState().plans;
+      try {
+        const plans = await store.list();
+        if (before === state.getState().plans && !state.getState().busy)
+          state.setState({ plans });
+      } catch (error) {
+        report(error);
+      }
+    },
+    listLocalBackups: () => store.listLocalBackups?.() ?? Promise.resolve([]),
+    async exportLocalBackup(id: string) {
+      const entry = await store.loadLocalBackup?.(id);
+      if (!entry) throw new Error('Dieser Plan wurde nicht gefunden.');
+      return {
+        name: entry.name,
+        contents: exportPlan(readPlan(entry.plan, fixture, additionalSites)),
+      };
+    },
     open: (id: string) =>
       run(async () => {
         if (current?.id === id) return;
         await persistPending();
-        await openRecord(await load(id));
+        const entry = await load(id);
+        await openRecord(
+          entry,
+          false,
+          store.shared ? busiestImportedSite(entry.plan) : undefined,
+        );
       }),
     create: (name: string) =>
       run(async () => {
@@ -552,7 +592,9 @@ export function createPlanSession(
         if (!current) return;
         await persistPending();
         const id = current.id;
-        const other = state.getState().plans.find((plan) => plan.id !== id);
+        const other = (
+          store.shared ? await store.list() : state.getState().plans
+        ).find((plan) => plan.id !== id);
         let next: StoredPlan | undefined;
         if (other) {
           try {
@@ -565,6 +607,10 @@ export function createPlanSession(
         state.setState(({ plans }) => ({
           plans: plans.filter((plan) => plan.id !== id),
         }));
+        if (store.shared && !next) {
+          activate(undefined);
+          return;
+        }
         try {
           await openRecord(
             next ??

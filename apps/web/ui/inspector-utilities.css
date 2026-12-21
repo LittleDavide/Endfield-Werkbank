@@ -1,5 +1,129 @@
-/* The pilot scans only the inspector and does not load Tailwind Preflight. */
+/* Load prefixed utilities without Tailwind Preflight. */
 @layer theme, utilities;
 @import 'tailwindcss/theme.css' layer(theme) prefix(wb);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source './Inspector.tsx';
+
+/* Keep workshop tokens and desktop layout; only restructure constrained screens. */
+.mobile-toolbar-toggle,
+.mobile-canvas-tools {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .palette-rail {
+    @apply wb:min-w-0;
+  }
+
+  .palette-tabs {
+    @apply wb:min-w-0 wb:overflow-x-auto;
+  }
+
+  .palette-tab,
+  .palette-toggle {
+    @apply wb:shrink-0;
+  }
+}
+
+@media (max-width: 600px),
+  (max-width: 900px) and (hover: none) and (pointer: coarse) {
+  .planner {
+    @apply wb:overflow-visible;
+  }
+
+  .toolbar-main {
+    @apply wb:grid wb:grid-cols-[minmax(0,1fr)_auto] wb:gap-2 wb:px-2;
+  }
+
+  .toolbar-main h1 {
+    @apply wb:text-xl;
+  }
+
+  .toolbar-main .site-picker {
+    @apply wb:order-2 wb:col-span-2 wb:grid wb:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.2fr)] wb:items-end wb:gap-2;
+  }
+
+  .site-picker label {
+    @apply wb:grid wb:min-w-0 wb:gap-1;
+  }
+
+  .toolbar-main .site-picker select {
+    @apply wb:w-full wb:max-w-none;
+  }
+
+  .mobile-toolbar-toggle {
+    @apply wb:block wb:min-h-11 wb:px-2;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .toolbar[data-mobile-controls-open='false']
+    :is(.toolbar-actions, .toolbar-simulation) {
+    @apply wb:hidden;
+  }
+
+  .toolbar-actions {
+    @apply wb:order-3 wb:col-span-2 wb:m-0;
+  }
+
+  .toolbar :is(button, select),
+  .inspector :is(button, select),
+  dialog :is(button, select),
+  .palette :is(.palette-tab, .palette-toggle) {
+    @apply wb:min-h-11;
+  }
+
+  .site-picker :is(.plan-dropdown, .plan-error, .plan-notice) {
+    inline-size: min(var(--plan-menu-width), calc(100vw - 1rem));
+  }
+
+  .planner-body {
+    @apply wb:grid-rows-[auto_auto];
+  }
+
+  .workspace {
+    @apply wb:grid-rows-[auto_auto];
+  }
+
+  .stage {
+    @apply wb:min-h-[calc(max(15rem,48svh)+3.75rem)] wb:grid-rows-[minmax(0,1fr)_auto] wb:gap-1 wb:px-1 wb:py-1;
+  }
+
+  .mobile-canvas-tools {
+    @apply wb:flex wb:flex-wrap wb:justify-center wb:gap-1;
+  }
+
+  .mobile-canvas-tools button {
+    @apply wb:min-h-11 wb:min-w-11 wb:px-1.5;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .inspector {
+    @apply wb:static wb:w-auto wb:min-w-0 wb:max-h-none wb:overflow-visible wb:rounded-none wb:shadow-none wb:wrap-anywhere;
+  }
+
+  .status-bar {
+    @apply wb:gap-1 wb:px-2 wb:wrap-anywhere;
+  }
+
+  .workbench-nav {
+    @apply wb:gap-2 wb:px-2;
+  }
+
+  .workbench-nav :is(.module-trigger, .workbench-language) {
+    @apply wb:min-h-10;
+  }
+
+  dialog:is(.plan-dialog, .depot-dialog, .shortcut-help, .module-overview) {
+    @apply wb:max-h-[calc(100dvh-1rem)] wb:overscroll-contain wb:wrap-anywhere;
+  }
+
+  .plan-dialog-actions {
+    @apply wb:flex-wrap;
+  }
+
+  .module-grid .factory-module {
+    @apply wb:grid-cols-1;
+  }
+}

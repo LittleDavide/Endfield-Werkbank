@@ -378,16 +378,22 @@ it('preserves a direct machine connection when replacing the adjacent belt', () 
   expect(state.getConnectedPorts().get('placed-2')).toEqual([0, 3]);
 });
 
-it('marks only blocked or out-of-bounds fields invalid and commits no partial route', () => {
+it('marks blocked, border and out-of-bounds fields invalid and commits no partial route', () => {
   const editor = createEditor(planner);
-  expect(editor.getState().execute(place('log_splitter', 1, 77))).toBe(true);
-  const route = draw({ x: -1, y: 77 }, { x: 2, y: 77 });
+  expect(editor.getState().execute(place('log_splitter', 6, 25))).toBe(true);
+  const route = draw({ x: -1, y: 25 }, { x: 7, y: 25 });
   expect(
     editor
       .getState()
       .previewBelt(route.waypoints)
       .map(({ result }) => result.kind),
-  ).toEqual(['outside', 'valid', 'overlap', 'valid']);
+  ).toEqual([
+    'outside',
+    ...Array<string>(5).fill('belt-core'),
+    'valid',
+    'overlap',
+    'valid',
+  ]);
   expect(editor.getState().execute(route)).toBe(false);
   expect(editor.getState().layout.entities).toHaveLength(2);
 });
@@ -458,17 +464,17 @@ it('leaves the output straight before turning toward the cursor', () => {
 
 it('offers a free output when another output on the same starting field is blocked', () => {
   const editor = createEditor(planner);
-  expect(editor.getState().execute(place('log_splitter', 79, 77))).toBe(true);
-  const start = { x: 79, y: 77 };
+  expect(editor.getState().execute(place('log_splitter', 74, 70))).toBe(true);
+  const start = { x: 74, y: 70 };
   expect(editor.getState().previewBelt([start])).toMatchObject([
     {
-      x: 79,
-      y: 78,
+      x: 74,
+      y: 71,
       lanes: [{ from: 'N', to: 'S' }],
       result: { kind: 'valid' },
     },
   ]);
-  expect(editor.getState().execute(draw(start, { x: 76, y: 77 }))).toBe(true);
+  expect(editor.getState().execute(draw(start, { x: 71, y: 70 }))).toBe(true);
   expect(editor.getState().getConnectedPorts().get('placed-1')).toEqual([3]);
 });
 

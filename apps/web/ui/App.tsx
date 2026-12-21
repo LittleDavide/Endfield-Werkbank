@@ -1,3 +1,4 @@
+import { buildingName } from './localization/buildingName';
 import { regionName as displayRegionName } from './localization/regionName';
 import { siteName as displaySiteName } from './localization/siteName';
 import { useCallback, useEffect, useState } from 'react';
@@ -64,6 +65,7 @@ export function App({
   const regionOptions = regionModels.map(([{ region }]) => region);
 
   const { language, t } = useLocale();
+  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [plans] = useState(() =>
     createPlanSession(planStore, mainSite, createEditor(mainSite), otherSites),
   );
@@ -161,6 +163,22 @@ export function App({
     editor,
     (state) => state.getPowerCoverage().unpowered.size,
   );
+  const issueCount = useStore(editor, (state) => state.getIssues().size);
+  const limitSummary = useStore(editor, (state) =>
+    state
+      .getBuildLimits()
+      .map(
+        ({ typeId, name, used, limit, scope }) =>
+          `${buildingName({ id: typeId, name }, language)} ${used}/${limit}${
+            scope === 'region'
+              ? language === 'de'
+                ? ' (Region)'
+                : ' (region)'
+              : ''
+          }`,
+      )
+      .join(' · '),
+  );
   const onCursorCell = useCallback((cell: Cell | null) => {
     setCursor((previous) =>
       previous?.x === cell?.x && previous?.y === cell?.y ? previous : cell,
@@ -169,7 +187,10 @@ export function App({
 
   return (
     <div className="planner">
-      <header className="toolbar">
+      <header
+        className="toolbar"
+        data-mobile-controls-open={mobileControlsOpen}
+      >
         <WorkbenchNavigation
           machine={fixture.buildings.find(
             (building) =>
@@ -215,12 +236,17 @@ export function App({
               </select>
             </label>
           </div>
-          <div className="toolbar-actions">
-            <FactoryCalculator
-              plans={plans}
-              fixture={fixture}
-              disabled={busy || !active}
-            />
+          <button
+            className="panel-button mobile-toolbar-toggle"
+            type="button"
+            aria-expanded={mobileControlsOpen}
+            aria-controls="toolbar-actions toolbar-simulation"
+            onClick={() => setMobileControlsOpen((open) => !open)}
+          >
+            {t.mobileControls}
+          </button>
+          <div className="toolbar-actions" id="toolbar-actions">
+            <FactoryCalculator runner={runner} disabled={busy || !active} />
             <DepotDialog
               key={regionId}
               items={(fixture.items ?? []).filter(
@@ -245,7 +271,7 @@ export function App({
             <ShortcutHelp />
           </div>
         </div>
-        <div className="toolbar-simulation">
+        <div className="toolbar-simulation" id="toolbar-simulation">
           <SimulationControls
             runner={runner}
             disabled={busy || !active}
@@ -320,6 +346,24 @@ export function App({
           <span data-testid="status-pipes">
             {t.appPipeTiles} {pipeCells} · {t.appPipeDevices} {pipeDevices} /{' '}
             {fixture.site.pipeLimit ?? '∞'}
+          </span>
+        )}
+        {limitSummary && (
+          <span
+            data-testid="status-build-limits"
+            title={
+              language === 'de'
+                ? 'Limits bei vollem Ausbau'
+                : 'Limits at full expansion'
+            }
+          >
+            {limitSummary}
+          </span>
+        )}
+        {issueCount > 0 && (
+          <span data-testid="status-build-issues">
+            {language === 'de' ? 'Bauverstösse' : 'Build violations'}:{' '}
+            {issueCount}
           </span>
         )}
         <span>{t.appPanHint}</span>

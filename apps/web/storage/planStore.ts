@@ -23,6 +23,9 @@ export class PlanWriteConflict extends Error {
 }
 
 export interface PlanStore {
+  shared?: true;
+  listLocalBackups?(): Promise<PlanSummary[]>;
+  loadLocalBackup?(id: string): Promise<StoredPlan<unknown> | undefined>;
   list(): Promise<PlanSummary[]>;
   load(id: string): Promise<StoredPlan<unknown> | undefined>;
   save(plan: StoredPlan, expected: ExpectedPlanRevision): Promise<string>;
