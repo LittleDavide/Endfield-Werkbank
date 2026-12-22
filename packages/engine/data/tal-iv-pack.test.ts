@@ -1,11 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import json from '../../../data/packs/tal-iv.json';
 import { packSchema } from './pack';
+import { fromPackSites } from './fromPack';
 
 describe('generated Tal IV pack', () => {
   const pack = () => packSchema.parse(json);
   const building = (id: string) =>
     pack().buildings.find((entry) => entry.id === id)!;
+
+  it('fills omitted Protocol Stash capacity without changing the released pack', () => {
+    const raw = pack();
+    const stash = raw.buildings.find(({ id }) => id === 'storager_1')!;
+    expect(stash.solidStorage).toBeUndefined();
+    const capacities = (source: unknown) =>
+      fromPackSites(source).map(
+        ({ buildings }) =>
+          buildings.find(({ id }) => id === 'storager_1')?.solidStorage,
+      );
+    expect(capacities(raw)).toEqual([300, 300, 300, 300]);
+    expect(stash.solidStorage).toBeUndefined();
+    const explicit = {
+      ...raw,
+      buildings: raw.buildings.map((entry) =>
+        entry.id === stash.id ? { ...entry, solidStorage: 450 } : entry,
+      ),
+    };
+    expect(capacities(explicit)).toEqual([450, 450, 450, 450]);
+  });
 
   it.each(['furnance_1', 'grinder_1'])(
     'has three north inputs and three south outputs on a 3×3 %s',

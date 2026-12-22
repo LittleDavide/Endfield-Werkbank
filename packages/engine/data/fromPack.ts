@@ -1,4 +1,4 @@
-import solidStorageDefaults from '../../../data/planning/solid-storage.json';
+import solidStorageDefaults from '../../../data/planning/solid-storage.json' with { type: 'json' };
 import { selectEventRecipes } from './eventRecipes';
 import { packSchema } from './pack';
 import {

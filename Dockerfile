@@ -8,7 +8,7 @@ RUN --mount=type=bind,from=bun,source=/usr/local/bin/bun,target=/usr/local/bin/b
     bun install --frozen-lockfile && bun run build:catalog && \
     mkdir -p /runtime/apps /runtime/data /runtime/state && \
     mv dist node_modules packages package.json tsconfig.json /runtime/ && \
-    mv apps/api /runtime/apps/ && mv data/packs /runtime/data/ && \
+    mv apps/api /runtime/apps/ && mv data/packs data/planning /runtime/data/ && \
     node -p "require('node:tls').rootCertificates.join('\n')" > /runtime/roots.pem && \
     chmod -R a+rX /runtime && chown node:node /runtime/state
 
