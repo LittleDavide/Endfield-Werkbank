@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { talIvFixture } from '../../../packages/engine/data/fixtures/tal-iv-m1';
 import {
@@ -23,6 +24,7 @@ import {
   planSite,
   readPlan,
   updatePlanSite,
+  type Plan,
 } from '../../../packages/engine/data/plan';
 
 function memoryStore(seed?: StoredPlan<unknown>): PlanStore {
@@ -749,4 +751,360 @@ it('preserves pipes on other sites when shrinking and restores the needed margin
   await reopened.create('Neu');
   expect(reopened.getState().pipeMargin).toBe(0);
   expect(reopened.getSite(main.site.id).fixture.site.pipeMargin ?? 0).toBe(0);
+});
+
+// Read once and never written: every variation below is a parsed copy.
+const referencePlan = readFileSync(
+  new URL(
+    '../../../packages/engine/sim/fixtures/wuling-jingyu-hetonite.v2.json',
+    import.meta.url,
+  ),
+  'utf8',
+);
+const AID = 'wuling_tianwangping_aid';
+
+// The same sites as in the app: Tal IV first, then Wuling.
+function openApp(store: PlanStore) {
+  const [main, ...talSites] = fromPackSites(pack);
+  return createPlanSession(store, main, createEditor(main), [
+    ...talSites,
+    ...fromPackSites(wuling),
+  ]);
+}
+
+function editedReference(edit: (plan: Plan) => void) {
+  const plan = JSON.parse(referencePlan) as Plan;
+  edit(plan);
+  return plan;
+}
+
+function aidEntities(plan: Plan) {
+  return plan.regions[0]!.sites.find(({ id }) => id === AID)!.entities;
+}
+
+// What the reference file does not contain. Old bent belts are the one entity
+// shape the importer rewrites, so they are given before and after.
+function syntheticPlan(eventTags: string[], belts: 'old' | 'current') {
+  return editedReference((plan) => {
+    plan.eventTags = eventTags;
+    plan.pipeMargin = 4;
+    plan.transfers = [
+      {
+        id: 'synthetic-transfer',
+        fromRegion: 'tal-iv',
+        toRegion: 'wuling',
+        itemId: 'item_originium_ore',
+        perMinute: 2.5,
+      },
+    ];
+    plan.regions.push({
+      id: 'tal-iv',
+      sites: [],
+      depot: {
+        initialStock: { item_iron_ore: 4 },
+        inflowPerMinute: { item_originium_ore: 2.5 },
+        cap: 200,
+      },
+    });
+    const turn = { y: 50, rotation: 90 } as const;
+    aidEntities(plan).push(
+      {
+        id: 'synthetic-unknown',
+        typeId: 'synthetic_future_machine',
+        x: 50,
+        y: 50,
+        rotation: 270,
+        lanes: [{ from: 'W', to: 'N' }],
+        config: {
+          recipeId: 'synthetic_recipe',
+          prefillInputsOnStart: false,
+          portItems: { 'W:0': 'item_iron_ore' },
+          portLimits: { 'N:1': 7.5 },
+          reserve: { itemId: 'item_iron_ore', capacity: 30 },
+          formation: 'T',
+          submitToDepot: true,
+          conduitOutletId: 'synthetic-outlet',
+        },
+      },
+      belts === 'old'
+        ? { ...turn, id: 'old-belt', typeId: 'belt_turn_ccw_1x1', x: 52 }
+        : {
+            ...turn,
+            id: 'old-belt',
+            typeId: 'belt_straight_1x1',
+            x: 52,
+            lanes: [{ from: 'E', to: 'S' }],
+          },
+      belts === 'old'
+        ? { ...turn, id: 'old-pipe', typeId: 'pipe_turn_cw_1x1', x: 54 }
+        : {
+            ...turn,
+            id: 'old-pipe',
+            typeId: 'pipe_straight_1x1',
+            x: 54,
+            lanes: [{ from: 'S', to: 'E' }],
+          },
+    );
+  });
+}
+
+// The importer also stamps the loaded data version and starts every site the
+// file does not list with its fixed entities. No case here lists a Tal IV site.
+function asImported(plan: Plan): Plan {
+  const [main, ...talSites] = fromPackSites(pack);
+  const sites = [main, ...talSites].map(({ site, fixedEntities }) => ({
+    id: site.id,
+    entities: fixedEntities,
+  }));
+  const listed = plan.regions.some(({ id }) => id === main.region.id);
+  return {
+    ...plan,
+    dataVersion: currentDataVersion(main, [
+      ...talSites,
+      ...fromPackSites(wuling),
+    ]),
+    regions: listed
+      ? plan.regions.map((region) =>
+          region.id === main.region.id ? { ...region, sites } : region,
+        )
+      : [...plan.regions, { id: main.region.id, sites }],
+  };
+}
+
+function firstDifference(
+  actual: unknown,
+  expected: unknown,
+  path = 'plan',
+): string | undefined {
+  if (Object.is(actual, expected)) return;
+  if (
+    typeof actual !== 'object' ||
+    typeof expected !== 'object' ||
+    actual === null ||
+    expected === null ||
+    Array.isArray(actual) !== Array.isArray(expected)
+  )
+    return path;
+  const left = actual as Record<string, unknown>;
+  const right = expected as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(right), ...Object.keys(left)])) {
+    if (!Object.hasOwn(left, key) || !Object.hasOwn(right, key))
+      return `${path}.${key}`;
+    const difference = firstDifference(left[key], right[key], `${path}.${key}`);
+    if (difference) return difference;
+  }
+}
+
+it.each([
+  {
+    name: 'the unchanged reference file',
+    file: referencePlan,
+    expected: () => asImported(JSON.parse(referencePlan) as Plan),
+  },
+  {
+    name: 'synthetic cases, empty events',
+    file: JSON.stringify(syntheticPlan([], 'old')),
+    expected: () => asImported(syntheticPlan([], 'current')),
+  },
+  {
+    name: 'synthetic cases, one event',
+    file: JSON.stringify(syntheticPlan(['synthetic-event'], 'old')),
+    expected: () => asImported(syntheticPlan(['synthetic-event'], 'current')),
+  },
+])('keeps $name through import, save and reopen', async (testCase) => {
+  const expected = testCase.expected();
+  const store = memoryStore();
+  const save = vi.spyOn(store, 'save');
+  const first = openApp(store);
+  const stopSaving = first.watchEditor();
+  await first.importFile('Altplan.json', testCase.file);
+  expect(first.getState().error).toBeNull();
+  expect(first.getState().notice).toMatch(/Spieldaten wurden aktualisiert/);
+
+  // Removing and restoring a machine makes the autosave rewrite the layout.
+  const { getState: editor } = first.getSite(AID, 'wuling').editor;
+  editor().selectEntity('cu-smelt');
+  expect(editor().execute({ kind: 'delete-selection' })).toBe(true);
+  expect(editor().undo()).toBe(true);
+  await first.flush();
+  stopSaving();
+  expect(save).toHaveBeenLastCalledWith(
+    expect.objectContaining({ name: 'Altplan' }),
+    expect.any(String),
+  );
+
+  const reopened = openApp(store);
+  await reopened.initialize();
+  const exported = reopened.exportCurrent()!.contents;
+  const difference = firstDifference(
+    JSON.parse(exported),
+    JSON.parse(JSON.stringify(expected)),
+  );
+  // Without its own message Vitest cuts a long path off.
+  expect(difference, `first differing field: ${difference}`).toBeUndefined();
+  expect(reopened.getState()).toMatchObject({
+    active: { name: 'Altplan' },
+    error: null,
+    notice: null,
+    pipeMargin: expected.pipeMargin ?? 0,
+    transfers: expected.transfers,
+  });
+  expect(reopened.getState().eventTags).toStrictEqual(expected.eventTags);
+  expect(reopened.getState().depots).toEqual(
+    Object.fromEntries(expected.regions.map(({ id, depot }) => [id, depot])),
+  );
+  for (const region of expected.regions)
+    for (const site of region.sites) {
+      const { layout, eventTags } = reopened
+        .getSite(site.id, region.id)
+        .editor.getState();
+      expect(layout.entities).toEqual(site.entities);
+      expect(eventTags).toStrictEqual(expected.eventTags);
+    }
+
+  const elsewhere = openApp(memoryStore());
+  await elsewhere.importFile('Altplan.json', exported);
+  expect(elsewhere.exportCurrent()!.contents).toBe(exported);
+});
+
+it('keeps an unknown building selectable and removable after reopening', async () => {
+  const store = memoryStore();
+  await openApp(store).importFile(
+    'Altplan.json',
+    JSON.stringify(syntheticPlan([], 'old')),
+  );
+  const reopened = openApp(store);
+  await reopened.initialize();
+  const { getState: editor } = reopened.getSite(AID, 'wuling').editor;
+
+  expect(editor().getIssues().get('synthetic-unknown')).toEqual({
+    kind: 'unknown',
+  });
+  editor().selectAt({ x: 50, y: 50 });
+  expect(editor().selectedIds).toEqual(['synthetic-unknown']);
+  expect(editor().execute({ kind: 'delete-selection' })).toBe(true);
+});
+
+async function storedState(store: PlanStore) {
+  return {
+    records: await Promise.all(
+      (await store.list()).map(({ id }) => store.load(id)),
+    ),
+    lastOpened: await store.getLastOpened(),
+  };
+}
+
+async function importedReference() {
+  const store = memoryStore();
+  const session = openApp(store);
+  await session.importFile('Altplan.json', referencePlan);
+  return { store, session };
+}
+
+it.each([
+  {
+    name: 'a truncated file',
+    input: referencePlan.slice(0, referencePlan.length / 2),
+    message: /kein gültiges JSON/,
+  },
+  {
+    name: 'schema 1',
+    input: JSON.stringify({
+      ...(JSON.parse(referencePlan) as Plan),
+      schemaVersion: 1,
+    }),
+    message: /Schema 1 werden nicht mehr unterstützt/,
+  },
+  {
+    name: 'a later schema',
+    input: JSON.stringify({
+      ...(JSON.parse(referencePlan) as Plan),
+      schemaVersion: 3,
+    }),
+    message: /Schema-Version 3 wird nicht unterstützt/,
+  },
+  {
+    name: 'an invalid rotation',
+    input: JSON.stringify(
+      editedReference((plan) => {
+        Object.assign(aidEntities(plan)[0]!, { rotation: 45 });
+      }),
+    ),
+    message: /Feld regions\.0\.sites\.5\.entities\.0\.rotation/,
+  },
+  {
+    name: 'a repeated entity ID',
+    input: JSON.stringify(
+      editedReference((plan) => {
+        aidEntities(plan).push(aidEntities(plan)[1]!);
+      }),
+    ),
+    message: /Entitäts-IDs müssen je Baufläche eindeutig sein/,
+  },
+  {
+    name: 'a transfer of an unknown item',
+    input: JSON.stringify(
+      editedReference((plan) => {
+        plan.transfers = [
+          {
+            id: 'bad',
+            fromRegion: 'tal-iv',
+            toRegion: 'wuling',
+            itemId: 'synthetic_item',
+            perMinute: 1,
+          },
+        ];
+      }),
+    ),
+    message: /beiden Regionen/,
+  },
+  {
+    name: 'a second PAC on one site',
+    input: JSON.stringify(
+      editedReference((plan) => {
+        const entities = aidEntities(plan);
+        entities.push({ ...entities[0]!, id: 'second-pac', x: 50 });
+      }),
+    ),
+    message: /darf pro Baufläche nur einmal vorkommen/,
+  },
+])(
+  'keeps the active and stored plan when importing $name',
+  async ({ input, message }) => {
+    const { store, session } = await importedReference();
+    const stored = await storedState(store);
+    const { active } = session.getState();
+    const exported = session.exportCurrent()!.contents;
+    const layouts = session
+      .getAllSites()
+      .map(({ editor }) => editor.getState().layout);
+    const save = vi.spyOn(store, 'save');
+
+    await session.importFile('Kaputt.json', input);
+
+    expect(session.getState().error).toMatch(message);
+    expect(session.getState().active).toEqual(active);
+    expect(session.exportCurrent()!.contents).toBe(exported);
+    session
+      .getAllSites()
+      .forEach(({ editor }, index) =>
+        expect(editor.getState().layout).toBe(layouts[index]),
+      );
+    expect(save).not.toHaveBeenCalled();
+    expect(await storedState(store)).toEqual(stored);
+  },
+);
+
+it('keeps the active and stored plan when an imported copy cannot be saved', async () => {
+  const { store, session } = await importedReference();
+  const stored = await storedState(store);
+  const exported = session.exportCurrent()!.contents;
+  vi.spyOn(store, 'save').mockRejectedValueOnce(new Error('Speicher voll'));
+
+  await session.importFile('Zweite Kopie.json', referencePlan);
+
+  expect(session.getState().error).toBe('Speicher voll');
+  expect(session.getState().active?.name).toBe('Altplan');
+  expect(session.exportCurrent()!.contents).toBe(exported);
+  expect(await storedState(store)).toEqual(stored);
 });
