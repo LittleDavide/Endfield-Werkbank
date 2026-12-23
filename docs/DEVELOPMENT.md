@@ -27,6 +27,11 @@ gh run view RUN_ID --log-failed
 Fehler auf stderr, ohne Browser oder Server. GitHub führt ihn in `bun run check`
 automatisch aus.
 
+Die Vertragsfälle liegen unabhängig vom Test-Runner unter
+`packages/engine/data/fixtures/factory-cli/`: vollständige Anfragedateien und in
+`cases.json` die handgeprüften Erwartungen (Zielstatus und Rate oder ein Teil der
+Fehlermeldung).
+
 ## Release-Entwurf vorbereiten
 
 Der Release-Workflow verwendet dieselben Checks und packt den geprüften

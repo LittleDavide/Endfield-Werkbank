@@ -1,0 +1,46 @@
+{
+  "envelopeVersion": 1,
+  "planSchemaVersion": 2,
+  "proposals": [
+    {
+      "request": "ferrium.json",
+      "goals": [
+        {
+          "id": "ferrium",
+          "status": "met",
+          "actual": 30,
+          "withoutStartStock": 30
+        }
+      ]
+    },
+    {
+      "request": "ferrium-limited.json",
+      "goals": [
+        {
+          "id": "ferrium",
+          "status": "limited",
+          "actual": 30,
+          "withoutStartStock": 30
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "request": "invalid-json.txt",
+      "stderr": "JSON"
+    },
+    {
+      "request": "envelope-version-2.json",
+      "stderr": "Invalid request (version)"
+    },
+    {
+      "request": "plan-schema-1.json",
+      "stderr": "Schema 1"
+    },
+    {
+      "args": ["--invalid"],
+      "stderr": "Usage:"
+    }
+  ]
+}

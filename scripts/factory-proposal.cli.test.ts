@@ -4,9 +4,16 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import talIv from '../data/packs/tal-iv.json';
 import pack from '../data/packs/wuling.json';
+import cases from '../packages/engine/data/fixtures/factory-cli/cases.json';
 import { fromPackSites } from '../packages/engine/data/fromPack';
-import { createPlan, planSite, updatePlanDepot } from '../packages/engine/data/plan';
+import {
+  createPlan,
+  importPlan,
+  planSite,
+  updatePlanDepot,
+} from '../packages/engine/data/plan';
 import type { FactoryProposal } from '../packages/engine/sim/calculator';
 import {
   createPlanSimulation,
@@ -23,78 +30,80 @@ function run(input: string, ...args: string[]) {
   });
 }
 
-test('returns the same usable JSON from stdin and a file without modifying the input', () => {
-  const [main, ...sites] = fromPackSites(pack);
-  const locked = sites[0]!;
-  const plan = updatePlanDepot(createPlan(main, sites), main.region.id, {
-    initialStock: {},
-    inflowPerMinute: { item_iron_ore: 30 },
-    cap: 100_000,
-  });
-  const input = JSON.stringify({
-    version: 1,
-    plan,
-    request: {
-      regionId: main.region.id,
-      lockedSiteIds: [locked.site.id],
-      goals: [
-        {
-          id: 'ferrium',
-          kind: 'sale',
-          itemId: 'item_iron_nugget',
-          siteId: main.site.id,
-          amount: 30,
-          priority: 1,
-        },
-      ],
-    },
-  });
+// Requests and hand-checked expectations are runner-independent data.
+const contract = new URL(
+  '../packages/engine/data/fixtures/factory-cli/',
+  import.meta.url,
+);
+const readContract = (name: string) =>
+  readFileSync(new URL(name, contract), 'utf8');
+
+// Runs on a throwaway copy, so a write to the input file cannot go unnoticed.
+function runFile(input: string) {
   const folder = mkdtempSync(join(tmpdir(), 'endfield-cli-'));
   try {
     const filename = join(folder, 'input.json');
     writeFileSync(filename, input);
-    const stdin = run(input, '-');
-    const file = run('', filename);
-    for (const result of [stdin, file]) {
+    const result = run('', filename);
+    expect(readFileSync(filename, 'utf8')).toBe(input);
+    return result;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+test.each(cases.proposals)(
+  'returns the same usable JSON from stdin and a file without modifying the input: $request',
+  ({ request: fixture, goals }) => {
+    const input = readContract(fixture);
+    const { plan, request } = JSON.parse(input);
+    const results = [run(input, '-'), run(input), runFile(input)];
+    for (const result of results) {
       expect(result.error).toBeUndefined();
       expect(result.stderr).toBe('');
       expect(result.status).toBe(0);
     }
-    const response = JSON.parse(stdin.stdout);
-    expect(response).toEqual(JSON.parse(file.stdout));
-    expect(response).toMatchObject({
-      version: 1,
-      proposal: {
-        goals: [{ id: 'ferrium', status: 'met', actual: 30 }],
-        sites: expect.arrayContaining([
-          expect.objectContaining({ id: locked.site.id, locked: true }),
-        ]),
-      },
-    });
-    expect(planSite(response.proposal.plan, locked)).toEqual(
-      planSite(plan, locked),
+    const [response, ...others] = results.map(({ stdout }) =>
+      JSON.parse(stdout),
     );
-    expect(readFileSync(filename, 'utf8')).toBe(input);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
-});
+    for (const other of others) expect(other).toEqual(response);
+    const { proposal } = response;
+    expect(response.version).toBe(cases.envelopeVersion);
+    expect(proposal.plan.schemaVersion).toBe(cases.planSchemaVersion);
+    expect(proposal.goals).toMatchObject(goals);
 
-test.each([
-  {
-    args: ['-'],
-    input: '{"version":2}',
-    message: /Invalid request \(version\)/,
+    const models = [talIv, pack].flatMap((data) => fromPackSites(data));
+    const locked = models.filter(({ site }) =>
+      request.lockedSiteIds.includes(site.id),
+    );
+    expect(locked).toHaveLength(request.lockedSiteIds.length);
+    for (const model of locked) {
+      expect(proposal.sites).toContainEqual(
+        expect.objectContaining({ id: model.site.id, locked: true }),
+      );
+      expect(planSite(proposal.plan, model)).toEqual(planSite(plan, model));
+    }
+    // The returned plan must pass the native import without any change.
+    const [main, ...sites] = models;
+    expect(importPlan(JSON.stringify(proposal.plan), main!, sites)).toEqual(
+      proposal.plan,
+    );
   },
-  { args: ['--invalid'], input: '', message: /Usage:/ },
-])(
-  'reports invalid CLI input on stderr and exits unsuccessfully: $message',
-  ({ args, input, message }) => {
-    const result = run(input, ...args);
-    expect(result.error).toBeUndefined();
-    expect(result.status).toBe(1);
-    expect(result.stdout).toBe('');
-    expect(result.stderr).toMatch(message);
+);
+
+test.each(cases.rejections)(
+  'reports invalid CLI input on stderr and exits unsuccessfully: $stderr',
+  ({ request, args, stderr }) => {
+    const input = request ? readContract(request) : '';
+    const results = request
+      ? [run(input, '-'), runFile(input)]
+      : [run(input, ...args!)];
+    for (const result of results) {
+      expect(result.error).toBeUndefined();
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe('');
+      expect(result.stderr).toContain(stderr);
+    }
   },
 );
 

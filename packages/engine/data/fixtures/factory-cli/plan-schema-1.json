@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "plan": {
+    "schemaVersion": 1
+  },
+  "request": {
+    "regionId": "wuling",
+    "lockedSiteIds": ["stm_hongs_3"],
+    "goals": [
+      {
+        "id": "ferrium",
+        "kind": "sale",
+        "itemId": "item_iron_nugget",
+        "siteId": "wuling_protocol_core",
+        "amount": 30,
+        "priority": 1
+      }
+    ]
+  }
+}
