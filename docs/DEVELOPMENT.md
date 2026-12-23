@@ -2,6 +2,8 @@
 
 `bun run check` prüft Formatierung, Typen, Lint, Tests und Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Die Browser-Konfiguration liegt in `config/playwright.config.ts`. Die Prettier-Regeln stehen in `package.json`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
 
+`bun run e2e:offline` baut das statische Paket und prüft `dist/` in Chromium ohne Dev-Server, API und Internet. Konfiguration in `config/playwright.offline.config.ts`, Tests in `e2e-offline/`. Der Lauf gehört weder zu `bun run e2e` noch zu den GitHub-Checks.
+
 ## GitHub-Checks
 
 Entwurfs-PRs starten keine Testjobs. «Ready for review» löst die vorgesehenen Checks automatisch aus, auch ohne neuen Commit. Wird ein PR wieder zum Entwurf, endet ein noch laufender PR-Check. Lokale Vorabtests bleiben Pflicht.
