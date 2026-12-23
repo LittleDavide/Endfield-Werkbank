@@ -7,7 +7,7 @@ Ein Teilissue muss ohne Chatverlauf verständlich sein. Als Beispiel dient [#73]
 1. Prüfe Auftrag, freigegebene Phase, [Entscheidungen](DECISIONS.md) und den aktuellen Integrationsstand. Bei Dot gelten die [Grenzen der Vertretung](HANDOVER.md).
 2. Suche offene und geschlossene Issues sowie PRs nach Kennung, Verhalten und betroffenen Pfaden. Eine frühere Schliessung belegt keine Behebung. Wenn der Auftrag bereits abgedeckt ist, verlinke den Stand und vermeide ein Duplikat.
 3. Trenne Referenztest, Fehlerbehebung, Werkzeugwechsel und Datenmigration. Wähle den kleinsten Umfang mit eigenem überprüfbarem Ergebnis. Ordne jeder Regel ihre zuständige Implementierung zu.
-4. Vergib eine freie Kennung nach dem Muster `V2-A01`. Nummern bleiben stabil. Übernimm für Phase A die vorhandenen Branches aus [CLAUDE.md](../../CLAUDE.md). Prüfe bei folgenden Phasen vorab, welche Titel die Review-Automation erfasst.
+4. Vergib eine freie Kennung nach dem Muster `V2-A01`. Nummern bleiben stabil. Davide erstellt den Branch direkt im Teilissue. Übernimm den verknüpften Branch gemäss [CLAUDE.md](../../CLAUDE.md) und gib keinen Namen vor. Prüfe bei folgenden Phasen vorab, welche Titel die Review-Automation erfasst.
 
 ## Kopiervorlage für ein Teilissue
 
@@ -16,7 +16,7 @@ Ein Teilissue muss ohne Chatverlauf verständlich sein. Als Beispiel dient [#73]
 
 Hauptissue #<Nummer> · Rolle <Claude oder Codex> · Voraussetzung <Vorgänger und Nachweis>
 Basis <Branch und Referenzcommit oder offene Basisfrage>
-Aufgabenbranch <Kennung-kurzer-englischer-name> · PR-Titel <Kennung English title>
+Aufgabenbranch <von Davide im Issue verknüpft oder noch offen> · PR-Titel <Kennung English title>
 
 ## Auftrag
 
@@ -55,7 +55,7 @@ Aufgabenbranch <Kennung-kurzer-englischer-name> · PR-Titel <Kennung English tit
 ## Veröffentlichen und pflegen
 
 - Platzhalter auflösen. Befehle aus der aktuellen Projektkonfiguration prüfen. Fehlende Voraussetzungen ausdrücklich markieren. Bei einer noch offenen Fachfrage nur den unabhängigen Umfang als startbar ausweisen.
-- Für Claude den [aktuellen GitHub-Ablauf auf main](https://github.com/LittleDavide/Endfield-Werkbank/blob/main/CLAUDE.md) verlinken. Claude betreut den PR und antwortet auf Reviewbefunde auf Englisch. Nur Davide mergt. PR-Titel mit der Kennung beginnen und Teilissue sowie Hauptissue verlinken. Das Hauptissue nicht automatisch schliessen.
+- Für Claude den [aktuellen GitHub-Ablauf auf main](https://github.com/LittleDavide/Endfield-Werkbank/blob/main/CLAUDE.md) verlinken. Claude betreut den PR und antwortet auf Reviewbefunde auf Englisch. Nur Davide mergt. PR-Titel mit der Kennung beginnen. Bei PRs auf den Standardbranch nur das Teilissue mit `Closes` verknüpfen. Das Hauptissue immer mit `Refs` referenzieren.
 - Nach dem Anlegen das Teilissue mit seiner echten Nummer im Hauptissue verlinken und den Rückverweis prüfen. Nach einem unklaren Schreibresultat zuerst erneut suchen. Eine fehlende Rückverlinkung am vorhandenen Eintrag korrigieren.
 - Bei Updates vor dem Schreiben neu laden. Antworten, fremde Inhalte und manuelle Häkchen erhalten. Umfang nicht still erweitern. Neue Fragen direkt im zugehörigen Teilissue bündeln. Beim integrierten Ergebnis PR, Zielbranch und Commit belegen. Offene Reviews oder unvollständige CI sichtbar lassen.
 - Gesamtprüfung als eigenes Codex-Issue führen. Dafür die Vorlage auf Befunde und Nachweise zuschneiden. Ein Gesamt-Review braucht keinen Implementierungsbranch.

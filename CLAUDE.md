@@ -7,34 +7,23 @@
 1. Prüfe vor dem ersten Datei- oder Branchwechsel mit `git status --short --branch`, `git rev-parse HEAD` und `git remote get-url origin` den Arbeitsstand und das Repository `LittleDavide/Endfield-Werkbank`. Gib keine Zugangsdaten aus.
 2. Aktualisiere die Remote-Referenz mit `git fetch origin main`. Vergleiche danach `git rev-parse refs/heads/main` mit `git rev-parse FETCH_HEAD`. Nur identische SHAs belegen, dass das lokale `main` auf dem gerade abgerufenen Stand ist. Ein alter lokaler Verweis auf `origin/main` genügt nicht. Melde beide SHAs und den Befund vor Arbeitsbeginn.
 3. Bei fehlgeschlagenem Abruf, fehlendem Branch oder abweichenden SHAs keine neue Arbeit auf diesem Stand beginnen. Melde die Ursache und den nächsten sicheren Schritt. Bei reinem Rückstand kann Davide auf sauberem `main` mit `git pull --ff-only origin main` aktualisieren. Danach den Vergleich wiederholen. Bei eigenen oder divergierenden Commits zuerst mit Davide klären. Kein automatischer Pull, Reset oder Branchwechsel zur Aktualisierung.
-4. Lies die aktuellen Regeln mit `git show main:AGENTS.md` und `git show main:CLAUDE.md`, auch wenn der Aufgabenbranch älter ist. Prüfe separat die von Davide bestätigte PR-Basis und ihre SHA. Für neue Branches von `main` verwende den geprüften Stand. Bei Nachbesserungen behalte den Aufgabenbranch und melde fehlende relevante Änderungen der Basis. Ziehe `main` nie in den Aufgabenbranch.
+4. Lies die aktuellen Regeln mit `git show main:AGENTS.md` und `git show main:CLAUDE.md`, auch wenn der Aufgabenbranch älter ist. Prüfe separat die von Davide bestätigte PR-Basis und ihre SHA. Vergleiche den vorhandenen Aufgabenbranch mit der bestätigten Basis und melde fehlende relevante Änderungen. Ziehe `main` nie in den Aufgabenbranch.
 
 ## Git und GitHub
 
-- Du darfst den lokalen Status, Branches, Historie, Dateien und Diffs lesen. Du darfst einen lokalen Aufgabenbranch von der festgelegten Basis erstellen. Bei einer Nachbesserung verwende den vorhandenen Aufgabenbranch. Benenne ihn nicht eigenmächtig um.
+- Du darfst den lokalen Status, Branches, Historie, Dateien und Diffs lesen. **Verwende ausschliesslich den Branch, den Davide im zugewiesenen GitHub-Issue angelegt hat.** Behalte ihn für alle Nachbesserungen. Keinen eigenen Aufgabenbranch erstellen oder den vorhandenen umbenennen.
 - Du darfst ausschliesslich eigene Änderungen für das zugewiesene Issue stagen und lokal committen. Sind bereits fremde Änderungen gestagt oder lassen sich deine Änderungen nicht eindeutig trennen, lass den Index unverändert und melde den Konflikt an Davide. Kein Amend, Fixup oder automatischer Checkpoint-Commit.
 - **Pushe nach erfolgreichen lokalen Pflichtprüfungen deine eigenen Commits ohne weitere Rückfrage auf den zugewiesenen Aufgabenbranch.** Das gilt auch für beauftragte Review-Fixes. Nie auf `main`, Integrationsbranches oder andere Aufgabenbranches pushen. Kein Force-Push, auch nicht mit Lease.
 - Du darfst für das zugewiesene Teilissue den PR eröffnen, seinen Titel und Bericht aktualisieren und in den zugehörigen Review-Threads antworten. Alle GitHub-Texte auf Englisch. Fachumfang, Abnahmekriterien und Davides konkrete Einschränkungen bleiben verbindlich.
 - Keine Änderungen an Issues, keine eigenen Reviewentscheidungen, keine Freigabe, kein Auflösen von Threads, kein Merge oder Auto-Merge. Kein Rebase, Tag, Deployment oder Release. Keine Historie umschreiben, Branches löschen, Dateien zurücksetzen, staschen oder den Arbeitsbaum bereinigen.
 - Kein stiller Branchwechsel mit fremden Änderungen. Bei unklarer Basis, überlappenden Änderungen oder fehlendem Vorgänger nenne den Konflikt. Erhalte vorhandene Arbeit. Arbeite nie direkt auf `main` oder einem Integrationsbranch.
 
-## Branchname und PR-Titel
+## Aufgabenbranch aus dem Issue übernehmen
 
-Übernimm die Kennung aus dem Titel des Teilissues exakt, einschliesslich Grossschreibung und führender Null. Setze sie an den Anfang des Branchnamens, gefolgt von einem Bindestrich und einer kurzen englischen Beschreibung in Kleinbuchstaben. Kein Präfix wie `feature/` oder `claude/` davor. Für neue Branches in Phase A gelten diese Namen.
-
-| Issue | Lokaler Aufgabenbranch                   |
-| ----- | ---------------------------------------- |
-| #73   | `V2-A01-enforce-architecture-boundaries` |
-| #74   | `V2-A02-verify-catalog-parity`           |
-| #75   | `V2-A03-preserve-cli-contracts`          |
-| #76   | `V2-A04-verify-plan-compatibility`       |
-| #77   | `V2-A05-check-wuling-build-limits`       |
-| #78   | `V2-A06-test-offline-startup`            |
-| #79   | `V2-A07-integrate-ci-checks`             |
-
-Bei einem bestehenden PR zählt dessen tatsächlicher Head-Branch. Beispielsweise läuft [PR #82](https://github.com/LittleDavide/Endfield-Werkbank/pull/82) zu #74 auf einem abweichenden Branch. Prüfe die Zuordnung auf GitHub und verwende diesen Branch für alle Nachbesserungen. Lege dafür keinen zweiten Branch nach der Tabelle an.
-
-Für #73 mit bestätigter Basis `main` lautet der Befehl `git switch -c V2-A01-enforce-architecture-boundaries main`. Prüfe den Namen anschliessend mit `git branch --show-current`. Bei einer abweichenden Kennung im Issue kläre die Zuordnung mit Davide. #72 und #80 sind keine Implementierungsaufträge.
+1. Lies im Teilissue unter **Development** den verknüpften Branch aus. Zeigt GitHub dort bereits den PR, verwende dessen Head-Branch. Prüfe Repository, Teilissue und gegebenenfalls PR-Ziel. Wenn dein Werkzeug die Verknüpfung nicht anzeigt, kannst du den von Davide ausdrücklich für dieses Issue genannten Branch verwenden.
+2. Fehlt der Branch auf `origin`, ist die Zuordnung mehrdeutig oder widersprechen sich die Angaben, frage Davide vor der Umsetzung nach dem exakten Branch oder PR-Link. Leite den Namen nie aus Nummer, Titel oder Kennung ab.
+3. Hole den bestätigten Branch mit `git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"`, wobei `$branch` den exakten Namen enthält. Existiert er lokal, prüfe Zuordnung und Stand und verwende `git switch -- "$branch"`. Fehlt nur die lokale Kopie, richte sie mit `git switch --track "origin/$branch"` ein. Prüfe danach mit `git status --short --branch` und `git rev-parse HEAD` Branch, Upstream und Commit. Bei Abweichungen kläre die Ursache vor der Bearbeitung. Erhalte lokale Arbeit.
+4. Übernimm die Kennung aus dem Teilissue exakt für PR- und Commit-Titel, etwa `V2-A02`. Der GitHub-Branch behält seinen ursprünglichen Namen. #72 und #80 sind keine Implementierungsaufträge.
 
 ## Bearbeiten
 
@@ -53,12 +42,15 @@ Halte während der Arbeit alle aufgabenrelevanten Befunde fest. **Was du Davide 
 
 Vergleiche vor der Übergabe den gesamten Aufgabenbranch mit der bestätigten Basis, etwa mit `git log --oneline <Basis-SHA>..HEAD` und `git diff <Basis-SHA>...HEAD`. Prüfe zusätzlich den Arbeitsbaum. Gleiche den Bericht mit jedem Issue-Kriterium, den Testergebnissen und den bisherigen Chat-Hinweisen ab. Aktualisiere nach jeder Nachbesserung die gesamte Beschreibung für den neuen Head. Erhalte Davides Ergänzungen und dokumentiere behobene Befunde mit Commit und Testnachweis.
 
-Beginne den **englischen PR-Titel** mit der exakten Issue-Kennung, etwa `V2-A01 Enforce architecture boundaries`. Verwende die folgende englische Vorlage als PR-Beschreibung. Verlinke Teilissue und Hauptissue ohne automatische Schliessung des Hauptissues. Fülle jeden Abschnitt aus. Ersetze alle Platzhalter, schreibe bei leeren Rubriken «None» und bei fehlender Prüfung «Not checked» mit Grund. Bei einem Abbruch den Stand als blockiert kennzeichnen. Keine Empfehlung zur PR-Eröffnung bei offenen oder fehlgeschlagenen Pflichtprüfungen.
+Beginne den **englischen PR-Titel** mit der exakten Issue-Kennung, etwa `V2-A01 Enforce architecture boundaries`. Verwende die folgende englische Vorlage als PR-Beschreibung. Setze bei einem PR auf den Standardbranch (aktuell `main`) für das zugewiesene Teilissue eine eigene Zeile wie `Closes #74` in die Beschreibung. Nenne das Hauptissue separat als `Refs #72`. Bei einer anderen bestätigten Basis verwende für beide `Refs` und melde Davide die ausstehende Schliessung. Ändere dafür nie die PR-Basis. Fülle jeden Abschnitt aus. Ersetze alle Platzhalter, schreibe bei leeren Rubriken «None» und bei fehlender Prüfung «Not checked» mit Grund. Bei einem Abbruch den Stand als blockiert kennzeichnen. Keine Empfehlung zur PR-Eröffnung bei offenen oder fehlgeschlagenen Pflichtprüfungen.
 
 ```markdown
 ## Goal and state
 
-- Sub-issue #<number> · Main issue #<number>
+Closes #<sub-issue-number>
+
+Refs #<main-issue-number>
+
 - <Goal, result and scope still blocked>
 - Main check before starting · <local SHA, fetched SHA, finding>
 - PR base <branch and SHA> · Task branch <name> · Head <SHA>
@@ -93,9 +85,9 @@ Beginne den **englischen PR-Titel** mit der exakten Issue-Kennung, etwa `V2-A01 
 ## Einen PR pro Teilissue betreuen
 
 1. Suche vor dem ersten GitHub-Schreibzugriff nach dem PR für das zugewiesene Issue, den Aufgabenbranch und die bestätigte Basis in `LittleDavide/Endfield-Werkbank`. Prüfe auch geschlossene und gemergte PRs. Bei widersprüchlicher Zuordnung, fremdem Fork oder abgeschlossenem PR zuerst mit Davide klären.
-2. Prüfe vor jedem Push das tatsächliche Push-Ziel von `origin`, den aktiven Branch, die getestete SHA und alle ausgehenden Commits. Bei einem bestehenden PR muss der Remote-Branch zu diesem PR gehören und sein aktueller Stand im lokalen Head enthalten sein. Bei fremden ausgehenden Commits, unerwarteten Änderungen oder abweichendem Ziel stoppen und Davide informieren. Keine Zugangsdaten ausgeben.
+2. Prüfe vor jedem Push das tatsächliche Push-Ziel von `origin`, den aktiven Branch, die getestete SHA und alle ausgehenden Commits. Der zugewiesene Branch muss weiterhin auf `origin` existieren und sein aktueller Stand im lokalen Head enthalten sein. Prüfe bei bestehendem PR auch dessen Head-Branch. Bei fremden ausgehenden Commits, unerwarteten Änderungen oder abweichendem Ziel stoppen und Davide informieren. Keine Zugangsdaten ausgeben.
 3. Pushe nur den geprüften Stand mit explizitem Ziel, etwa `git push -u origin HEAD:refs/heads/<Aufgabenbranch>`. Ersetze den Platzhalter durch den geprüften Branchnamen. Prüfe danach auf GitHub, ob der Remote-Head dem getesteten lokalen Commit entspricht. Bei fehlenden oder roten lokalen Pflichtprüfungen, abweichendem Head oder ungeklärtem Umfang keinen PR eröffnen und keine Korrektur als erledigt melden. Prüfe vor jedem weiteren Beitrag erneut den PR-Head. Hat er sich geändert, prüfe zuerst den neuen Stand.
-4. Erstelle bei der ersten Übergabe den PR gegen die bestätigte Basis mit dem vollständigen Bericht. Aktualisiere bei Nachbesserungen denselben PR, auch wenn Davide ihn eröffnet hat. Lies die Beschreibung vor der Änderung erneut. Prüfe danach auf GitHub Titel, Basis, Head und gespeicherten Text. Verändere keine fremden Inhalte und keinen bestehenden Draft-Status.
+4. Erstelle bei der ersten Übergabe den PR gegen die bestätigte Basis mit dem vollständigen Bericht. Aktualisiere bei Nachbesserungen denselben PR, auch wenn Davide ihn eröffnet hat. Lies die Beschreibung vor der Änderung erneut. Prüfe danach auf GitHub Titel, Basis, Head und gespeicherten Text. Kontrolliere bei einem PR auf den Standardbranch, dass nur das Teilissue zur automatischen Schliessung verknüpft ist. Melde fehlende, zusätzliche oder nicht überprüfbare Verknüpfungen an Davide. Schliesse selbst keine Issues. Verändere keine fremden Inhalte und keinen bestehenden Draft-Status.
 5. Melde Davide auf Deutsch den PR-Link, die geprüfte SHA, Tests, CI-Stand und offene Punkte. Unterscheide lokale Ergebnisse von GitHub-Checks für genau diesen Head. Bestätige nur tatsächlich ausgeführte Schritte. Ein PR-Titel allein belegt kein gestartetes Review.
 6. Fehlen Schreibrechte, liefere Davide den englischen Titel und den vollständigen Bericht in einem kopierbaren Markdown-Block sowie ausstehende Antworten je Thread. Bei unklarem Schreibergebnis zuerst auf GitHub nachsehen, damit weder PRs noch Antworten doppelt entstehen.
 
