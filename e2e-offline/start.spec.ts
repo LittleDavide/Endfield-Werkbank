@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { Plan } from '../packages/engine/data/plan';
-import { dist, servePackage, watchBrowser } from './offlinePackage';
+import { dist, openPackage, servePackage } from './offlinePackage';
 
 function grid(page: Page, size: number) {
   return page
@@ -70,11 +70,11 @@ async function withPackageCopy(check: (copy: string) => Promise<void>) {
 }
 
 test('starts the built package offline and restores both regions', async ({
-  context,
-  page,
+  browser,
 }) => {
   const server = await servePackage(dist);
-  const browser = await watchBrowser(context, server.origin);
+  const app = await openPackage(browser, server);
+  const { page } = app;
   try {
     await page.goto(server.origin);
     await expect(
@@ -113,88 +113,119 @@ test('starts the built package offline and restores both regions', async ({
     );
   } finally {
     // Also after a failed step, so the report names what the page tried.
-    expect.soft(browser.blocked, 'blocked requests').toEqual([]);
-    expect.soft(browser.errors, 'browser errors').toEqual([]);
+    expect.soft(app.blocked, 'blocked requests').toEqual([]);
+    expect.soft(app.errors, 'browser errors').toEqual([]);
+    expect.soft(server.refused, 'refused by the proxy').toEqual([]);
     expect
       .soft(
         server.requests.filter(({ status }) => status !== 200),
         'missing files',
       )
       .toEqual([]);
+    await app.close();
     await server.close();
   }
 });
 
 test('blocks and reports every attempt to leave the package', async ({
-  context,
-  page,
+  browser,
 }) => {
   const server = await servePackage(dist);
-  // A second loopback origin with the same files. The DNS rule lets it through.
+  // A second loopback service with the same files. The DNS rule lets it through.
   const neighbour = await servePackage(dist);
+  const app = await openPackage(browser, server);
+  const { page } = app;
   try {
-    const browser = await watchBrowser(context, server.origin);
     await page.goto(server.origin);
     await plannerReady(page, 80);
     const entry = await page.locator('script[type=module]').getAttribute('src');
     const foreignAsset = new URL(entry!, neighbour.origin).href;
-    const socketOrigin = server.origin.replace('http:', 'ws:');
+    const sharedFetch = `${neighbour.origin}/api/from-shared-worker`;
+    const pageSocket = `${server.origin}/page-socket`.replace('http', 'ws');
+    const workerSocket = `${neighbour.origin}/api/worker-socket`.replace(
+      'http',
+      'ws',
+    );
+    const sharedSocket = `${neighbour.origin}/api/shared-socket`.replace(
+      'http',
+      'ws',
+    );
 
     await page.evaluate(
-      async ({ foreignAsset, socketOrigin }) => {
+      async (to) => {
+        const script = (code: string) =>
+          URL.createObjectURL(
+            new Blob([code], { type: 'application/javascript' }),
+          );
         await fetch('/api/catalog/current').catch(() => {});
         await fetch('https://catalog.invalid/page', { mode: 'no-cors' }).catch(
           () => {},
         );
-        await fetch(foreignAsset, { mode: 'no-cors' }).catch(() => {});
+        await fetch(to.foreignAsset, { mode: 'no-cors' }).catch(() => {});
         await fetch('/index.html').catch(() => {});
-        const socket = new WebSocket(`${socketOrigin}/page-socket`);
+        const socket = new WebSocket(to.pageSocket);
         await new Promise((done) => (socket.onclose = done));
 
-        const source = `fetch('${location.origin}/api/from-worker')
-          .catch(() => {})
-          .then(() => {
-            const socket = new WebSocket('${socketOrigin}/worker-socket');
-            socket.onclose = () => postMessage('done');
-          });`;
         const worker = new Worker(
-          URL.createObjectURL(
-            new Blob([source], { type: 'application/javascript' }),
-          ),
+          script(`fetch('${location.origin}/api/from-worker')
+            .catch(() => {})
+            .then(() => {
+              const socket = new WebSocket('${to.workerSocket}');
+              socket.onclose = () => postMessage('done');
+            });`),
         );
         await new Promise((done) => (worker.onmessage = done));
         worker.terminate();
+
+        // Neither the request filter nor the page events see a shared worker.
+        const shared = new SharedWorker(
+          script(`onconnect = async ({ ports }) => {
+            await fetch('${to.sharedFetch}', { mode: 'no-cors' })
+              .catch(() => {});
+            const socket = new WebSocket('${to.sharedSocket}');
+            socket.onclose = () => ports[0].postMessage('done');
+          };`),
+        );
+        await new Promise((done) => (shared.port.onmessage = done));
       },
-      { foreignAsset, socketOrigin },
+      { foreignAsset, sharedFetch, pageSocket, workerSocket, sharedSocket },
     );
 
-    expect(browser.blocked).toEqual([
-      `${server.origin}/api/catalog/current`,
-      'https://catalog.invalid/page',
-      foreignAsset,
-      `${server.origin}/index.html`,
-      `${socketOrigin}/page-socket`,
-      `${server.origin}/api/from-worker`,
-    ]);
     await expect
-      .poll(() => browser.errors)
-      .toContain(`Unblocked WebSocket ${socketOrigin}/worker-socket`);
-    // Only the worker socket, which cannot be aborted, reaches a server.
+      .poll(() => [...app.blocked].sort())
+      .toEqual(
+        [
+          `${server.origin}/api/catalog/current`,
+          'https://catalog.invalid/page',
+          foreignAsset,
+          `${server.origin}/index.html`,
+          pageSocket,
+          `${server.origin}/api/from-worker`,
+          workerSocket,
+        ].sort(),
+      );
+    const tunnel = (origin: string) => `CONNECT ${new URL(origin).host}`;
+    expect(server.refused).toEqual([
+      tunnel(server.origin),
+      tunnel(neighbour.origin),
+      `GET ${sharedFetch}`,
+      tunnel(neighbour.origin),
+    ]);
     expect(
       server.requests
         .map(({ path }) => path)
         .filter((path) => path !== '/' && !path.startsWith('/assets/')),
-    ).toEqual(['/worker-socket']);
-    expect(neighbour.requests).toEqual([]);
+    ).toEqual([]);
+    expect([...neighbour.requests, ...neighbour.refused]).toEqual([]);
   } finally {
+    await app.close();
     await neighbour.close();
     await server.close();
   }
 });
 
 test('reports uncaught script errors of an otherwise working start', async ({
-  context,
-  page,
+  browser,
 }) => {
   await withPackageCopy(async (copy) => {
     const index = join(copy, 'index.html');
@@ -209,12 +240,12 @@ test('reports uncaught script errors of an otherwise working start', async ({
     await writeFile(index, html.replace('</body>', `${script}</body>`));
 
     const server = await servePackage(copy);
+    const app = await openPackage(browser, server);
     try {
-      const browser = await watchBrowser(context, server.origin);
-      await page.goto(server.origin);
-      await plannerReady(page, 80);
+      await app.page.goto(server.origin);
+      await plannerReady(app.page, 80);
       await expect
-        .poll(() => browser.errors)
+        .poll(() => app.errors)
         .toEqual(
           expect.arrayContaining([
             'offline-control-page',
@@ -222,6 +253,7 @@ test('reports uncaught script errors of an otherwise working start', async ({
           ]),
         );
     } finally {
+      await app.close();
       await server.close();
     }
   });
@@ -235,7 +267,7 @@ for (const { asset, pattern, starts } of [
     starts: true,
   },
 ]) {
-  test(`detects a package without its ${asset}`, async ({ context, page }) => {
+  test(`detects a package without its ${asset}`, async ({ browser }) => {
     await withPackageCopy(async (copy) => {
       const found = (await readdir(join(copy, 'assets'))).filter((name) =>
         pattern.test(name),
@@ -244,8 +276,9 @@ for (const { asset, pattern, starts } of [
       await rm(join(copy, 'assets', found[0]!));
 
       const server = await servePackage(copy);
+      const app = await openPackage(browser, server);
+      const { page } = app;
       try {
-        const browser = await watchBrowser(context, server.origin);
         await page.goto(server.origin);
         if (starts) await plannerReady(page, 80);
         else await expect(page.getByRole('alert')).toBeVisible();
@@ -254,10 +287,11 @@ for (const { asset, pattern, starts } of [
         );
         const path = `/assets/${found[0]}`;
         await expect
-          .poll(() => browser.errors)
+          .poll(() => app.errors)
           .toContain(`HTTP 404 ${server.origin}${path}`);
         expect(server.requests).toContainEqual({ path, status: 404 });
       } finally {
+        await app.close();
         await server.close();
       }
     });
