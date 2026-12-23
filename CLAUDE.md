@@ -28,6 +28,7 @@ Für #73 lautet der Befehl `git switch -c V2-A01-enforce-architecture-boundaries
 ## Bearbeiten
 
 1. Lies die eine zugewiesene GitHub-Aufgabe und Davides Antworten. Falls GitHub nicht lesbar ist, bitte um den Text der Aufgabe. Prüfe `git status --short --branch`, `git rev-parse HEAD` und vorhandene Diffs. Kontrolliere das Ziel und die Voraussetzungen vor dem ersten Schreibzugriff.
+   Bei geänderten Verträgen oder Bedienabläufen aktualisiere die direkt betroffene Dokumentation. Melde darüber hinaus nötige Anpassungen am [Projektstand](docs/project/CURRENT-STATE.md) in der Übergabe. Eine Roadmap allein ist kein Implementierungsauftrag.
 2. Nutze Einstiegspfade, Ausschlüsse und Abnahmekriterien des Issues. Prüfe vorhandene Tests. Reproduziere den Fehler vor dem Fix. Bearbeite nur diese Aufgabe. Kein selbst gewähltes Folgeticket, kein Sammelumbau.
 3. Fehlt eine fachliche Entscheidung, formuliere die Frage für genau dieses Issue mit Optionen, Empfehlung und Auswirkung. Übergib sie Davide als Text. Fahre mit unabhängigen Punkten fort. Erfinde keine Werte und entscheide keine offenen Produktfragen.
 4. Implementiere den kleinsten vollständigen Diff samt zugehörigen Tests. Keine Änderung an Arbeitsregeln, Testhürden, Berechtigungen oder Releases zur Umgehung des Auftrags. Keine privaten Daten oder echten Speicherbestände verwenden.

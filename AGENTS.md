@@ -5,8 +5,13 @@
 - **Davide** entscheidet Produktfragen und Umfang. Nur Davide pusht, eröffnet Pull Requests und entscheidet über Merge und Veröffentlichung.
 - **Claude Code** implementiert genau das zugewiesene Issue, ergänzt passende Tests und übergibt den geprüften Stand an Davide. Er darf einen lokalen Aufgabenbranch erstellen und dort ausschliesslich eigene Änderungen für dieses Issue stagen und lokal committen. Die verbindliche Übergabe steht in [CLAUDE.md](CLAUDE.md).
 - **Codex** plant die Aufgaben und prüft die PRs unabhängig. Im Review Änderungen und Risiken benennen, keine Fixes in den Branch schreiben. Das Gesamt-Review gehört zu Codex. Davide entscheidet über die Integration.
+- **Dot** kann auf Davides Auftrag die Planung und Issue-Pflege einer freigegebenen Phase sowie ein ausdrücklich zugewiesenes PR-Review vertreten. [DOT.md](DOT.md) und die [Übergabe](docs/project/HANDOVER.md) regeln den Umfang. Keine Umsetzung, Genehmigung oder Gesamtprüfung durch Dot.
 - Über die ausdrücklich erlaubten Schritte hinaus sind Änderungen am Git-Index, Commits, Pushes, PRs, Tags, Merges, Deployments und Releases nur mit gesondertem Auftrag zulässig. Keine Branches löschen oder umschreiben, keine fremden Änderungen verwerfen. Keine eigenständige Änderung von Berechtigungen, Sichtbarkeit oder Lizenzen.
 - Ein Teilissue, ein lokaler Branch, ein späterer PR. Für Nachbesserungen denselben Branch nutzen. Nicht auf `main` oder einem Integrationsbranch arbeiten. Vor dem Start Arbeitsbaum, Basis und vorhandene Änderungen prüfen. Bei Überschneidungen Davide den konkreten Konflikt nennen.
+
+## Projektkontext und Pflege
+
+Für Planung und Vertretung mit dem [Projektstand](docs/project/CURRENT-STATE.md) beginnen. Dort sind Vision, Architektur, Entscheidungen, Roadmap, Issue-Regeln und Übergabe verlinkt. Bei jedem betroffenen Auftrag die tatsächlich geänderten Verträge, Abläufe und bestätigten Entscheidungen im selben Umfang dokumentieren. Fortschritt am Integrationsstand belegen. Codex gleicht die Projektdokumente beim Phasenwechsel ab. Dot pflegt den beauftragten Issue-Stand und meldet nötige Dateianpassungen. Claude beschränkt sich auf das Teilissue und direkt zugehörige Dokumentation.
 
 ## Arbeitsauftrag
 
