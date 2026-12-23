@@ -6,17 +6,25 @@ import viteConfig from '../../../vite.config';
 /** Reads a repository file by its slash-separated path. */
 type Read = (file: string) => string | undefined;
 
-const framework = {
-  forbidden: /^(node_modules\/)?(react|react-dom|pixi\.js|@pixi\/[^/]+)(\/|$)/,
-  rule: 'Engine and editor stay free of React and PixiJS',
-};
+const sharedRules = [
+  {
+    forbidden:
+      /^(node_modules\/)?(react|react-dom|pixi\.js|@pixi\/[^/]+)(\/|$)/,
+    rule: 'Engine and editor stay free of React and PixiJS',
+  },
+  {
+    // Its targets are patterns, so the whole feature is off limits.
+    forbidden: /^import\.meta\.glob$/,
+    rule: 'Engine and editor must not use import.meta.glob',
+  },
+];
 
 const boundaries = [
   {
     area: 'packages/engine/',
     rules: [
       { forbidden: /^apps\//, rule: 'Engine must not import an app' },
-      framework,
+      ...sharedRules,
     ],
   },
   {
@@ -26,7 +34,7 @@ const boundaries = [
         forbidden: /^apps\/web\/(ui|render)\//,
         rule: 'Editor must not import UI or rendering',
       },
-      framework,
+      ...sharedRules,
     ],
   },
 ];
@@ -36,9 +44,31 @@ const { options } = ts.convertCompilerOptionsFromJson(
   '/',
 );
 
+/** The module in `new Worker(new URL('…', …))`, which Vite bundles. */
+function workerModuleOf(node: ts.Node) {
+  const nameOf = (node: ts.Node) => (ts.isIdentifier(node) ? node.text : '');
+  if (!ts.isNewExpression(node)) return;
+  if (!/^(Shared)?Worker$/.test(nameOf(node.expression))) return;
+  const url = node.arguments?.[0];
+  if (!url || !ts.isNewExpression(url) || nameOf(url.expression) !== 'URL')
+    return;
+  const module = url.arguments?.[0];
+  // A URL is relative to its module even without a leading `./`.
+  if (module && ts.isStringLiteralLike(module))
+    return module.text.replace(/^(?![./])/, './');
+}
+
 function specifiersOf(file: string, source: string) {
   const specifiers = new Set<string>();
   const visit = (node: ts.Node) => {
+    const worker = workerModuleOf(node);
+    if (worker) specifiers.add(worker);
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ts.isMetaProperty(node.expression) &&
+      node.name.text === 'glob'
+    )
+      specifiers.add('import.meta.glob');
     // The `react-jsx` transform turns JSX into an import of the React runtime.
     if (ts.isJsxOpeningLikeElement(node) || ts.isJsxFragment(node))
       specifiers.add('react/jsx-runtime');

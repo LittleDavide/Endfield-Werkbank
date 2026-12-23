@@ -19,7 +19,8 @@ it('allows domain imports and packages that only look like frameworks', () => {
     check({
       'apps/web/editor/a.ts': `
         import { cellKey } from '../../../packages/engine/domain/geometry';
-        import 'react-window';`,
+        import 'react-window';
+        new URL('../ui/icon.png', import.meta.url);`,
       'packages/engine/domain/geometry.ts': '',
     }),
   ).toEqual([]);
@@ -81,8 +82,40 @@ it.each<[string, Record<string, string>, string]>([
     },
     'apps/web/editor/a.ts -> apps/web/workers/worker.ts -> apps/web/ui/App.tsx',
   ],
+  [
+    'a worker created from a URL',
+    {
+      'apps/web/editor/a.ts':
+        "new Worker(new URL('../workers/worker.ts', import.meta.url));",
+      'apps/web/workers/worker.ts': "import '../ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> apps/web/workers/worker.ts -> apps/web/ui/App.tsx',
+  ],
+  [
+    'a shared worker next to the module',
+    {
+      'apps/web/editor/a.ts':
+        "new SharedWorker(new URL('b.ts', import.meta.url));",
+      'apps/web/editor/b.ts': "import '../ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> apps/web/editor/b.ts -> apps/web/ui/App.tsx',
+  ],
 ])('reports the whole chain of %s', (_, files, chain) => {
   expect(check(files)).toEqual([`${chain}: ${editorRule}`]);
+});
+
+it('rejects import.meta.glob, whose targets it does not expand', () => {
+  expect(
+    check({
+      'apps/web/editor/a.ts':
+        "export const m = import.meta.glob('../ui/*.tsx');",
+      'apps/web/ui/Probe.tsx': '',
+    }),
+  ).toEqual([
+    'apps/web/editor/a.ts -> import.meta.glob: Engine and editor must not use import.meta.glob',
+  ]);
 });
 
 it('finds no violation in the production modules', () => {
