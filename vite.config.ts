@@ -39,6 +39,8 @@ export default defineConfig({
       'apps/**/*.test.ts',
       'packages/**/*.test.ts',
       'scripts/ci-cosmetic.test.mjs',
+      'scripts/ci-plan.test.mjs',
+      'scripts/reference-cases.test.mjs',
     ],
   },
 });

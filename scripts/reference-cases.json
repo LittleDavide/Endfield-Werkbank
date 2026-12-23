@@ -1,0 +1,143 @@
+[
+  {
+    "id": "A01",
+    "runner": "vitest",
+    "file": "apps/web/tests/architecture.test.ts",
+    "cases": [
+      "allows domain imports and packages that only look like frameworks",
+      "rejects in packages/engine/sim/a.ts: import '../../../apps/web/ui/App';",
+      "rejects in apps/web/editor/a.ts: import { App } from '../ui/App';",
+      "rejects in apps/web/editor/a.ts: import type { C } from '../render/x';",
+      "rejects in apps/web/editor/a.ts: type C = import('../render/x').C;",
+      "rejects in apps/web/editor/a.ts: const x = () => import('../render/x');",
+      "rejects in apps/web/editor/a.ts: import '../ui/x.css?inline';",
+      "rejects in apps/web/editor/a.ts: import { useState } from 'react';",
+      "rejects in packages/engine/sim/a.ts: import 'react-dom/client';",
+      "rejects in packages/engine/sim/a.ts: export * from 'pixi.js/app';",
+      "rejects in apps/web/editor/a.ts: import x = require('@pixi/x');",
+      "rejects in packages/engine/sim/a.tsx: export const a = () => <div><br /><br /></div>;",
+      "rejects in apps/web/editor/a.tsx: export const a = <></>;",
+      "reports the whole chain of a re-export through a neutral module",
+      "reports the whole chain of a path from the Vite root",
+      "reports the whole chain of a worker import",
+      "reports the whole chain of a worker created from a URL",
+      "reports the whole chain of a shared worker next to the module",
+      "rejects import.meta.glob, whose targets it does not expand",
+      "finds no violation in the production modules"
+    ]
+  },
+  {
+    "id": "A02",
+    "runner": "vitest",
+    "file": "apps/api/catalogParity.test.ts",
+    "cases": [
+      "holds the reference values offline",
+      "local reader > holds the reference values",
+      "local reader > serves the offline packs unchanged",
+      "local reader > separates byte integrity from semantic deviations",
+      "derives the tal-iv models from the pack",
+      "derives the wuling models from the pack",
+      "reports what a single site model loses or changes",
+      "reports a repeated recipe",
+      "reports a repeated building",
+      "reports a repeated site",
+      "reports categories out of order",
+      "reports buildings out of order",
+      "reports a sub-site in front of the main site",
+      "names region, entry and property of a moved port on a copy",
+      "reports a missing site and an additional pack"
+    ]
+  },
+  {
+    "id": "A02",
+    "runner": "vitest",
+    "file": "apps/web/tests/bundled.test.ts",
+    "cases": [
+      "bundles the committed and referenced packs for the offline build"
+    ]
+  },
+  {
+    "id": "A03",
+    "runner": "bun",
+    "file": "scripts/factory-proposal.cli.test.ts",
+    "cases": [
+      "returns the same usable JSON from stdin and a file without modifying the input: ferrium.json",
+      "returns the same usable JSON from stdin and a file without modifying the input: ferrium-limited.json",
+      "refuses a response with no production in plan and report",
+      "refuses a response with another depot inflow",
+      "refuses a response with an emptied locked site report",
+      "refuses a response with another goal item",
+      "refuses a response with another goal site",
+      "refuses a response with another requested amount",
+      "refuses a response with another hourly rate",
+      "reports invalid CLI input on stderr and exits unsuccessfully: JSON",
+      "reports invalid CLI input on stderr and exits unsuccessfully: Invalid request (version)",
+      "reports invalid CLI input on stderr and exits unsuccessfully: Schema 1",
+      "reports invalid CLI input on stderr and exits unsuccessfully: Unknown site in region wuling: typo_missing_site",
+      "reports invalid CLI input on stderr and exits unsuccessfully: Goal IDs must be unique",
+      "reports invalid CLI input on stderr and exits unsuccessfully: Usage:",
+      "proposes sustainable Jincao Tea at Tianwangping with other sites locked",
+      "proposes sustainable Jincao Tea at Tianwangping with other sites unlocked",
+      "honors plan $planEventTagsand request $eventTagsfor production goals",
+      "honors plan $planEventTagsand request [] for production goals",
+      "honors plan $planEventTagsand request [ \"activity:activity-limited-formula-1\" ] for production goals",
+      "honors plan $planEventTagsand request [ \"activity:activity-limited-formula-2\" ] for production goals",
+      "honors plan $planEventTagsand request [] for event goals",
+      "honors plan [] and request [ \"activity:activity-limited-formula-1\" ] for event goals",
+      "honors plan [ \"activity:activity-limited-formula-1\" ] and request [ \"activity:activity-limited-formula-2\" ] for event goals",
+      "honors plan [ \"activity:activity-limited-formula-2\" ] and request $eventTagsfor production goals",
+      "plans raw-feed Hetonite with a depot acid return and no extraction"
+    ]
+  },
+  {
+    "id": "A04",
+    "runner": "vitest",
+    "file": "apps/web/ui/planSession.test.ts",
+    "cases": [
+      "keeps the unchanged reference file through import, save and reopen",
+      "keeps synthetic cases, empty events through import, save and reopen",
+      "keeps synthetic cases, one event through import, save and reopen",
+      "keeps a layout edit on a Wuling site through autosave and reopen",
+      "keeps an unknown building selectable and removable after reopening",
+      "keeps the active and stored plan when importing a truncated file",
+      "keeps the active and stored plan when importing schema 1",
+      "keeps the active and stored plan when importing a later schema",
+      "keeps the active and stored plan when importing an invalid rotation",
+      "keeps the active and stored plan when importing a repeated entity ID",
+      "keeps the active and stored plan when importing a repeated site ID",
+      "keeps the active and stored plan when importing a repeated region ID",
+      "keeps the active and stored plan when importing a transfer of an unknown item",
+      "keeps the active and stored plan when importing a second PAC on one site",
+      "keeps an unsaved edit when an import is rejected",
+      "keeps the active plan and layouts when an imported copy cannot be saved"
+    ]
+  },
+  {
+    "id": "A05",
+    "runner": "vitest",
+    "file": "apps/web/tests/buildLimitParity.test.ts",
+    "cases": [
+      "allows two bus ports at the core, marks the third and keeps the import repairable",
+      "allows all three bus ports of the same plan at Old Dam",
+      "marks the seventeenth forge across connected sites and accepts a repaired copy",
+      "does not compile the dock behind the third core bus port (#66)",
+      "does not compile the forge above the regional limit (#66)"
+    ],
+    "expectedFailures": [
+      "does not compile the dock behind the third core bus port (#66)",
+      "does not compile the forge above the regional limit (#66)"
+    ]
+  },
+  {
+    "id": "A06",
+    "runner": "playwright",
+    "file": "e2e-offline/start.spec.ts",
+    "cases": [
+      "starts the built package offline and restores both regions",
+      "blocks and reports every attempt to leave the package",
+      "reports uncaught script errors of an otherwise working start",
+      "detects a package without its region data",
+      "detects a package without its interface font"
+    ]
+  }
+]

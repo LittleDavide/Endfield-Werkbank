@@ -8,6 +8,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '../e2e-offline',
   outputDir: '../test-results/offline',
+  // scripts/reference-cases.mjs reads which cases really ran.
+  reporter: [['list'], ['json', { outputFile: '../.reference-offline.json' }]],
   use: {
     browserName: 'chromium',
     headless: true,

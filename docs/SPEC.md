@@ -56,7 +56,7 @@ packages/engine/
 
 Bun 1.3.14 installiert mit `bun install` die Abhängigkeiten und führt die Projektskripte aus. Der Playwright-Testrunner läuft unter Node.js.
 
-Mit `bun run` stehen `dev`, `build`, `typecheck`, `lint`, `test`, `e2e` und `check` zur Verfügung. `bun run check` führt `format:check`, `typecheck`, `lint`, `test` und `build` aus.
+Mit `bun run` stehen `dev`, `build`, `typecheck`, `lint`, `test`, `e2e` und `check` zur Verfügung. `bun run check` führt `format:check`, `typecheck`, `lint`, `test`, die Wuling-Abnahme, `test:cli`, die Prüfung der Referenzfälle und `build` aus.
 
 ## 4. Bedienung (Handling)
 

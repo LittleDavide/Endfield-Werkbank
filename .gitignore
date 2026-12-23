@@ -5,6 +5,9 @@ coverage/
 /.cache/
 playwright-report/
 test-results/
+/.reference-cli.xml
+/.reference-offline.json
+/.reference-vitest.json
 playwright/.cache/
 *.tsbuildinfo
 *.log
@@ -27,3 +30,9 @@ Thumbs.db
 !/scripts/wuling-calculator-acceptance.ts
 /simulation/
 !/scripts/release-licenses.mjs
+!/scripts/ci-plan.mjs
+!/scripts/ci-plan.test.mjs
+!/scripts/reference-cases.mjs
+!/scripts/reference-cases.test.mjs
+!/scripts/reference-cases.json
+!/scripts/reference-reporter.mjs

@@ -1,19 +1,56 @@
 # Entwicklung und Releases
 
-`bun run check` prüft Formatierung, Typen, Lint, Tests und Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Die Browser-Konfiguration liegt in `config/playwright.config.ts`. Die Prettier-Regeln stehen in `package.json`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
+`bun run check` prüft Formatierung, Typen, Lint, Tests, die Referenzfälle und den Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Die Browser-Konfiguration liegt in `config/playwright.config.ts`. Die Prettier-Regeln stehen in `package.json`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
 
-`bun run e2e:offline` baut das statische Paket und prüft `dist/` in Chromium ohne Dev-Server, API und Internet. Konfiguration in `config/playwright.offline.config.ts`, Tests in `e2e-offline/`. Der Lauf gehört weder zu `bun run e2e` noch zu den GitHub-Checks.
+`bun run e2e:offline` baut das statische Paket und prüft `dist/` in Chromium ohne Dev-Server, API und Internet. Konfiguration in `config/playwright.offline.config.ts`, Tests in `e2e-offline/`. Der Lauf gehört nicht zu `bun run e2e` oder `bun run check`. In GitHub läuft er im Job `Browser (Chromium)` mit dem Paket aus dem Build-Job.
 
 ## GitHub-Checks
 
-Entwurfs-PRs starten keine Testjobs. «Ready for review» löst die vorgesehenen Checks automatisch aus, auch ohne neuen Commit. Wird ein PR wieder zum Entwurf, endet ein noch laufender PR-Check. Lokale Vorabtests bleiben Pflicht.
+Jeder ausgelöste Lauf baut den geprüften Stand mit `bun run build`, auch bei Entwürfen und reiner Dokumentation. Der Build-Job wartet auf keinen anderen Job. Danach laufen nur die Prüfungen, die zum gesamten Diff passen. `scripts/ci-plan.mjs` wählt sie aus und schreibt die Gründe ins Protokoll des Jobs `Select checks`. Lokale Vorabtests bleiben Pflicht.
 
-Jeder PR ausserhalb des Entwurfsmodus baut zusätzlich das Docker-Image und prüft die SPA und die Katalog-API über den veröffentlichten lokalen Port. Nach dem erneuten Erstellen des Containers müssen die SQLite-Dateien im selben Volume und die drei API-Prüfsummen erhalten sein. Der Job entfernt danach sein isoliertes Test-Volume.
+| Geänderte Pfade                                                                 | Prüfungen zusätzlich zum Build                                                   |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `README.md`, `docs/**/*.md`, `AGENTS.md`, `CLAUDE.md`, `DOT.md`                 | Format                                                                           |
+| CLI-Vertragstest und seine Fälle                                                | Format, Typen, Lint, CLI                                                         |
+| `scripts/factory-proposal.ts`                                                   | zusätzlich `calculator.test.ts`, das die CLI startet                             |
+| `apps/web/`, `data/names/`, `data/modeler-build-limits.json`, `reference/game/` | Web-Tests, volle Chromium-Suite, Offline-Paket, Compose                          |
+| `apps/api/`                                                                     | API-Tests, `e2e/catalog.spec.ts`, Compose. Bei `apps/api/import/` auch Web-Tests |
+| `packages/`, `data/packs/`, `data/planning/`                                    | alles                                                                            |
+| `Dockerfile`, `compose.yaml`, `.dockerignore`                                   | Compose                                                                          |
+| CI, Projektkonfiguration, unbekannte Pfade, leerer Diff oder unklare Basis      | alles                                                                            |
 
-Code-PRs in Review und Release-Läufe führen die volle Chromium-Suite aus. Nach dem Merge auf `main` laufen Code-, CLI- und Build-Checks und ein Browser-Kurztest. Reine Markdown-PRs verwenden den Formatcheck. Zusätzliche Bilddateien können den vollständigen Lauf auslösen. Neue Commits brechen ältere Läufe desselben PRs ab.
-`Checks (Chromium)` ist der gemeinsame Abschlusscheck und wird nur grün,
-wenn die für diesen Lauf vorgesehenen Jobs bestanden sind. Bei Browsertest-Fehlern liegen die verfügbaren
-Testdetails für sieben Tage als Artefakt beim Lauf.
+Die Tabelle ist die Übersicht. Massgebend sind die Regeln im Skript, etwa für einzelne Testdateien, die nur ihre Gruppe starten. Mehrere Änderungen ergeben die Summe ihrer Prüfungen. Umbenennungen zählen mit altem und neuem Pfad. `scripts/ci-plan.test.mjs` vergleicht die Regeln mit den tatsächlichen Importen und läuft bei jeder Codeänderung.
+
+Je nach Auslöser gilt zusätzlich:
+
+- **Entwurfs-PR.** Nur Build. «Ready for review» löst die Prüfungen aus, auch ohne neuen Commit. Wird ein PR wieder zum Entwurf, endet ein noch laufender PR-Check.
+- **Pull Request.** Auswahl nach Tabelle. Neue Commits brechen ältere Läufe desselben PRs ab.
+- **Push auf `main`.** Auswahl über den ganzen Push, mit denselben Prüfungen wie im Pull Request. Nichts belegt, dass ein gepushter Stand vorher in einem PR geprüft wurde. Jeder Push hat seinen eigenen Lauf, damit kein wartender Lauf von einem neueren ersetzt wird.
+- **Manueller Lauf und Release.** Alles, auch Compose. Ein Release packt das Archiv erst, wenn Build und alle Prüfungen bestanden sind.
+- **`cosmetic/`-Branch mit reiner Darstellungsänderung.** Voller Codecheck ohne Chromium.
+
+`Checks (Chromium)` ist der gemeinsame Abschlusscheck. Er verlangt den Build und jeden ausgewählten Job. Ein fehlender, abgebrochener oder übersprungener Pflichtjob macht ihn rot. Bei Entwürfen wird er übersprungen. Bei Browsertest-Fehlern liegen die verfügbaren Testdetails für sieben Tage als Artefakt beim Lauf.
+
+Der Compose-Job baut das Docker-Image und prüft die SPA und die Katalog-API über den veröffentlichten lokalen Port, beim Upgrade vom Pilotstand und bei einer Neuinstallation. Nach dem erneuten Erstellen des Containers müssen die SQLite-Dateien im selben Volume und die drei API-Prüfsummen erhalten sein. Der Job entfernt danach seine isolierten Test-Volumes.
+
+Die Auswahl für einen Branch lässt sich lokal ansehen. Gezeigt wird die Auswahl für einen Push. Sie entspricht der eines Pull Requests ohne die `cosmetic/`-Ausnahme:
+
+```sh
+EVENT=push PUSH_BEFORE=$(git merge-base main HEAD) node scripts/ci-plan.mjs select
+```
+
+### Referenzfälle aus Phase A
+
+| Fall | Lokaler Befehl                                                               | CI-Job               |
+| ---- | ---------------------------------------------------------------------------- | -------------------- |
+| A01  | `bun run test apps/web/tests/architecture.test.ts`                           | `Code and CLI`       |
+| A02  | `bun run test apps/api/catalogParity.test.ts apps/web/tests/bundled.test.ts` | `Code and CLI`       |
+| A03  | `bun run test:cli`                                                           | `Code and CLI`       |
+| A04  | `bun run test apps/web/ui/planSession.test.ts`                               | `Code and CLI`       |
+| A05  | `bun run test apps/web/tests/buildLimitParity.test.ts`                       | `Code and CLI`       |
+| A06  | `bun run e2e:offline`                                                        | `Browser (Chromium)` |
+
+`scripts/reference-cases.json` nennt jeden Referenzfall mit Testdatei, Runner und Namen. Nach dem Testlauf liest `scripts/reference-cases.mjs` dessen Ergebnisbericht. Fehlt ein ausgewählter Referenzfall, wird er übersprungen, auch erst zur Laufzeit, oder besteht er nicht, ist der Lauf rot. Als erwarteter Fehler (`it.fails`) zählt ein Fall nur, wenn die Liste ihn unter `expectedFailures` führt, und dann nur so. `test.failing` von Bun ist in Referenzdateien nicht erlaubt. Auch eine fehlerhafte Liste, etwa mit unbekanntem Runner, macht den Lauf rot. Diese Kontrolle gehört zu `bun run check`, `bun run e2e:offline` und den beiden CI-Jobs. Die übrigen Befehle der Tabelle führen nur die Tests aus. Wer einen Referenzfall umbenennt, verschiebt oder ersetzt, passt die Liste in derselben Änderung an.
 
 Mit einer angemeldeten [GitHub CLI](https://cli.github.com/) aus dem Repo:
 
