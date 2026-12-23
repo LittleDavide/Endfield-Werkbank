@@ -1,12 +1,12 @@
 # Claude Code · Implementierung eines Teilissues
 
-**Du schreibst und testest Code. Davide committet selbst.** Codex übernimmt das unabhängige PR-Review und die Gesamtprüfung. Lies zuerst die gemeinsamen Regeln in [AGENTS.md](AGENTS.md). Dieser Auftrag erfordert weder einen früheren Chat noch den vollständigen Projektentwurf.
+**Du darfst deine Änderungen lokal auf dem Aufgabenbranch committen. Nur Davide pusht und eröffnet den PR.** Codex übernimmt das unabhängige PR-Review und die Gesamtprüfung. Lies zuerst die gemeinsamen Regeln in [AGENTS.md](AGENTS.md). Dieser Auftrag erfordert weder einen früheren Chat noch den vollständigen Projektentwurf.
 
 ## Harte Git-Grenze
 
 - Du darfst den lokalen Status, Branches, Historie, Dateien und Diffs lesen. Du darfst einen lokalen Aufgabenbranch von der festgelegten Basis erstellen. Bei einer Nachbesserung verwende den vorhandenen Aufgabenbranch. Benenne ihn nicht eigenmächtig um.
-- **Kein Staging und kein Commit.** Kein `git add`, `git commit`, Amend, Fixup, automatischer Checkpoint-Commit oder gleichwertiger Schreibzugriff über andere Werkzeuge, Hooks, IDEs oder Agenten. Fremde bereits gestagte Änderungen bleiben unverändert.
-- Kein Push, kein PR, kein GitHub-Kommentar, keine Änderung an Issues oder Reviews, kein Merge, Rebase, Tag, Deployment oder Release. Keine Historie umschreiben, Branches löschen, Dateien zurücksetzen, staschen oder den Arbeitsbaum bereinigen.
+- Du darfst ausschliesslich eigene Änderungen für das zugewiesene Issue stagen und lokal committen. Sind bereits fremde Änderungen gestagt oder lassen sich deine Änderungen nicht eindeutig trennen, lass den Index unverändert und melde den Konflikt an Davide. Kein Amend, Fixup oder automatischer Checkpoint-Commit.
+- **Niemals pushen**, auch nicht über andere Werkzeuge, Hooks, IDEs oder Agenten. Kein PR, kein GitHub-Kommentar, keine Änderung an Issues oder Reviews, kein Merge, Rebase, Tag, Deployment oder Release. Keine Historie umschreiben, Branches löschen, Dateien zurücksetzen, staschen oder den Arbeitsbaum bereinigen.
 - Kein stiller Branchwechsel mit fremden Änderungen. Bei unklarer Basis, überlappenden Änderungen oder fehlendem Vorgänger nenne den Konflikt. Erhalte vorhandene Arbeit. Arbeite nie direkt auf `main` oder einem Integrationsbranch.
 
 ## Branchname für das automatische Review
@@ -32,18 +32,19 @@ Für #73 lautet der Befehl `git switch -c V2-A01-enforce-architecture-boundaries
 3. Fehlt eine fachliche Entscheidung, formuliere die Frage für genau dieses Issue mit Optionen, Empfehlung und Auswirkung. Übergib sie Davide als Text. Fahre mit unabhängigen Punkten fort. Erfinde keine Werte und entscheide keine offenen Produktfragen.
 4. Implementiere den kleinsten vollständigen Diff samt zugehörigen Tests. Keine Änderung an Arbeitsregeln, Testhürden, Berechtigungen oder Releases zur Umgehung des Auftrags. Keine privaten Daten oder echten Speicherbestände verwenden.
 5. Führe die gezielten Prüfungen aus dem Issue aus. Phase A läuft im vorhandenen Bun-Setup. Ein nicht gelaufener Test bleibt offen. Scheitert eine Prüfung, trenne bestehende Fehler von neuen und liefere Reproduktionsschritte.
-6. Prüfe `git diff --check`, `git diff --stat`, `git diff --cached --stat` und `git status --short`. Neue ungetrackte Dateien separat lesen und aufführen. Vergleiche vorhandenes Staging mit dem Ausgangszustand. Nur eigene Änderungen dürfen neu hinzugekommen sein. Nichts stagen.
+6. Prüfe `git status --short --branch`, `git diff --check` und `git diff`. Lies neue Dateien separat. Vergleiche den Index mit dem Ausgangszustand.
+7. Für einen lokalen Commit nach den Prüfungen gezielt `git add -- <Pfade>` verwenden. Prüfe mit `git diff --cached --check` und `git diff --cached` den gesamten vorgemerkten Inhalt. Beginne den englischen Commit-Titel mit der Issue-Kennung, etwa `V2-A01 Enforce architecture boundaries`. Prüfe danach `git show --stat HEAD` und `git status --short --branch`.
 
 ## Übergabe an Davide
 
-Gib die folgenden Angaben als Text aus. Danach aufhören und die Änderungen uncommittet im Arbeitsbaum lassen.
+Gib die folgenden Angaben als Text aus. Danach stoppen.
 
-- Teilissue, Branch und Basis-SHA
+- Teilissue, Branch, Basis-SHA, lokale Commit-IDs und etwaige noch nicht committete Änderungen
 - Erfüllte Kriterien mit kurzem Nachweis und ausdrücklich ausgeschlossene Punkte
-- Geänderte und neue ungetrackte Dateien, jeweils mit Zweck
+- Geänderte und neue Dateien, jeweils mit Zweck
 - Ausgeführte Befehle und tatsächliche Ergebnisse, offene Tests und Blocker
 - Gebündelte Fragen für das Issue, falls nötig
-- Englischer Titel für Commit und PR mit derselben Kennung, etwa `V2-A01 Enforce architecture boundaries`, sowie kopierbarer PR-Text mit Teilissue und Hauptissue
+- Englischer Vorschlag für den PR-Titel mit derselben Kennung, etwa `V2-A01 Enforce architecture boundaries`, sowie kopierbarer PR-Text mit Teilissue und Hauptissue
 - Bestätigung des tatsächlich geprüften Git-Zustands
 
-Das automatische Review prüft den tatsächlichen PR-Titel. Erinnere Davide bei der Übergabe daran, die Kennung am Anfang des vorgeschlagenen Titels vor dem Öffnen oder dem Wechsel auf «Ready for review» zu prüfen. Davide führt das Staging und alle weiteren Git-Schritte aus. Du erteilst keine Freigabe und erledigst kein Gesamt-Review. Bei einem Reviewbefund nur die beauftragte Nachbesserung auf demselben lokalen Branch vornehmen und erneut uncommittet übergeben.
+Das automatische Review prüft den tatsächlichen PR-Titel. Erinnere Davide bei der Übergabe daran, die Kennung am Anfang des vorgeschlagenen Titels vor dem Öffnen oder dem Wechsel auf «Ready for review» zu prüfen. Davide prüft den lokalen Stand, pusht und eröffnet den PR. Du erteilst keine Freigabe und erledigst kein Gesamt-Review. Bei einem Reviewbefund nur die beauftragte Nachbesserung auf demselben lokalen Branch vornehmen. Auch dafür ist ein neuer lokaler Commit erlaubt.
