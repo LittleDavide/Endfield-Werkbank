@@ -10,13 +10,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  cliReport,
-  commands,
-  gate,
-  readChanges,
-  selectChecks,
-} from './ci-plan.mjs';
+import { commands, gate, readChanges, selectChecks } from './ci-plan.mjs';
+import { readManifest, reports, requiredGroups } from './reference-cases.mjs';
 
 const pr = (changes, options) =>
   selectChecks({ event: 'pull_request', changes, ...options }).selection;
@@ -56,6 +51,29 @@ const cli = {
   types: true,
   vitest: [driftGuard],
   cli: true,
+};
+
+/** The `needs` context of the final job. */
+const needs = (selection, results) => {
+  const jobs = {
+    select: 'success',
+    build: 'success',
+    code: 'success',
+    browser: 'success',
+    compose: 'success',
+    package: 'skipped',
+    ...results,
+  };
+  return Object.fromEntries(
+    Object.entries(jobs).map(([job, result]) => [
+      job,
+      {
+        result,
+        outputs:
+          job === 'select' ? { selection: JSON.stringify(selection) } : {},
+      },
+    ]),
+  );
 };
 
 describe('selection', () => {
@@ -165,7 +183,7 @@ describe('selection', () => {
 
   it.each([null, []])('runs everything for the diff %s', (changes) => {
     expect(pr(changes)).toEqual(full);
-    expect(push(changes)).toEqual({ ...full, compose: false });
+    expect(push(changes)).toEqual(full);
   });
 
   it('only builds drafts and tests once ready for review', () => {
@@ -177,23 +195,46 @@ describe('selection', () => {
     expect(pr(changes, { draft: false })).toEqual(full);
   });
 
-  it('keeps the smoke test after a merge and Compose on pull requests', () => {
-    expect(push(['apps/web/ui/App.tsx'])).toEqual({
-      ...web,
-      browser: 'smoke',
-      compose: false,
-    });
-    expect(push(['apps/api/database.ts']).browser).toBe('smoke');
+  it.each([
+    'README.md',
+    'Dockerfile',
+    'apps/api/startup.ts',
+    'apps/web/ui/App.tsx',
+    'packages/engine/sim/calculator.ts',
+    '.github/workflows/ci.yml',
+    'unknown.bin',
+  ])('selects the same for a push as for a pull request with %s', (path) => {
+    // Nothing proves that a pushed commit was tested in a pull request.
+    expect(push([path])).toEqual(pr([path]));
   });
 
-  it('runs every check and packages the archive for a release', () => {
+  it.each([
+    ['Dockerfile', ['compose']],
+    ['apps/api/startup.ts', ['browser', 'compose']],
+    ['.github/workflows/ci.yml', ['browser', 'compose']],
+    ['unknown.bin', ['browser', 'compose']],
+  ])('requires the affected jobs of a push that changes %s', (path, jobs) => {
+    const selection = push([path]);
+    const results = Object.fromEntries(
+      ['browser', 'compose'].map((job) => [
+        job,
+        jobs.includes(job) ? 'success' : 'skipped',
+      ]),
+    );
+    expect(gate(needs(selection, results))).toEqual([]);
+    for (const job of jobs)
+      expect(gate(needs(selection, { ...results, [job]: 'skipped' }))).toEqual([
+        `${job}: expected success, got skipped`,
+      ]);
+  });
+
+  it('runs every check for a manual run and packages a release', () => {
+    expect(selectChecks({ event: 'workflow_dispatch' }).selection).toEqual(
+      full,
+    );
     expect(
       selectChecks({ event: 'workflow_dispatch', release: true }).selection,
-    ).toEqual({ ...full, compose: false, package: true });
-    expect(selectChecks({ event: 'workflow_dispatch' }).selection).toEqual({
-      ...full,
-      compose: false,
-    });
+    ).toEqual({ ...full, package: true });
   });
 
   it('keeps the Chromium exception and the full code check for cosmetics', () => {
@@ -287,9 +328,46 @@ describe('commands', () => {
     );
   });
 
-  it('writes the CLI report where no folder is missing', () => {
+  it('writes the reports where no folder is missing', () => {
     // Bun would skip the report of a fresh checkout and still exit with 0.
-    expect(dirname(cliReport)).toBe('.');
+    expect(Object.values(reports).map((path) => dirname(path))).toEqual([
+      '.',
+      '.',
+      '.',
+    ]);
+  });
+
+  it.each(readManifest())(
+    'runs and judges $id for a change to $file',
+    ({ id, runner, file }) => {
+      const selection = pr([file]);
+      const all = [...lines(selection, 'code'), ...lines(selection, 'browser')];
+      const judged = all.filter((line) =>
+        line.startsWith('node scripts/reference-cases.mjs'),
+      );
+      const flag = { vitest: 'vitest', bun: 'cli', playwright: 'offline' };
+      expect(judged.join(' ')).toContain(`--${flag[runner]} `);
+      if (runner !== 'vitest') return;
+      const filters = selection.vitest.filter((path) => path !== 'all');
+      expect(
+        requiredGroups(readManifest(), runner, filters).map(
+          (group) => group.id,
+        ),
+      ).toContain(id);
+    },
+  );
+
+  it('lets the offline config write the report that is judged', () => {
+    expect(
+      readFileSync('config/playwright.offline.config.ts', 'utf8'),
+    ).toContain(`outputFile: '../${reports.offline}'`);
+  });
+
+  it('judges the offline cases after the local offline command', () => {
+    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+    expect(scripts['e2e:offline']).toContain(
+      `&& node scripts/reference-cases.mjs --offline ${reports.offline}`,
+    );
   });
 
   it('only formats for documentation', () => {
@@ -297,23 +375,25 @@ describe('commands', () => {
     expect(lines(formatOnly, 'browser')).toEqual([]);
   });
 
-  it('passes the selected tests to the runners', () => {
-    expect(lines(web, 'code')).toContain(`bun run test apps/web ${driftGuard}`);
+  it('passes the selected tests to the runners and to the check', () => {
+    const json = '--reporter=default --reporter=json';
     expect(lines(web, 'code')).toContain(
-      'node scripts/reference-cases.mjs --no-cli',
+      `bun run test apps/web ${driftGuard} ${json} --outputFile.json=${reports.vitest}`,
+    );
+    expect(lines(web, 'code')).toContain(
+      `node scripts/reference-cases.mjs --vitest ${reports.vitest} --filter apps/web --filter ${driftGuard}`,
     );
   });
 
   it('runs the offline test on the full Chromium path without building', () => {
-    const offline =
-      'bun x playwright test --config config/playwright.offline.config.ts --reporter=list';
+    const offline = [
+      'bun x playwright test --config config/playwright.offline.config.ts',
+      `node scripts/reference-cases.mjs --offline ${reports.offline}`,
+    ];
     expect(lines(full, 'browser')).toEqual([
       'bun run e2e --reporter=list',
-      offline,
+      ...offline,
     ]);
-    expect(lines({ ...full, browser: 'smoke' }, 'browser')[0]).toBe(
-      'bun run e2e --reporter=list e2e/smoke.spec.ts',
-    );
     expect(lines({ ...full, browser: 'catalog' }, 'browser')[0]).toBe(
       'bun run e2e --reporter=list e2e/catalog.spec.ts',
     );
@@ -321,28 +401,6 @@ describe('commands', () => {
 });
 
 describe('the final check', () => {
-  const needs = (selection, results) => {
-    const jobs = {
-      select: 'success',
-      build: 'success',
-      code: 'success',
-      browser: 'success',
-      compose: 'success',
-      package: 'skipped',
-      ...results,
-    };
-    return Object.fromEntries(
-      Object.entries(jobs).map(([job, result]) => [
-        job,
-        {
-          result,
-          outputs:
-            job === 'select' ? { selection: JSON.stringify(selection) } : {},
-        },
-      ]),
-    );
-  };
-
   it('passes when the build and every selected job passed', () => {
     expect(gate(needs(full, {}))).toEqual([]);
     expect(
@@ -375,8 +433,8 @@ describe('the final check', () => {
   });
 
   it('requires the archive job for a release', () => {
-    const release = { ...full, compose: false, package: true };
-    expect(gate(needs(release, { compose: 'skipped' }))).toEqual([
+    const release = { ...full, package: true };
+    expect(gate(needs(release, {}))).toEqual([
       'package: expected success, got skipped',
     ]);
   });
@@ -422,6 +480,12 @@ describe('the workflow', () => {
         .sort(),
     );
     expect(jobs.verify).toContain('name: Checks (Chromium)');
+  });
+
+  it('packages a release only after every check', () => {
+    expect(jobs.package).toContain(
+      'needs: [select, build, code, browser, compose]',
+    );
   });
 
   it('builds without waiting for the selection or a test job', () => {

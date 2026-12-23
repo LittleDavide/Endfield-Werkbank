@@ -6,6 +6,8 @@ coverage/
 playwright-report/
 test-results/
 /.reference-cli.xml
+/.reference-offline.json
+/.reference-vitest.json
 playwright/.cache/
 *.tsbuildinfo
 *.log

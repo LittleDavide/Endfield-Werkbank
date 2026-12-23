@@ -145,10 +145,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Only packaged after the build and the tests passed.
+  # Only packaged after the build and every check passed.
   package:
     name: Release archive
-    needs: [select, build, code, browser]
+    needs: [select, build, code, browser, compose]
     if: ${{ inputs.release_bundle }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

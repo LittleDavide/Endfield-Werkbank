@@ -8,9 +8,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, realpathSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-
-// Bun does not create a missing folder for a report, and still exits with 0.
-export const cliReport = '.reference-cli.xml';
+import { reports } from './reference-cases.mjs';
 
 const everything = {
   types: true,
@@ -180,8 +178,6 @@ export function selectChecks({
       package: false,
       ...extra,
     };
-    // Compose has only ever run for pull requests.
-    if (event !== 'pull_request' || release) selection.compose = false;
     return { selection, reasons };
   };
 
@@ -219,10 +215,6 @@ export function selectChecks({
       browser: 'none',
       offline: false,
     });
-  }
-  if (event === 'push' && selection.browser !== 'none') {
-    reasons.push('push: Chromium smoke test, the pull request ran the suite');
-    selection.browser = 'smoke';
   }
   return chosen;
 }
@@ -268,12 +260,16 @@ export function commands(selection, job) {
     list.push(['bun', 'run', 'format:check']);
     if (selection.types)
       list.push(['bun', 'run', 'typecheck'], ['bun', 'run', 'lint']);
+    const filters = selection.vitest.filter((path) => path !== 'all');
     if (selection.vitest.length)
       list.push([
         'bun',
         'run',
         'test',
-        ...selection.vitest.filter((path) => path !== 'all'),
+        ...filters,
+        '--reporter=default',
+        '--reporter=json',
+        `--outputFile.json=${reports.vitest}`,
       ]);
     if (selection.acceptance)
       list.push([
@@ -287,16 +283,19 @@ export function commands(selection, job) {
         'run',
         'test:cli',
         '--reporter=junit',
-        `--reporter-outfile=${cliReport}`,
+        `--reporter-outfile=${reports.cli}`,
       ]);
     if (selection.types)
       list.push([
         'node',
         'scripts/reference-cases.mjs',
-        ...(selection.cli ? ['--cli-report', cliReport] : ['--no-cli']),
+        '--vitest',
+        reports.vitest,
+        ...filters.flatMap((filter) => ['--filter', filter]),
+        ...(selection.cli ? ['--cli', reports.cli] : []),
       ]);
   } else if (job === 'browser') {
-    const spec = { full: [], smoke: ['smoke'], catalog: ['catalog'] };
+    const spec = { full: [], catalog: ['catalog'] };
     if (selection.browser !== 'none')
       list.push([
         'bun',
@@ -307,15 +306,17 @@ export function commands(selection, job) {
       ]);
     if (selection.offline)
       // The build job already made dist/, so this does not build again.
-      list.push([
-        'bun',
-        'x',
-        'playwright',
-        'test',
-        '--config',
-        'config/playwright.offline.config.ts',
-        '--reporter=list',
-      ]);
+      list.push(
+        [
+          'bun',
+          'x',
+          'playwright',
+          'test',
+          '--config',
+          'config/playwright.offline.config.ts',
+        ],
+        ['node', 'scripts/reference-cases.mjs', '--offline', reports.offline],
+      );
   }
   return list;
 }
@@ -331,7 +332,7 @@ export function gate(needs) {
   const flags = ['tests', 'offline', 'compose', 'package'];
   if (
     flags.some((flag) => typeof selection?.[flag] !== 'boolean') ||
-    !['none', 'catalog', 'smoke', 'full'].includes(selection.browser)
+    !['none', 'catalog', 'full'].includes(selection.browser)
   )
     return ['select: the selection is incomplete'];
   if (!selection.tests) return ['select: a build-only run cannot pass'];
@@ -395,7 +396,8 @@ async function main([mode, job]) {
     const list = commands(JSON.parse(env.SELECTION), job);
     if (!list.length) throw new Error(`Nothing to run for the job ${job}`);
     // Never judge the report of an earlier run.
-    rmSync(cliReport, { force: true });
+    for (const report of Object.values(reports))
+      rmSync(report, { force: true });
     const failed = [];
     // Run every group, so one failure does not hide the next.
     for (const [program, ...args] of list) {

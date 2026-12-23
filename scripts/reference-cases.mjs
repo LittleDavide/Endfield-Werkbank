@@ -1,14 +1,22 @@
-// Fails when a Phase A reference case is gone or skipped. A runner alone stays
-// green without it. The cases are listed in reference-cases.json.
+// Fails when a Phase A reference case did not run and pass. A runner stays
+// green when a case is gone or skips itself, so this reads the results of the
+// run, not the list of tests. The cases are listed in reference-cases.json.
 //
-//   node scripts/reference-cases.mjs                      all three runners
-//   node scripts/reference-cases.mjs --cli-report <xml>   reuse a CLI run
-//   node scripts/reference-cases.mjs --no-cli             CLI not selected
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+//   node scripts/reference-cases.mjs --vitest <json> [--filter <path> ...]
+//   node scripts/reference-cases.mjs --cli <junit xml>
+//   node scripts/reference-cases.mjs --offline <playwright json>
+import { readFileSync, realpathSync } from 'node:fs';
+import { relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
+// In the project folder, because Bun does not create a missing folder for a
+// report and still exits with 0.
+export const reports = {
+  vitest: '.reference-vitest.json',
+  cli: '.reference-cli.xml',
+  offline: '.reference-offline.json',
+};
 
 export const readManifest = () =>
   JSON.parse(
@@ -25,12 +33,12 @@ const unescapeXml = (text) =>
       : entities[entity.toLowerCase()],
   );
 
-/** The cases of a Bun JUnit report that ran or failed, not the skipped ones. */
+/** The passed cases of a Bun JUnit report. */
 export function bunCases(xml) {
   const found = [];
   const testcase = /<testcase\s([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
   for (const [, attributes, body = ''] of xml.matchAll(testcase)) {
-    if (body.includes('<skipped')) continue;
+    if (/<(skipped|failure|error)\b/.test(body)) continue;
     const attribute = (key) =>
       unescapeXml(
         attributes.match(new RegExp(`(?:^|\\s)${key}="([^"]*)"`))?.[1] ?? '',
@@ -44,12 +52,38 @@ export function bunCases(xml) {
   return found;
 }
 
-/** The cases of Playwright's JSON listing that are not skipped. */
+/**
+ * The passed cases of a Vitest JSON report. An `it.fails` case counts as passed
+ * when it failed as expected.
+ */
+export function vitestCases(report, root = process.cwd()) {
+  return report.testResults.flatMap((file) =>
+    file.assertionResults
+      .filter((result) => result.status === 'passed')
+      .map((result) =>
+        caseName(
+          relative(root, file.name),
+          [...result.ancestorTitles, result.title].join(' > '),
+        ),
+      ),
+  );
+}
+
+/**
+ * The passed cases of a Playwright JSON report. No reference case is an expected
+ * failure here, so `test.fail` does not count.
+ */
 export function playwrightCases(report, directory) {
   const found = [];
   const visit = (suite, titles) => {
     for (const spec of suite.specs ?? [])
-      if (spec.tests.some((test) => test.expectedStatus !== 'skipped'))
+      if (
+        spec.tests.some(
+          (test) =>
+            test.expectedStatus === 'passed' &&
+            (test.status === 'expected' || test.status === 'flaky'),
+        )
+      )
         found.push(
           caseName(
             `${directory}/${spec.file}`,
@@ -64,103 +98,62 @@ export function playwrightCases(report, directory) {
   return found;
 }
 
-/** `found` lists the cases per runner. A runner left out is not judged. */
-export function missingCases(manifest, found) {
-  return manifest.flatMap(({ id, runner, file, cases }) => {
+/** The groups a run of this runner had to execute. No filter means all. */
+export function requiredGroups(manifest, runner, filters = []) {
+  return manifest.filter(
+    (group) =>
+      group.runner === runner &&
+      (!filters.length ||
+        filters.some((filter) => group.file.includes(filter))),
+  );
+}
+
+export function missingCases(groups, found) {
+  const passed = new Set(found);
+  return groups.flatMap(({ id, file, cases }) => {
     if (!cases.length) return [`${id}: ${file} lists no cases`];
-    if (!found[runner]) return [];
-    const present = new Set(found[runner]);
     return cases
       .map((name) => caseName(file, name))
-      .filter((name) => !present.has(name))
-      .map((name) => `${id}: missing or skipped: ${name}`);
+      .filter((name) => !passed.has(name))
+      .map((name) => `${id}: did not run and pass: ${name}`);
   });
 }
 
-function bun(args, options) {
-  return execFileSync('bun', args, {
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-    ...options,
-  });
-}
-
-export function discover({ cliReport, cli = true } = {}) {
-  const manifest = readManifest();
-  const files = (runner) =>
-    manifest
-      .filter((group) => group.runner === runner)
-      .map((group) => group.file);
-  const temporary = mkdtempSync(join(tmpdir(), 'reference-cases-'));
-  try {
-    const listed = join(temporary, 'vitest.json');
-    // Static parsing would not expand it.each, so collect the real cases.
-    bun([
-      'x',
-      'vitest',
-      'list',
-      ...files('vitest'),
-      '--no-staticParse',
-      `--json=${listed}`,
-    ]);
-    const found = {
-      vitest: JSON.parse(readFileSync(listed, 'utf8')).map((test) =>
-        caseName(relative(process.cwd(), resolve(test.file)), test.name),
-      ),
-      playwright: playwrightCases(
-        JSON.parse(
-          bun([
-            'x',
-            'playwright',
-            'test',
-            '--config',
-            'config/playwright.offline.config.ts',
-            '--list',
-            '--reporter=json',
-          ]),
-        ),
-        'e2e-offline',
-      ),
-    };
-    if (cli) {
-      let report = cliReport;
-      if (!report) {
-        report = join(temporary, 'cli.xml');
-        bun(
-          [
-            'test',
-            ...files('bun'),
-            '--reporter=junit',
-            `--reporter-outfile=${report}`,
-          ],
-          { stdio: 'inherit' },
-        );
-      }
-      found.bun = bunCases(readFileSync(report, 'utf8'));
-    }
-    return found;
-  } finally {
-    rmSync(temporary, { recursive: true, force: true });
-  }
-}
+const readers = {
+  vitest: ['vitest', (text) => vitestCases(JSON.parse(text))],
+  cli: ['bun', bunCases],
+  offline: [
+    'playwright',
+    (text) => playwrightCases(JSON.parse(text), 'e2e-offline'),
+  ],
+};
 
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
-  const args = process.argv.slice(2);
-  const report = args.indexOf('--cli-report');
-  const manifest = readManifest();
-  const found = discover({
-    cli: !args.includes('--no-cli'),
-    cliReport: report < 0 ? undefined : args[report + 1],
+  const { values } = parseArgs({
+    options: {
+      vitest: { type: 'string' },
+      cli: { type: 'string' },
+      offline: { type: 'string' },
+      filter: { type: 'string', multiple: true },
+    },
   });
-  const problems = missingCases(manifest, found);
-  for (const { id, runner, file, cases } of manifest)
-    console.log(
-      `${id} ${runner}: ${cases.length} cases in ${file}` +
-        (found[runner] ? '' : ' (not selected)'),
+  const manifest = readManifest();
+  const given = Object.keys(readers).filter((key) => values[key]);
+  if (!given.length) throw new Error('Name the report of at least one run.');
+  const problems = given.flatMap((key) => {
+    const [runner, read] = readers[key];
+    const groups = requiredGroups(
+      manifest,
+      runner,
+      runner === 'vitest' ? values.filter : [],
     );
+    for (const { id, file, cases } of groups)
+      console.log(`${id} ${runner}: ${cases.length} cases in ${file}`);
+    return missingCases(groups, read(readFileSync(values[key], 'utf8')));
+  });
   if (problems.length) {
     console.error(`\n${problems.join('\n')}`);
     process.exitCode = 1;

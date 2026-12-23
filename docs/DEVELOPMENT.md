@@ -24,16 +24,16 @@ Die Tabelle ist die Übersicht. Massgebend sind die Regeln im Skript, etwa für 
 Je nach Auslöser gilt zusätzlich:
 
 - **Entwurfs-PR.** Nur Build. «Ready for review» löst die Prüfungen aus, auch ohne neuen Commit. Wird ein PR wieder zum Entwurf, endet ein noch laufender PR-Check.
-- **Pull Request.** Auswahl nach Tabelle. Neue Commits brechen ältere Läufe desselben PRs ab. Compose läuft nur hier.
-- **Push auf `main`.** Auswahl über den ganzen Push. Statt der Chromium-Suite läuft der Kurztest.
-- **Manueller Lauf und Release.** Alles ausser Compose. Ein Release packt das Archiv erst, wenn Build und Tests bestanden sind.
+- **Pull Request.** Auswahl nach Tabelle. Neue Commits brechen ältere Läufe desselben PRs ab.
+- **Push auf `main`.** Auswahl über den ganzen Push, mit denselben Prüfungen wie im Pull Request. Nichts belegt, dass ein gepushter Stand vorher in einem PR geprüft wurde.
+- **Manueller Lauf und Release.** Alles, auch Compose. Ein Release packt das Archiv erst, wenn Build und alle Prüfungen bestanden sind.
 - **`cosmetic/`-Branch mit reiner Darstellungsänderung.** Voller Codecheck ohne Chromium.
 
 `Checks (Chromium)` ist der gemeinsame Abschlusscheck. Er verlangt den Build und jeden ausgewählten Job. Ein fehlender, abgebrochener oder übersprungener Pflichtjob macht ihn rot. Bei Entwürfen wird er übersprungen. Bei Browsertest-Fehlern liegen die verfügbaren Testdetails für sieben Tage als Artefakt beim Lauf.
 
 Der Compose-Job baut das Docker-Image und prüft die SPA und die Katalog-API über den veröffentlichten lokalen Port, beim Upgrade vom Pilotstand und bei einer Neuinstallation. Nach dem erneuten Erstellen des Containers müssen die SQLite-Dateien im selben Volume und die drei API-Prüfsummen erhalten sein. Der Job entfernt danach seine isolierten Test-Volumes.
 
-Die Auswahl für einen Branch lässt sich lokal ansehen. Gezeigt wird die Regel für einen Push, also mit dem Chromium-Kurztest und ohne Compose:
+Die Auswahl für einen Branch lässt sich lokal ansehen. Gezeigt wird die Auswahl für einen Push. Sie entspricht der eines Pull Requests ohne die `cosmetic/`-Ausnahme:
 
 ```sh
 EVENT=push PUSH_BEFORE=$(git merge-base main HEAD) node scripts/ci-plan.mjs select
@@ -50,7 +50,7 @@ EVENT=push PUSH_BEFORE=$(git merge-base main HEAD) node scripts/ci-plan.mjs sele
 | A05  | `bun run test apps/web/tests/buildLimitParity.test.ts`                       | `Code and CLI`       |
 | A06  | `bun run e2e:offline`                                                        | `Browser (Chromium)` |
 
-`scripts/reference-cases.json` nennt jeden Referenzfall mit Testdatei, Runner und Namen. `bun run test:reference` schlägt fehl, wenn einer fehlt oder übersprungen wird. Die Prüfung gehört zu `bun run check` und zum Job `Code and CLI`. Wer einen Referenzfall umbenennt, verschiebt oder ersetzt, passt die Liste in derselben Änderung an.
+`scripts/reference-cases.json` nennt jeden Referenzfall mit Testdatei, Runner und Namen. Nach dem Testlauf liest `scripts/reference-cases.mjs` dessen Ergebnisbericht. Fehlt ein ausgewählter Referenzfall, wird er übersprungen, auch erst zur Laufzeit, oder besteht er nicht, ist der Lauf rot. Diese Kontrolle gehört zu `bun run check`, `bun run e2e:offline` und den beiden CI-Jobs. Die übrigen Befehle der Tabelle führen nur die Tests aus. Wer einen Referenzfall umbenennt, verschiebt oder ersetzt, passt die Liste in derselben Änderung an.
 
 Mit einer angemeldeten [GitHub CLI](https://cli.github.com/) aus dem Repo:
 
