@@ -4,10 +4,21 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import talIv from '../data/packs/tal-iv.json';
 import pack from '../data/packs/wuling.json';
+import cases from '../packages/engine/data/fixtures/factory-cli/cases.json';
 import { fromPackSites } from '../packages/engine/data/fromPack';
-import { createPlan, planSite, updatePlanDepot } from '../packages/engine/data/plan';
-import type { FactoryProposal } from '../packages/engine/sim/calculator';
+import {
+  createPlan,
+  importPlan,
+  planSite,
+  updatePlanDepot,
+  type Plan,
+} from '../packages/engine/data/plan';
+import type {
+  FactoryProposal,
+  FactoryRequest,
+} from '../packages/engine/sim/calculator';
 import {
   createPlanSimulation,
   stepPlanSimulation,
@@ -23,78 +34,208 @@ function run(input: string, ...args: string[]) {
   });
 }
 
-test('returns the same usable JSON from stdin and a file without modifying the input', () => {
-  const [main, ...sites] = fromPackSites(pack);
-  const locked = sites[0]!;
-  const plan = updatePlanDepot(createPlan(main, sites), main.region.id, {
-    initialStock: {},
-    inflowPerMinute: { item_iron_ore: 30 },
-    cap: 100_000,
-  });
-  const input = JSON.stringify({
-    version: 1,
-    plan,
-    request: {
-      regionId: main.region.id,
-      lockedSiteIds: [locked.site.id],
-      goals: [
-        {
-          id: 'ferrium',
-          kind: 'sale',
-          itemId: 'item_iron_nugget',
-          siteId: main.site.id,
-          amount: 30,
-          priority: 1,
-        },
-      ],
-    },
-  });
+// Requests and hand-checked expectations are runner-independent data.
+const contract = new URL(
+  '../packages/engine/data/fixtures/factory-cli/',
+  import.meta.url,
+);
+const readContract = (name: string) =>
+  readFileSync(new URL(name, contract), 'utf8');
+
+// Runs on a throwaway copy, so a write to the input file cannot go unnoticed.
+function runFile(input: string) {
   const folder = mkdtempSync(join(tmpdir(), 'endfield-cli-'));
   try {
     const filename = join(folder, 'input.json');
     writeFileSync(filename, input);
-    const stdin = run(input, '-');
-    const file = run('', filename);
-    for (const result of [stdin, file]) {
+    const result = run('', filename);
+    expect(readFileSync(filename, 'utf8')).toBe(input);
+    return result;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const models = [talIv, pack].flatMap((data) => fromPackSites(data));
+
+// Judges a successful response against its request and the pinned expectations.
+function expectProposal(
+  response: { version: number; proposal: FactoryProposal },
+  input: string,
+  goals: (typeof cases.proposals)[number]['goals'],
+) {
+  const { plan, request }: { plan: Plan; request: FactoryRequest } =
+    JSON.parse(input);
+  const { proposal } = response;
+  expect(response.version).toBe(cases.envelopeVersion);
+  expect(proposal.plan.schemaVersion).toBe(cases.planSchemaVersion);
+  expect(proposal.goals).toMatchObject([...request.goals]);
+  expect(proposal.goals).toMatchObject(goals);
+
+  // The returned plan must pass the native import without any change.
+  const [main, ...others] = models;
+  const imported = importPlan(JSON.stringify(proposal.plan), main!, others);
+  expect(imported).toEqual(proposal.plan);
+  const depot = (source: Plan) =>
+    source.regions.find(({ id }) => id === request.regionId)!.depot!;
+  expect(depot(imported)).toEqual(depot(plan));
+
+  // One report per planned site, showing the same factory as the returned plan.
+  const sites = models.filter(
+    ({ region, site }) =>
+      region.id === request.regionId && site.factoryPlanning !== false,
+  );
+  const siteIds = sites.map(({ site }) => site.id);
+  expect(siteIds).toEqual(expect.arrayContaining([...request.lockedSiteIds]));
+  expect(proposal.sites.map(({ id }) => id).sort()).toEqual(
+    [...siteIds].sort(),
+  );
+  for (const model of sites) {
+    const report = proposal.sites.find(({ id }) => id === model.site.id)!;
+    const locked = request.lockedSiteIds.includes(model.site.id);
+    expect(report.locked).toBe(locked);
+    expect(report.entities).toEqual(planSite(imported, model).entities);
+    if (locked)
+      expect(planSite(imported, model)).toEqual(planSite(plan, model));
+  }
+
+  // Measure the returned factory, independently of the rates the CLI reports.
+  const { inflowPerMinute, cap } = depot(plan);
+  const warm = stepPlanSimulation(
+    createPlanSimulation(
+      sites.map((model) => ({
+        model,
+        entities: planSite(imported, model).entities,
+      })),
+      {
+        regions: {
+          [request.regionId]: {
+            depot: {},
+            inflowPerMinute,
+            depotCap: cap,
+            withoutInitialInputs: true,
+          },
+        },
+      },
+    ),
+    600_000,
+  );
+  const measured = stepPlanSimulation(warm, 600_000);
+  for (const [index, { itemId, siteId }] of request.goals.entries()) {
+    const net = (state: typeof warm) => {
+      const site = state.regions[0]!.sites.find(({ id }) => id === siteId)!;
+      return (
+        (site.depotStored[itemId] ?? 0) - (site.depotWithdrawn[itemId] ?? 0)
+      );
+    };
+    expect((net(measured) - net(warm)) / 10).toBe(
+      goals[index]!.withoutStartStock,
+    );
+  }
+}
+
+test.each(cases.proposals)(
+  'returns the same usable JSON from stdin and a file without modifying the input: $request',
+  ({ request: fixture, goals }) => {
+    const input = readContract(fixture);
+    const results = [run(input, '-'), run(input), runFile(input)];
+    for (const result of results) {
       expect(result.error).toBeUndefined();
       expect(result.stderr).toBe('');
       expect(result.status).toBe(0);
     }
-    const response = JSON.parse(stdin.stdout);
-    expect(response).toEqual(JSON.parse(file.stdout));
-    expect(response).toMatchObject({
-      version: 1,
-      proposal: {
-        goals: [{ id: 'ferrium', status: 'met', actual: 30 }],
-        sites: expect.arrayContaining([
-          expect.objectContaining({ id: locked.site.id, locked: true }),
-        ]),
-      },
-    });
-    expect(planSite(response.proposal.plan, locked)).toEqual(
-      planSite(plan, locked),
+    const [response, ...repeats] = results.map(({ stdout }) =>
+      JSON.parse(stdout),
     );
-    expect(readFileSync(filename, 'utf8')).toBe(input);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
-});
-
-test.each([
-  {
-    args: ['-'],
-    input: '{"version":2}',
-    message: /Invalid request \(version\)/,
+    for (const repeat of repeats) expect(repeat).toEqual(response);
+    expectProposal(response, input, goals);
   },
-  { args: ['--invalid'], input: '', message: /Usage:/ },
-])(
-  'reports invalid CLI input on stderr and exits unsuccessfully: $message',
-  ({ args, input, message }) => {
-    const result = run(input, ...args);
-    expect(result.error).toBeUndefined();
-    expect(result.status).toBe(1);
-    expect(result.stdout).toBe('');
-    expect(result.stderr).toMatch(message);
+  15_000,
+);
+
+const siteReport = ({ sites }: FactoryProposal, siteId: string) =>
+  sites.find(({ id }) => id === siteId)!;
+
+// Negative probes: the checks above must refuse each of these alterations.
+const faults: {
+  fault: string;
+  alter: (proposal: FactoryProposal) => void;
+}[] = [
+  {
+    fault: 'no production in plan and report',
+    alter: (proposal) => {
+      const site = proposal.plan.regions
+        .find(({ id }) => id === 'wuling')!
+        .sites.find(({ id }) => id === 'wuling_protocol_core')!;
+      site.entities = site.entities.filter(({ id }) => id === 'hub-pac');
+      siteReport(proposal, site.id).entities = site.entities;
+    },
+  },
+  {
+    fault: 'another depot inflow',
+    alter: ({ plan }) => {
+      plan.regions.find(({ id }) => id === 'wuling')!.depot!.inflowPerMinute =
+        {};
+    },
+  },
+  {
+    fault: 'an emptied locked site report',
+    alter: (proposal) => {
+      siteReport(proposal, 'stm_hongs_3').entities = [];
+    },
+  },
+  {
+    fault: 'another goal item',
+    alter: ({ goals }) => {
+      goals[0]!.itemId = 'item_copper_nugget';
+    },
+  },
+  {
+    fault: 'another goal site',
+    alter: ({ goals }) => {
+      goals[0]!.siteId = 'stm_hongs_3';
+    },
+  },
+  {
+    fault: 'another requested amount',
+    alter: ({ goals }) => {
+      goals[0]!.amount = 999;
+    },
+  },
+  {
+    fault: 'another hourly rate',
+    alter: ({ goals }) => {
+      goals[0]!.perHour = 0;
+    },
+  },
+];
+
+test.each(faults)(
+  'refuses a response with $fault',
+  ({ alter }) => {
+    const { request: fixture, goals } = cases.proposals[0]!;
+    const input = readContract(fixture);
+    const response = JSON.parse(run(input, '-').stdout);
+    expectProposal(response, input, goals);
+    alter(response.proposal);
+    expect(() => expectProposal(response, input, goals)).toThrow();
+  },
+  15_000,
+);
+
+test.each(cases.rejections)(
+  'reports invalid CLI input on stderr and exits unsuccessfully: $stderr',
+  ({ request, args, stderr }) => {
+    const input = request ? readContract(request) : '';
+    const results = request
+      ? [run(input, '-'), runFile(input)]
+      : [run(input, ...args!)];
+    for (const result of results) {
+      expect(result.error).toBeUndefined();
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe('');
+      expect(result.stderr).toContain(stderr);
+    }
   },
 );
 

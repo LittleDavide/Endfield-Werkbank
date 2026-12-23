@@ -1,0 +1,60 @@
+{
+  "envelopeVersion": 1,
+  "planSchemaVersion": 2,
+  "proposals": [
+    {
+      "request": "ferrium.json",
+      "goals": [
+        {
+          "id": "ferrium",
+          "status": "met",
+          "actual": 30,
+          "withoutStartStock": 30,
+          "whenFull": 30,
+          "producedPerMinute": 30,
+          "perHour": 1800
+        }
+      ]
+    },
+    {
+      "request": "ferrium-limited.json",
+      "goals": [
+        {
+          "id": "ferrium",
+          "status": "limited",
+          "actual": 30,
+          "withoutStartStock": 30,
+          "whenFull": 30,
+          "producedPerMinute": 30,
+          "perHour": 1800
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "request": "invalid-json.txt",
+      "stderr": "JSON"
+    },
+    {
+      "request": "envelope-version-2.json",
+      "stderr": "Invalid request (version)"
+    },
+    {
+      "request": "plan-schema-1.json",
+      "stderr": "Schema 1"
+    },
+    {
+      "request": "unknown-locked-site.json",
+      "stderr": "Unknown site in region wuling: typo_missing_site"
+    },
+    {
+      "request": "duplicate-goal-id.json",
+      "stderr": "Goal IDs must be unique"
+    },
+    {
+      "args": ["--invalid"],
+      "stderr": "Usage:"
+    }
+  ]
+}
