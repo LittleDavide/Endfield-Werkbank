@@ -1,6 +1,7 @@
 import path from 'node:path';
 import ts from 'typescript';
 import tsconfig from '../../../tsconfig.json';
+import viteConfig from '../../../vite.config';
 
 /** Reads a repository file by its slash-separated path. */
 type Read = (file: string) => string | undefined;
@@ -36,8 +37,11 @@ const { options } = ts.convertCompilerOptionsFromJson(
 );
 
 function specifiersOf(file: string, source: string) {
-  const specifiers: string[] = [];
+  const specifiers = new Set<string>();
   const visit = (node: ts.Node) => {
+    // The `react-jsx` transform turns JSX into an import of the React runtime.
+    if (ts.isJsxOpeningLikeElement(node) || ts.isJsxFragment(node))
+      specifiers.add('react/jsx-runtime');
     const specifier =
       ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
         ? node.moduleSpecifier
@@ -50,7 +54,7 @@ function specifiersOf(file: string, source: string) {
               ? node.expression
               : undefined;
     if (specifier && ts.isStringLiteralLike(specifier))
-      specifiers.push(specifier.text);
+      specifiers.add(specifier.text);
     ts.forEachChild(node, visit);
   };
   visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest));
@@ -59,18 +63,22 @@ function specifiersOf(file: string, source: string) {
 
 /** Local imports become repository paths, packages keep their name. */
 function targetOf(specifier: string, from: string, read: Read) {
+  // Vite ignores a query like `?worker` and resolves `/` from its root.
+  const request = specifier
+    .replace(/\?.*/, '')
+    .replace(/^\//, `/${viteConfig.root}/`);
   const readAbsolute = (file: string) => read(file.slice(1));
   const resolved = ts
-    .resolveModuleName(specifier, `/${from}`, options, {
+    .resolveModuleName(request, `/${from}`, options, {
       fileExists: (file) => readAbsolute(file) !== undefined,
       readFile: readAbsolute,
     })
     .resolvedModule?.resolvedFileName.slice(1);
   if (resolved && !resolved.startsWith('node_modules/')) return resolved;
-  // Stylesheets and `?worker` imports do not resolve but still cross boundaries.
-  return specifier.startsWith('.')
-    ? path.posix.join(path.posix.dirname(from), specifier.replace(/\?.*/, ''))
-    : specifier;
+  // Stylesheets and other assets do not resolve but still cross boundaries.
+  return /^[./]/.test(request)
+    ? path.posix.resolve('/', path.posix.dirname(from), request).slice(1)
+    : request;
 }
 
 /** Follows the imports of all engine and editor modules among `files`. */

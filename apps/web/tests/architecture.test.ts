@@ -44,20 +44,45 @@ it.each([
   ['packages/engine/sim/a.ts', "import 'react-dom/client';", frameworkRule],
   ['packages/engine/sim/a.ts', "export * from 'pixi.js/app';", frameworkRule],
   ['apps/web/editor/a.ts', "import x = require('@pixi/x');", frameworkRule],
+  [
+    'packages/engine/sim/a.tsx',
+    'export const a = () => <div><br /><br /></div>;',
+    frameworkRule,
+  ],
+  ['apps/web/editor/a.tsx', 'export const a = <></>;', frameworkRule],
 ])('rejects in %s: %s', (file, source, rule) => {
   expect(check({ [file]: source })).toEqual([expect.stringContaining(rule)]);
 });
 
-it('follows a re-export through a neutral module', () => {
-  expect(
-    check({
+it.each<[string, Record<string, string>, string]>([
+  [
+    'a re-export through a neutral module',
+    {
       'apps/web/editor/a.ts': "export * from '../storage/barrel';",
       'apps/web/storage/barrel.ts': "export { App } from '../ui/App';",
       'apps/web/ui/App.tsx': '',
-    }),
-  ).toEqual([
-    `apps/web/editor/a.ts -> apps/web/storage/barrel.ts -> apps/web/ui/App.tsx: ${editorRule}`,
-  ]);
+    },
+    'apps/web/editor/a.ts -> apps/web/storage/barrel.ts -> apps/web/ui/App.tsx',
+  ],
+  [
+    'a path from the Vite root',
+    {
+      'apps/web/editor/a.js': "export const a = () => import('/ui/App.tsx');",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.js -> apps/web/ui/App.tsx',
+  ],
+  [
+    'a worker import',
+    {
+      'apps/web/editor/a.ts': "import W from '../workers/worker?worker';",
+      'apps/web/workers/worker.ts': "import '../ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> apps/web/workers/worker.ts -> apps/web/ui/App.tsx',
+  ],
+])('reports the whole chain of %s', (_, files, chain) => {
+  expect(check(files)).toEqual([`${chain}: ${editorRule}`]);
 });
 
 it('finds no violation in the production modules', () => {
