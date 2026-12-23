@@ -1,3 +1,6 @@
+import { isDeepStrictEqual } from 'node:util';
+import type { DataPack } from '../pack';
+
 // Hand-checked values of the committed packs. Never derive them from a pack
 // under test. Keys read "region kind id property", as the test reports them.
 export const reference: Record<string, unknown> = {
@@ -106,28 +109,43 @@ export const reference: Record<string, unknown> = {
   ],
 };
 
-// The model drops fuel recipes, activation channels and the recipes of
-// buildings that are unavailable in the region.
-export const modelReference = {
-  'tal-iv': {
-    recipes: 140,
-    omittedFrom: [
-      'dumper_1',
-      'filling_pd_mc_1_liquid',
-      'miner_4',
-      'power_sta_1',
-      'shaper_1_gas',
-      'vaporizer_1',
-    ],
-  },
-  wuling: {
-    recipes: 465,
-    omittedFrom: [
-      'power_sta_1',
-      'transmuter_1_gastrans',
-      'transmuter_1_liquidtrans',
-      'transmuter_2_gastrans',
-      'transmuter_2_solidtrans',
-    ],
-  },
-};
+/** One value per path. Lists of entries are keyed by ID, other lists stay whole. */
+export function flatten(value: unknown, path: string): [string, unknown][] {
+  if (Array.isArray(value) && value[0]?.id)
+    return value.flatMap((entry) => flatten(entry, `${path} ${entry.id}`));
+  if (value && typeof value === 'object' && !Array.isArray(value))
+    return Object.entries(value).flatMap(([key, entry]) =>
+      flatten(entry, `${path} ${key}`),
+    );
+  return [[path, value]];
+}
+
+/** Names region, entry and property, so that a deviation shows all three. */
+export function properties(packs: DataPack[]) {
+  return Object.fromEntries<unknown>([
+    ['regions', packs.map(({ region }) => region.id)],
+    ...packs.flatMap((pack) =>
+      (['sites', 'buildings', 'items', 'recipes'] as const).flatMap(
+        (kind): [string, unknown][] => {
+          const key = `${pack.region.id} ${kind}`;
+          return [
+            [`${key} count`, pack[kind].length],
+            [`${key} ids`, pack[kind].map(({ id }) => id)],
+            ...flatten(pack[kind], key),
+          ];
+        },
+      ),
+    ),
+  ]);
+}
+
+export function differences(
+  expected: Record<string, unknown>,
+  actual: Record<string, unknown>,
+  keys = Object.keys({ ...expected, ...actual }),
+) {
+  return keys.filter((key) => !isDeepStrictEqual(expected[key], actual[key]));
+}
+
+export const againstReference = (packs: DataPack[]) =>
+  differences(reference, properties(packs), Object.keys(reference));

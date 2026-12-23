@@ -1,65 +1,28 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readCatalog, verifyBackup } from '../../packages/engine/data/catalog';
 import { fromPackSites } from '../../packages/engine/data/fromPack';
 import type { DataPack } from '../../packages/engine/data/pack';
-import type { BuildingDefinition } from '../../packages/engine/data/schema';
-import { modelReference, reference } from './catalogParity.fixture';
+import {
+  againstReference,
+  differences,
+  flatten,
+  properties,
+} from '../../packages/engine/data/fixtures/catalogParity';
+import type { PlannerFixture } from '../../packages/engine/data/schema';
 import { runtime } from './runtime';
 import { prepareStore } from './startup';
 
 const regions = ['tal-iv', 'wuling'] as const;
-// Globbed like apps/web/bundled.ts, so an additional pack shows up here too.
+// Every pack in the repository, so an additional one shows up here. The test
+// in apps/web/tests/bundled.test.ts holds the offline loader to the same files.
 const offline = Object.values(
   import.meta.glob<DataPack>('../../data/packs/*.json', {
     eager: true,
     import: 'default',
   }),
 );
-
-type Catalogued = { region: { id: string } } & Record<
-  'sites' | 'buildings' | 'items' | 'recipes',
-  readonly { id: string }[]
->;
-
-/** One value per region, entry and property, so that a deviation names all three. */
-function properties(packs: Catalogued[]) {
-  return Object.fromEntries<unknown>([
-    ['regions', packs.map(({ region }) => region.id)],
-    ...packs.flatMap((pack) =>
-      (['sites', 'buildings', 'items', 'recipes'] as const).flatMap(
-        (kind): [string, unknown][] => {
-          const key = `${pack.region.id} ${kind}`;
-          return [
-            [`${key} count`, pack[kind].length],
-            [`${key} ids`, pack[kind].map(({ id }) => id)],
-            ...pack[kind].flatMap((entry) =>
-              Object.entries(entry).map(
-                ([property, value]): [string, unknown] => [
-                  `${key} ${entry.id} ${property}`,
-                  value,
-                ],
-              ),
-            ),
-          ];
-        },
-      ),
-    ),
-  ]);
-}
-
-function differences(
-  expected: Record<string, unknown>,
-  actual: Record<string, unknown>,
-  keys = Object.keys({ ...expected, ...actual }),
-) {
-  return keys.filter((key) => !isDeepStrictEqual(expected[key], actual[key]));
-}
-
-const againstReference = (packs: DataPack[]) =>
-  differences(reference, properties(packs), Object.keys(reference));
 
 /** Reads the checked local catalog from a new store in an empty directory. */
 async function readLocal() {
@@ -124,73 +87,172 @@ describe('local reader', () => {
   });
 });
 
-const line = ({ itemId, quantity }: { itemId: string; quantity: number }) => ({
-  itemId,
-  quantity,
+/** The models as the pack demands them, with every exclusion spelled out. */
+function expectedModels(pack: DataPack, events: boolean) {
+  const names = new Map(pack.items.map(({ id, name }) => [id, name]));
+  const named = (lines: DataPack['recipes'][number]['inputs']) =>
+    lines.map((line) => ({ ...line, name: names.get(line.itemId) }));
+  const isCurve = ({ beltShape = 'straight' }) => beltShape !== 'straight';
+  const beltAliases = Object.fromEntries(
+    pack.buildings.filter(isCurve).map((curve) => [
+      curve.id,
+      {
+        typeId: pack.buildings.find(
+          (straight) =>
+            straight.transport === 'belt' &&
+            straight.transportMedium === curve.transportMedium &&
+            !isCurve(straight),
+        )?.id,
+        from: curve.ports.find(({ kind }) => kind === 'in')?.side,
+        to: curve.ports.find(({ kind }) => kind === 'out')?.side,
+      },
+    ]),
+  );
+
+  const pacs = new Set(pack.sites.map(({ pac }) => pac?.buildingId));
+
+  return pack.sites.map(({ border, pac, infrastructure, ...site }) => ({
+    region: pack.region,
+    dataVersion: pack.dataVersion,
+    logistics: pack.logistics,
+    items: pack.items,
+    site: { ...site, kind: undefined, border: border.top },
+    fixedEntities: pac
+      ? [
+          {
+            id: 'hub-pac',
+            typeId: pac.buildingId,
+            x: pac.x,
+            y: pac.y,
+            rotation: pac.rotation,
+          },
+        ]
+      : [],
+    infrastructure: infrastructure.map(({ buildingId, ...entry }) => ({
+      ...entry,
+      typeId: buildingId,
+    })),
+    beltAliases,
+    buildings: pack.buildings
+      .filter((building) => !isCurve(building))
+      .map((building) => {
+        const unavailable =
+          building.siteIds && !building.siteIds.includes(site.id)
+            ? 'Andere Baufläche'
+            : building.unavailable;
+        const activated = building.ports.some(({ activation }) => activation);
+        const recipes = pack.recipes.filter(
+          ({ buildingId, powerFuel, tags }) =>
+            !unavailable &&
+            buildingId === building.id &&
+            !powerFuel &&
+            !(activated && tags.includes('ConsumptionChannelRecipe')) &&
+            (events || !tags.some((tag) => tag.startsWith('activity:'))),
+        );
+        return {
+          ...building,
+          unavailable,
+          placeable: building.placeable && !unavailable,
+          depot:
+            pacs.has(building.id) ||
+            Boolean(building.busDock || building.fluidDepot),
+          recipes: recipes.map(({ inputs, outputs, ...recipe }) => ({
+            ...recipe,
+            // Implied by the building that holds the recipe.
+            buildingId: undefined,
+            inputs: named(inputs),
+            outputs: named(outputs),
+          })),
+        };
+      }),
+  }));
+}
+
+// Presentation and grouping fields, which a pack does not state in this form.
+// Everything else has to arrive exactly as the pack demands it.
+const derived = new Set([
+  'beltShape',
+  'category',
+  'categoryId',
+  'countAs',
+  'displayOrder',
+  'icon',
+  'nameLanguage',
+  'siteIds',
+]);
+
+function modelDeviations(
+  pack: DataPack,
+  models: PlannerFixture[],
+  events = true,
+) {
+  const values = (
+    list: { site: { id: string }; buildings: object[]; categories?: unknown }[],
+  ) =>
+    Object.fromEntries(
+      list.flatMap((model) =>
+        flatten(
+          {
+            ...model,
+            categories: undefined,
+            buildings: model.buildings.map((building) =>
+              Object.fromEntries(
+                Object.entries(building).filter(([key]) => !derived.has(key)),
+              ),
+            ),
+          },
+          `${pack.region.id} ${model.site.id}`,
+        ),
+      ),
+    );
+  return differences(values(expectedModels(pack, events)), values(models));
+}
+
+const packOf = (region: string) =>
+  offline.find((pack) => pack.region.id === region)!;
+
+it.each(regions)('derives the %s models from the pack', (region) => {
+  const pack = packOf(region);
+  expect(modelDeviations(pack, fromPackSites(pack))).toEqual([]);
+  expect(
+    modelDeviations(pack, fromPackSites(pack, { eventTags: [] }), false),
+  ).toEqual([]);
 });
 
-const recipesOf = (buildings: BuildingDefinition[]) =>
-  buildings.flatMap(({ id: buildingId, recipes = [] }) =>
-    recipes.map((recipe) => ({
-      ...recipe,
-      buildingId,
-      inputs: recipe.inputs.map(line),
-      outputs: recipe.outputs.map(line),
-    })),
+it('reports what a single site model loses or changes', () => {
+  const pack = packOf('wuling');
+  const models = structuredClone(fromPackSites(pack));
+  const [main] = models;
+  const reactor = main.buildings.find(({ id }) => id === 'gas_reactor_1')!;
+  reactor.power = 1049;
+  reactor.recipes = reactor.recipes!.filter(
+    ({ id }) => id !== 'gas_reactor_gas_copper_enr2_1',
   );
+  delete reactor.recipes.find(
+    ({ id }) => id === 'gas_reactor_gas_copper_bright_clear_1',
+  )!.probability;
+  main.region.id = 'tal-iv';
+  main.dataVersion = 'wrong';
+  main.site.border += 1;
+  main.beltAliases!.belt_turn_ccw_1x1!.from = 'S';
 
-// What the model takes over from a pack entry without changing it.
-const takenOver =
-  /^\S+ (items|recipes) \S+ |^\S+ (sites|buildings) \S+ (name|width|height|ports|pipeLimit)$/;
-
-it.each(regions)('derives the %s model from the same entries', (region) => {
-  const pack = offline.find((candidate) => candidate.region.id === region)!;
-  const models = fromPackSites(pack);
-  const packed = properties([pack]);
-  const ids = (entries: readonly { id: string }[]) =>
-    entries.map(({ id }) => id).toSorted();
-
-  expect(ids(models.map(({ site }) => site))).toEqual(ids(pack.sites));
-  for (const { site, items = [], buildings, beltAliases = {} } of models) {
-    const model = properties([
-      {
-        region: pack.region,
-        sites: [site],
-        items,
-        buildings,
-        recipes: recipesOf(buildings),
-      },
-    ]);
-    const shared = Object.keys(model).filter((key) => takenOver.test(key));
-    expect(differences(packed, model, shared)).toEqual([]);
-    expect(ids(items)).toEqual(ids(pack.items));
-    // Curved transport pieces only live on as aliases of the straight ones.
-    expect([...ids(buildings), ...Object.keys(beltAliases)].toSorted()).toEqual(
-      ids(pack.buildings),
-    );
-  }
-
-  for (const { id, siteIds } of pack.buildings)
-    if (siteIds)
-      expect(
-        ids(
-          models
-            .filter((m) => m.buildings.find((b) => b.id === id)?.placeable)
-            .map(({ site }) => site),
-        ),
-        `${region} buildings ${id} siteIds`,
-      ).toEqual(siteIds.toSorted());
-
-  const modelled = new Set(
-    models.flatMap(({ buildings }) => ids(recipesOf(buildings))),
+  const recipes = 'buildings gas_reactor_1 recipes gas_reactor_gas_copper';
+  expect(modelDeviations(pack, models).toSorted()).toEqual(
+    [
+      'beltAliases belt_turn_ccw_1x1 from',
+      'buildings gas_reactor_1 power',
+      `${recipes}_bright_clear_1 probability`,
+      `${recipes}_enr2_1 duration`,
+      `${recipes}_enr2_1 environmentItemId`,
+      `${recipes}_enr2_1 id`,
+      `${recipes}_enr2_1 inputs`,
+      `${recipes}_enr2_1 outputs`,
+      `${recipes}_enr2_1 tags`,
+      'dataVersion',
+      'region id',
+      'site border',
+    ].map((key) => `wuling wuling_protocol_core ${key}`),
   );
-  const omitted = pack.recipes.filter(({ id }) => !modelled.has(id));
-  expect({
-    recipes: modelled.size,
-    omittedFrom: [
-      ...new Set(omitted.map(({ buildingId }) => buildingId)),
-    ].toSorted(),
-  }).toEqual(modelReference[region]);
 });
 
 it('names region, entry and property of a moved port on a copy', () => {
