@@ -1,4 +1,11 @@
-import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import {
+  cp,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -49,6 +56,17 @@ async function placeRefinery(page: Page) {
   );
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('plan-save-status')).toHaveText('Gespeichert');
+}
+
+/** Runs `check` on a disposable copy of the package, so it can be damaged. */
+async function withPackageCopy(check: (copy: string) => Promise<void>) {
+  const copy = await mkdtemp(join(tmpdir(), 'werkbank-offline-'));
+  try {
+    await cp(dist, copy, { recursive: true });
+    await check(copy);
+  } finally {
+    await rm(copy, { recursive: true, force: true });
+  }
 }
 
 test('starts the built package offline and restores both regions', async ({
@@ -107,43 +125,106 @@ test('starts the built package offline and restores both regions', async ({
   }
 });
 
-test('blocks and reports API and internet requests', async ({
+test('blocks and reports every attempt to leave the package', async ({
   context,
   page,
 }) => {
   const server = await servePackage(dist);
+  // A second loopback origin with the same files. The DNS rule lets it through.
+  const neighbour = await servePackage(dist);
   try {
     const browser = await watchBrowser(context, server.origin);
     await page.goto(server.origin);
     await plannerReady(page, 80);
-    await page.evaluate(async () => {
-      await fetch('/api/catalog/current').catch(() => {});
-      await fetch('https://catalog.invalid/page', { mode: 'no-cors' }).catch(
-        () => {},
-      );
-      const source = `fetch('${location.origin}/api/from-worker')
-        .catch(() => {})
-        .then(() => postMessage('done'));`;
-      const worker = new Worker(
-        URL.createObjectURL(
-          new Blob([source], { type: 'application/javascript' }),
-        ),
-      );
-      await new Promise((done) => (worker.onmessage = done));
-      worker.terminate();
-    });
+    const entry = await page.locator('script[type=module]').getAttribute('src');
+    const foreignAsset = new URL(entry!, neighbour.origin).href;
+    const socketOrigin = server.origin.replace('http:', 'ws:');
+
+    await page.evaluate(
+      async ({ foreignAsset, socketOrigin }) => {
+        await fetch('/api/catalog/current').catch(() => {});
+        await fetch('https://catalog.invalid/page', { mode: 'no-cors' }).catch(
+          () => {},
+        );
+        await fetch(foreignAsset, { mode: 'no-cors' }).catch(() => {});
+        await fetch('/index.html').catch(() => {});
+        const socket = new WebSocket(`${socketOrigin}/page-socket`);
+        await new Promise((done) => (socket.onclose = done));
+
+        const source = `fetch('${location.origin}/api/from-worker')
+          .catch(() => {})
+          .then(() => {
+            const socket = new WebSocket('${socketOrigin}/worker-socket');
+            socket.onclose = () => postMessage('done');
+          });`;
+        const worker = new Worker(
+          URL.createObjectURL(
+            new Blob([source], { type: 'application/javascript' }),
+          ),
+        );
+        await new Promise((done) => (worker.onmessage = done));
+        worker.terminate();
+      },
+      { foreignAsset, socketOrigin },
+    );
 
     expect(browser.blocked).toEqual([
       `${server.origin}/api/catalog/current`,
       'https://catalog.invalid/page',
+      foreignAsset,
+      `${server.origin}/index.html`,
+      `${socketOrigin}/page-socket`,
       `${server.origin}/api/from-worker`,
     ]);
+    await expect
+      .poll(() => browser.errors)
+      .toContain(`Unblocked WebSocket ${socketOrigin}/worker-socket`);
+    // Only the worker socket, which cannot be aborted, reaches a server.
     expect(
-      server.requests.filter(({ path }) => path.startsWith('/api/')),
-    ).toEqual([]);
+      server.requests
+        .map(({ path }) => path)
+        .filter((path) => path !== '/' && !path.startsWith('/assets/')),
+    ).toEqual(['/worker-socket']);
+    expect(neighbour.requests).toEqual([]);
   } finally {
+    await neighbour.close();
     await server.close();
   }
+});
+
+test('reports uncaught script errors of an otherwise working start', async ({
+  context,
+  page,
+}) => {
+  await withPackageCopy(async (copy) => {
+    const index = join(copy, 'index.html');
+    const html = await readFile(index, 'utf8');
+    const script = `<script>
+      setTimeout(() => { throw new Error('offline-control-page'); });
+      new Worker(URL.createObjectURL(
+        new Blob(["throw new Error('offline-control-worker')"]),
+      ));
+    </script>`;
+    expect(html).toContain('</body>');
+    await writeFile(index, html.replace('</body>', `${script}</body>`));
+
+    const server = await servePackage(copy);
+    try {
+      const browser = await watchBrowser(context, server.origin);
+      await page.goto(server.origin);
+      await plannerReady(page, 80);
+      await expect
+        .poll(() => browser.errors)
+        .toEqual(
+          expect.arrayContaining([
+            'offline-control-page',
+            expect.stringContaining('offline-control-worker'),
+          ]),
+        );
+    } finally {
+      await server.close();
+    }
+  });
 });
 
 for (const { asset, pattern, starts } of [
@@ -155,9 +236,7 @@ for (const { asset, pattern, starts } of [
   },
 ]) {
   test(`detects a package without its ${asset}`, async ({ context, page }) => {
-    const copy = await mkdtemp(join(tmpdir(), 'werkbank-offline-'));
-    try {
-      await cp(dist, copy, { recursive: true });
+    await withPackageCopy(async (copy) => {
       const found = (await readdir(join(copy, 'assets'))).filter((name) =>
         pattern.test(name),
       );
@@ -181,8 +260,6 @@ for (const { asset, pattern, starts } of [
       } finally {
         await server.close();
       }
-    } finally {
-      await rm(copy, { recursive: true, force: true });
-    }
+    });
   });
 }

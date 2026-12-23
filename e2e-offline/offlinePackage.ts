@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 export const dist = fileURLToPath(new URL('../dist', import.meta.url));
 
@@ -46,6 +46,11 @@ export async function servePackage(directory: string) {
     });
     response.end(body);
   });
+  // The package needs no socket. Log an attempt that got this far and drop it.
+  server.on('upgrade', (request, socket) => {
+    requests.push({ path: request.url ?? '/', status: 404 });
+    socket.destroy();
+  });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;
   return {
@@ -60,8 +65,8 @@ export async function servePackage(directory: string) {
 
 /**
  * Lets the browser load nothing but the package from `origin`. Every other
- * attempt is aborted and listed in `blocked`. Script errors, failed requests
- * and error responses are listed in `errors`.
+ * request and page socket is aborted and listed in `blocked`. Script errors,
+ * failed requests, error responses and worker sockets are listed in `errors`.
  */
 export async function watchBrowser(context: BrowserContext, origin: string) {
   const blocked: string[] = [];
@@ -77,6 +82,14 @@ export async function watchBrowser(context: BrowserContext, origin: string) {
     blocked.push(socket.url());
     await socket.close();
   });
+  // routeWebSocket does not reach dedicated workers. Their sockets cannot be
+  // aborted here, but the page still reports them.
+  const watchSockets = (page: Page) =>
+    page.on('websocket', (socket) =>
+      errors.push(`Unblocked WebSocket ${socket.url()}`),
+    );
+  context.pages().forEach(watchSockets);
+  context.on('page', watchSockets);
   context.on('weberror', (error) => errors.push(error.error().message));
   context.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
