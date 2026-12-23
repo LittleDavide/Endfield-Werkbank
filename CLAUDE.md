@@ -49,41 +49,41 @@ Halte während der Arbeit alle aufgabenrelevanten Befunde fest. **Was du Davide 
 
 Vergleiche vor der Übergabe den gesamten Aufgabenbranch mit der bestätigten Basis, etwa mit `git log --oneline <Basis-SHA>..HEAD` und `git diff <Basis-SHA>...HEAD`. Prüfe zusätzlich den Arbeitsbaum. Gleiche den Bericht mit jedem Issue-Kriterium, den Testergebnissen und den bisherigen Chat-Hinweisen ab. Nach Nachbesserungen den vollständigen Bericht für den neuen Stand erneut ausgeben.
 
-Liefere zuerst den **englischen PR-Titel** mit der exakten Issue-Kennung am Anfang, etwa `V2-A01 Enforce architecture boundaries`. Danach folgt **ein einziger kopierbarer Markdown-Block** mit dem gesamten deutschen PR-Text gemäss Vorlage. Fülle jeden Abschnitt aus. Ersetze alle Platzhalter, schreibe bei leeren Rubriken «Keine» und bei fehlender Prüfung «Nicht geprüft» mit Grund. Bei einem Abbruch den Stand als blockiert kennzeichnen. Keine Empfehlung zur PR-Eröffnung bei offenen oder fehlgeschlagenen Pflichtprüfungen.
+Liefere zuerst den **englischen PR-Titel** mit der exakten Issue-Kennung am Anfang, etwa `V2-A01 Enforce architecture boundaries`. Danach folgt **ein einziger kopierbarer Markdown-Block** mit dem gesamten englischen PR-Text gemäss Vorlage. Fülle jeden Abschnitt aus. Ersetze alle Platzhalter, schreibe bei leeren Rubriken «None» und bei fehlender Prüfung «Not checked» mit Grund. Bei einem Abbruch den Stand als blockiert kennzeichnen. Keine Empfehlung zur PR-Eröffnung bei offenen oder fehlgeschlagenen Pflichtprüfungen.
 
 ```markdown
-## Ziel und Stand
+## Goal and state
 
-- Teilissue #<Nummer> · Hauptissue #<Nummer>
-- <Ziel, Ergebnis und noch blockierter Umfang>
-- Main-Abgleich vor Beginn · <lokale SHA, abgerufene SHA, Befund>
-- PR-Basis <Branch und SHA> · Aufgabenbranch <Name> · Head <SHA>
-- <Lokale Aufgaben-Commits und separat alle noch nicht committeten Änderungen>
+- Sub-issue #<number> · Main issue #<number>
+- <Goal, result and scope still blocked>
+- Main check before starting · <local SHA, fetched SHA, finding>
+- PR base <branch and SHA> · Task branch <name> · Head <SHA>
+- <Local task commits and, separately, all uncommitted changes>
 
-## Änderungen und Abgrenzung
+## Changes and scope
 
-- <Geänderte, neue oder entfernte Datei und Zweck je Pfad>
-- <Bewusst ausgelassene Arbeiten und Abweichungen vom Auftrag>
+- <Changed, new or removed file and its purpose, per path>
+- <Work deliberately left out and deviations from the task>
 
-## Abnahmekriterien
+## Acceptance criteria
 
-- <Je Kriterium erfüllt, teilweise erfüllt, offen oder verletzt mit konkretem Beleg>
+- <Per criterion met, partly met, open or violated, with concrete evidence>
 
-## Nicht gefunden, Abweichungen und Ersatzlösungen
+## Not found, deviations and workarounds
 
-- <Was wurde erwartet und woher kam die Erwartung?>
-- <Wo und wie wurde gesucht, auf welchem Stand und mit welchem Ergebnis?>
-- <Auswirkung auf Umsetzung und Abnahme, gewählter Ersatz oder offener nächster Schritt>
+- <What was expected and where did the expectation come from?>
+- <Where and how was it searched, on which state and with what result?>
+- <Effect on implementation and acceptance, chosen workaround or open next step>
 
-## Prüfungen und Reproduktion
+## Checks and reproduction
 
-- <Je Prüfung Befehl, geprüfter Stand, Ergebnis und relevante Testzahlen>
-- <Fehlschläge mit Reproduktion, bekannte Altfehler und erneute Läufe>
-- <Übersprungene oder nicht ausgeführte Tests mit Grund und ausstehende CI-Prüfungen>
+- <Per check the command, checked state, result and relevant test counts>
+- <Failures with reproduction, known old errors and reruns>
+- <Skipped or unexecuted tests with reason, and pending CI checks>
 
-## Risiken und Fragen an Davide
+## Risks and questions for Davide
 
-- <Restrisiken, offene Entscheidungen, Empfehlung und betroffene Kriterien>
+- <Remaining risks, open decisions, recommendation and affected criteria>
 ```
 
 Das automatische Review prüft den tatsächlichen PR-Titel. Erinnere Davide daran, die Kennung vor dem Öffnen oder dem Wechsel auf «Ready for review» zu prüfen. Davide prüft den Stand, pusht und eröffnet den PR. Danach endet dein Auftrag. Du erteilst keine Freigabe und erledigst kein Gesamt-Review. Bei einem Reviewbefund nur die beauftragte Nachbesserung auf demselben lokalen Branch vornehmen. Auch dafür ist ein neuer lokaler Commit erlaubt.

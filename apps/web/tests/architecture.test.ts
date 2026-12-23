@@ -1,0 +1,142 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import { expect, it } from 'vitest';
+import { findViolations } from './architecture';
+
+const engineRule = 'Engine must not import an app';
+const editorRule = 'Editor must not import UI or rendering';
+const frameworkRule = 'Engine and editor stay free of React and PixiJS';
+
+/** Checks the first file; the others only exist as import targets. */
+function check(files: Record<string, string>) {
+  return findViolations(Object.keys(files).slice(0, 1), (file) => files[file]);
+}
+
+it('allows domain imports and packages that only look like frameworks', () => {
+  expect(
+    check({
+      'apps/web/editor/a.ts': `
+        import { cellKey } from '../../../packages/engine/domain/geometry';
+        import 'react-window';
+        new URL('../ui/icon.png', import.meta.url);`,
+      'packages/engine/domain/geometry.ts': '',
+    }),
+  ).toEqual([]);
+});
+
+it.each([
+  [
+    'packages/engine/sim/a.ts',
+    "import '../../../apps/web/ui/App';",
+    engineRule,
+  ],
+  ['apps/web/editor/a.ts', "import { App } from '../ui/App';", editorRule],
+  ['apps/web/editor/a.ts', "import type { C } from '../render/x';", editorRule],
+  ['apps/web/editor/a.ts', "type C = import('../render/x').C;", editorRule],
+  [
+    'apps/web/editor/a.ts',
+    "const x = () => import('../render/x');",
+    editorRule,
+  ],
+  ['apps/web/editor/a.ts', "import '../ui/x.css?inline';", editorRule],
+  ['apps/web/editor/a.ts', "import { useState } from 'react';", frameworkRule],
+  ['packages/engine/sim/a.ts', "import 'react-dom/client';", frameworkRule],
+  ['packages/engine/sim/a.ts', "export * from 'pixi.js/app';", frameworkRule],
+  ['apps/web/editor/a.ts', "import x = require('@pixi/x');", frameworkRule],
+  [
+    'packages/engine/sim/a.tsx',
+    'export const a = () => <div><br /><br /></div>;',
+    frameworkRule,
+  ],
+  ['apps/web/editor/a.tsx', 'export const a = <></>;', frameworkRule],
+])('rejects in %s: %s', (file, source, rule) => {
+  expect(check({ [file]: source })).toEqual([expect.stringContaining(rule)]);
+});
+
+it.each<[string, Record<string, string>, string]>([
+  [
+    'a re-export through a neutral module',
+    {
+      'apps/web/editor/a.ts': "export * from '../storage/barrel';",
+      'apps/web/storage/barrel.ts': "export { App } from '../ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> apps/web/storage/barrel.ts -> apps/web/ui/App.tsx',
+  ],
+  [
+    'a path from the Vite root',
+    {
+      'apps/web/editor/a.js': "export const a = () => import('/ui/App.tsx');",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.js -> apps/web/ui/App.tsx',
+  ],
+  [
+    'a worker import',
+    {
+      'apps/web/editor/a.ts': "import W from '../workers/worker?worker';",
+      'apps/web/workers/worker.ts': "import '../ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> apps/web/workers/worker.ts -> apps/web/ui/App.tsx',
+  ],
+  [
+    'a worker created from a URL',
+    {
+      'apps/web/editor/a.ts':
+        "new Worker(new URL('../workers/worker.ts', import.meta.url));",
+      'apps/web/workers/worker.ts': "import '../ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> apps/web/workers/worker.ts -> apps/web/ui/App.tsx',
+  ],
+  [
+    'a shared worker next to the module',
+    {
+      'apps/web/editor/a.ts':
+        "new SharedWorker(new URL('b.ts', import.meta.url));",
+      'apps/web/editor/b.ts': "import '../ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> apps/web/editor/b.ts -> apps/web/ui/App.tsx',
+  ],
+])('reports the whole chain of %s', (_, files, chain) => {
+  expect(check(files)).toEqual([`${chain}: ${editorRule}`]);
+});
+
+it('rejects import.meta.glob, whose targets it does not expand', () => {
+  expect(
+    check({
+      'apps/web/editor/a.ts':
+        "export const m = import.meta.glob('../ui/*.tsx');",
+      'apps/web/ui/Probe.tsx': '',
+    }),
+  ).toEqual([
+    'apps/web/editor/a.ts -> import.meta.glob: Engine and editor must not use import.meta.glob',
+  ]);
+});
+
+it('finds no violation in the production modules', () => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const files = ['packages/engine', 'apps/web/editor'].flatMap((directory) =>
+    readdirSync(path.join(root, directory), {
+      recursive: true,
+      encoding: 'utf8',
+    })
+      .map((file) => `${directory}/${file.replaceAll('\\', '/')}`)
+      .filter(
+        (file) => /\.[cm]?[jt]sx?$/.test(file) && !file.includes('.test.'),
+      ),
+  );
+  expect(files).toEqual(
+    expect.arrayContaining([
+      'apps/web/editor/editor.ts',
+      'packages/engine/sim/calculator.ts',
+    ]),
+  );
+  expect(
+    findViolations(files, (file) => ts.sys.readFile(path.join(root, file))),
+  ).toEqual([]);
+});
