@@ -55,7 +55,7 @@ Aufgabenbranch <Kennung-kurzer-englischer-name> · PR-Titel <Kennung English tit
 ## Veröffentlichen und pflegen
 
 - Platzhalter auflösen. Befehle aus der aktuellen Projektkonfiguration prüfen. Fehlende Voraussetzungen ausdrücklich markieren. Bei einer noch offenen Fachfrage nur den unabhängigen Umfang als startbar ausweisen.
-- Für Claude die Regeln direkt nennen. Er darf eigene Änderungen auf dem Aufgabenbranch lokal committen. Davide pusht und eröffnet den PR. PR-Titel mit der Kennung beginnen und Teilissue sowie Hauptissue verlinken. Das Hauptissue nicht automatisch schliessen.
+- Für Claude den [aktuellen GitHub-Ablauf auf main](https://github.com/LittleDavide/Endfield-Werkbank/blob/main/CLAUDE.md) verlinken. Claude betreut den PR und antwortet auf Reviewbefunde auf Englisch. Nur Davide mergt. PR-Titel mit der Kennung beginnen und Teilissue sowie Hauptissue verlinken. Das Hauptissue nicht automatisch schliessen.
 - Nach dem Anlegen das Teilissue mit seiner echten Nummer im Hauptissue verlinken und den Rückverweis prüfen. Nach einem unklaren Schreibresultat zuerst erneut suchen. Eine fehlende Rückverlinkung am vorhandenen Eintrag korrigieren.
 - Bei Updates vor dem Schreiben neu laden. Antworten, fremde Inhalte und manuelle Häkchen erhalten. Umfang nicht still erweitern. Neue Fragen direkt im zugehörigen Teilissue bündeln. Beim integrierten Ergebnis PR, Zielbranch und Commit belegen. Offene Reviews oder unvollständige CI sichtbar lassen.
 - Gesamtprüfung als eigenes Codex-Issue führen. Dafür die Vorlage auf Befunde und Nachweise zuschneiden. Ein Gesamt-Review braucht keinen Implementierungsbranch.

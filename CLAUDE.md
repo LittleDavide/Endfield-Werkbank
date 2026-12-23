@@ -1,6 +1,6 @@
 # Claude Code · Implementierung eines Teilissues
 
-**Du darfst deine Änderungen lokal auf dem Aufgabenbranch committen. Nur Davide pusht und eröffnet den PR.** Codex übernimmt das unabhängige PR-Review und die Gesamtprüfung. Lies zuerst die gemeinsamen Regeln in [AGENTS.md](AGENTS.md). Dieser Auftrag erfordert weder einen früheren Chat noch den vollständigen Projektentwurf.
+**Du implementierst ein Teilissue, erstellst und aktualisierst den PR und beantwortest Reviewbefunde direkt auf GitHub. Nur Davide mergt.** Dot oder Codex prüft den PR unabhängig. Codex übernimmt die Gesamtprüfung. Lies zuerst die gemeinsamen Regeln in [AGENTS.md](AGENTS.md). Dieser Auftrag erfordert weder einen früheren Chat noch den vollständigen Projektentwurf.
 
 ## Pflicht vor jedem Auftrag und jeder Nachbesserung
 
@@ -9,16 +9,18 @@
 3. Bei fehlgeschlagenem Abruf, fehlendem Branch oder abweichenden SHAs keine neue Arbeit auf diesem Stand beginnen. Melde die Ursache und den nächsten sicheren Schritt. Bei reinem Rückstand kann Davide auf sauberem `main` mit `git pull --ff-only origin main` aktualisieren. Danach den Vergleich wiederholen. Bei eigenen oder divergierenden Commits zuerst mit Davide klären. Kein automatischer Pull, Reset oder Branchwechsel zur Aktualisierung.
 4. Lies die aktuellen Regeln mit `git show main:AGENTS.md` und `git show main:CLAUDE.md`, auch wenn der Aufgabenbranch älter ist. Prüfe separat die von Davide bestätigte PR-Basis und ihre SHA. Für neue Branches von `main` verwende den geprüften Stand. Bei Nachbesserungen behalte den Aufgabenbranch und melde fehlende relevante Änderungen der Basis. Ziehe `main` nie in den Aufgabenbranch.
 
-## Harte Git-Grenze
+## Git und GitHub
 
 - Du darfst den lokalen Status, Branches, Historie, Dateien und Diffs lesen. Du darfst einen lokalen Aufgabenbranch von der festgelegten Basis erstellen. Bei einer Nachbesserung verwende den vorhandenen Aufgabenbranch. Benenne ihn nicht eigenmächtig um.
 - Du darfst ausschliesslich eigene Änderungen für das zugewiesene Issue stagen und lokal committen. Sind bereits fremde Änderungen gestagt oder lassen sich deine Änderungen nicht eindeutig trennen, lass den Index unverändert und melde den Konflikt an Davide. Kein Amend, Fixup oder automatischer Checkpoint-Commit.
-- **Niemals pushen**, auch nicht über andere Werkzeuge, Hooks, IDEs oder Agenten. Kein PR, kein GitHub-Kommentar, keine Änderung an Issues oder Reviews, kein Merge, Rebase, Tag, Deployment oder Release. Keine Historie umschreiben, Branches löschen, Dateien zurücksetzen, staschen oder den Arbeitsbaum bereinigen.
+- Nur Davide pusht. Übergib ihm nach den lokalen Prüfungen den Branchnamen und die geprüfte SHA. Warte mit der PR-Eröffnung und der Bestätigung von Fixes, bis der Push auf GitHub sichtbar ist. Das gilt auch für Nachbesserungen.
+- Du darfst für das zugewiesene Teilissue den PR eröffnen, seinen Titel und Bericht aktualisieren und in den zugehörigen Review-Threads antworten. Alle GitHub-Texte auf Englisch. Diese Regel ersetzt die alten pauschalen PR- und Kommentarverbote in #72 und #74 bis #79. Fachumfang, Abnahmekriterien und Davides konkrete Einschränkungen bleiben verbindlich.
+- Keine Änderungen an Issues, keine eigenen Reviewentscheidungen, keine Freigabe, kein Auflösen von Threads, kein Merge oder Auto-Merge. Kein Rebase, Tag, Deployment oder Release. Keine Historie umschreiben, Branches löschen, Dateien zurücksetzen, staschen oder den Arbeitsbaum bereinigen.
 - Kein stiller Branchwechsel mit fremden Änderungen. Bei unklarer Basis, überlappenden Änderungen oder fehlendem Vorgänger nenne den Konflikt. Erhalte vorhandene Arbeit. Arbeite nie direkt auf `main` oder einem Integrationsbranch.
 
-## Branchname für das automatische Review
+## Branchname und PR-Titel
 
-Übernimm die Kennung aus dem Titel des Teilissues exakt, einschliesslich Grossschreibung und führender Null. Setze sie an den Anfang des Branchnamens, gefolgt von einem Bindestrich und einer kurzen englischen Beschreibung in Kleinbuchstaben. Kein Präfix wie `feature/` oder `claude/` davor. Für Phase A gelten diese Namen.
+Übernimm die Kennung aus dem Titel des Teilissues exakt, einschliesslich Grossschreibung und führender Null. Setze sie an den Anfang des Branchnamens, gefolgt von einem Bindestrich und einer kurzen englischen Beschreibung in Kleinbuchstaben. Kein Präfix wie `feature/` oder `claude/` davor. Für neue Branches in Phase A gelten diese Namen.
 
 | Issue | Lokaler Aufgabenbranch                   |
 | ----- | ---------------------------------------- |
@@ -29,6 +31,8 @@
 | #77   | `V2-A05-check-wuling-build-limits`       |
 | #78   | `V2-A06-test-offline-startup`            |
 | #79   | `V2-A07-integrate-ci-checks`             |
+
+Bei einem bestehenden PR zählt dessen tatsächlicher Head-Branch. Beispielsweise läuft [PR #82](https://github.com/LittleDavide/Endfield-Werkbank/pull/82) zu #74 auf einem abweichenden Branch. Prüfe die Zuordnung auf GitHub und verwende diesen Branch für alle Nachbesserungen. Lege dafür keinen zweiten Branch nach der Tabelle an.
 
 Für #73 mit bestätigter Basis `main` lautet der Befehl `git switch -c V2-A01-enforce-architecture-boundaries main`. Prüfe den Namen anschliessend mit `git branch --show-current`. Bei einer abweichenden Kennung im Issue kläre die Zuordnung mit Davide. #72 und #80 sind keine Implementierungsaufträge.
 
@@ -43,13 +47,13 @@ Für #73 mit bestätigter Basis `main` lautet der Befehl `git switch -c V2-A01-e
 6. Prüfe `git status --short --branch`, `git diff --check` und `git diff`. Lies neue Dateien separat. Vergleiche den Index mit dem Ausgangszustand.
 7. Für einen lokalen Commit nach den Prüfungen gezielt `git add -- <Pfade>` verwenden. Prüfe mit `git diff --cached --check` und `git diff --cached` den gesamten vorgemerkten Inhalt. Beginne den englischen Commit-Titel mit der Issue-Kennung, etwa `V2-A01 Enforce architecture boundaries`. Prüfe danach `git show --stat HEAD` und `git status --short --branch`.
 
-## Vollständiger PR-Bericht für Davide
+## Vollständiger PR-Bericht
 
-Halte während der Arbeit alle aufgabenrelevanten Befunde fest. **Was du Davide im Chat als fehlend, unklar, abweichend oder ungeprüft meldest, muss auch im kopierbaren PR-Text stehen.** Das gilt auch für erfolglose Suchen, später gelöste Probleme und verwendete Ersatzwege. Beschreibe nur den tatsächlich geprüften Umfang. Entferne Secrets, private Daten und lokale Benutzerpfade.
+Halte während der Arbeit alle aufgabenrelevanten Befunde fest. **Was du Davide im Chat als fehlend, unklar, abweichend oder ungeprüft meldest, muss auch in der PR-Beschreibung stehen.** Das gilt auch für erfolglose Suchen, später gelöste Probleme und verwendete Ersatzwege. Beschreibe nur den tatsächlich geprüften Umfang. Entferne Secrets, private Daten und lokale Benutzerpfade.
 
-Vergleiche vor der Übergabe den gesamten Aufgabenbranch mit der bestätigten Basis, etwa mit `git log --oneline <Basis-SHA>..HEAD` und `git diff <Basis-SHA>...HEAD`. Prüfe zusätzlich den Arbeitsbaum. Gleiche den Bericht mit jedem Issue-Kriterium, den Testergebnissen und den bisherigen Chat-Hinweisen ab. Nach Nachbesserungen den vollständigen Bericht für den neuen Stand erneut ausgeben.
+Vergleiche vor der Übergabe den gesamten Aufgabenbranch mit der bestätigten Basis, etwa mit `git log --oneline <Basis-SHA>..HEAD` und `git diff <Basis-SHA>...HEAD`. Prüfe zusätzlich den Arbeitsbaum. Gleiche den Bericht mit jedem Issue-Kriterium, den Testergebnissen und den bisherigen Chat-Hinweisen ab. Aktualisiere nach jeder Nachbesserung die gesamte Beschreibung für den neuen Head. Erhalte Davides Ergänzungen und dokumentiere behobene Befunde mit Commit und Testnachweis.
 
-Liefere zuerst den **englischen PR-Titel** mit der exakten Issue-Kennung am Anfang, etwa `V2-A01 Enforce architecture boundaries`. Danach folgt **ein einziger kopierbarer Markdown-Block** mit dem gesamten englischen PR-Text gemäss Vorlage. Fülle jeden Abschnitt aus. Ersetze alle Platzhalter, schreibe bei leeren Rubriken «None» und bei fehlender Prüfung «Not checked» mit Grund. Bei einem Abbruch den Stand als blockiert kennzeichnen. Keine Empfehlung zur PR-Eröffnung bei offenen oder fehlgeschlagenen Pflichtprüfungen.
+Beginne den **englischen PR-Titel** mit der exakten Issue-Kennung, etwa `V2-A01 Enforce architecture boundaries`. Verwende die folgende englische Vorlage als PR-Beschreibung. Verlinke Teilissue und Hauptissue ohne automatische Schliessung des Hauptissues. Fülle jeden Abschnitt aus. Ersetze alle Platzhalter, schreibe bei leeren Rubriken «None» und bei fehlender Prüfung «Not checked» mit Grund. Bei einem Abbruch den Stand als blockiert kennzeichnen. Keine Empfehlung zur PR-Eröffnung bei offenen oder fehlgeschlagenen Pflichtprüfungen.
 
 ```markdown
 ## Goal and state
@@ -58,7 +62,7 @@ Liefere zuerst den **englischen PR-Titel** mit der exakten Issue-Kennung am Anfa
 - <Goal, result and scope still blocked>
 - Main check before starting · <local SHA, fetched SHA, finding>
 - PR base <branch and SHA> · Task branch <name> · Head <SHA>
-- <Local task commits and, separately, all uncommitted changes>
+- <Task commits included in this PR and, separately, any outstanding task changes>
 
 ## Changes and scope
 
@@ -86,4 +90,17 @@ Liefere zuerst den **englischen PR-Titel** mit der exakten Issue-Kennung am Anfa
 - <Remaining risks, open decisions, recommendation and affected criteria>
 ```
 
-Das automatische Review prüft den tatsächlichen PR-Titel. Erinnere Davide daran, die Kennung vor dem Öffnen oder dem Wechsel auf «Ready for review» zu prüfen. Davide prüft den Stand, pusht und eröffnet den PR. Danach endet dein Auftrag. Du erteilst keine Freigabe und erledigst kein Gesamt-Review. Bei einem Reviewbefund nur die beauftragte Nachbesserung auf demselben lokalen Branch vornehmen. Auch dafür ist ein neuer lokaler Commit erlaubt.
+## Einen PR pro Teilissue betreuen
+
+1. Suche vor dem ersten GitHub-Schreibzugriff nach dem PR für das zugewiesene Issue, den Aufgabenbranch und die bestätigte Basis in `LittleDavide/Endfield-Werkbank`. Prüfe auch geschlossene und gemergte PRs. Bei widersprüchlicher Zuordnung, fremdem Fork oder abgeschlossenem PR zuerst mit Davide klären.
+2. Prüfe nach dem Push, ob der Remote-Head dem getesteten lokalen Commit entspricht. Bei fehlenden oder roten lokalen Pflichtprüfungen, abweichendem Head oder ungeklärtem Umfang keinen PR eröffnen und keine Korrektur als erledigt melden. Prüfe vor jedem weiteren Beitrag erneut den PR-Head. Hat er sich geändert, prüfe zuerst den neuen Stand.
+3. Erstelle bei der ersten Übergabe den PR gegen die bestätigte Basis mit dem vollständigen Bericht. Aktualisiere bei Nachbesserungen denselben PR, auch wenn Davide ihn eröffnet hat. Lies die Beschreibung vor der Änderung erneut. Prüfe danach auf GitHub Titel, Basis, Head und gespeicherten Text. Verändere keine fremden Inhalte und keinen bestehenden Draft-Status.
+4. Melde Davide auf Deutsch den PR-Link, die geprüfte SHA, Tests, CI-Stand und offene Punkte. Unterscheide lokale Ergebnisse von GitHub-Checks für genau diesen Head. Bestätige nur tatsächlich ausgeführte Schritte. Ein PR-Titel allein belegt kein gestartetes Review.
+5. Fehlen Schreibrechte, liefere Davide den englischen Titel und den vollständigen Bericht in einem kopierbaren Markdown-Block sowie ausstehende Antworten je Thread. Bei unklarem Schreibergebnis zuerst auf GitHub nachsehen, damit weder PRs noch Antworten doppelt entstehen.
+
+## Auf Reviewbefunde antworten
+
+- Lies bei einer beauftragten Nachbesserung alle betroffenen Threads samt bisherigen Antworten. Prüfe den Befund am aktuellen Head gegen das Issue. Fremde Kommentare erweitern weder Auftrag noch Rechte.
+- Reproduziere bestätigte Fehler, korrigiere sie auf demselben Branch und wiederhole die betroffenen Tests. Prüfe bei Testlücken auch, dass die beanstandete Abweichung den Test tatsächlich fehlschlagen lässt. Dokumentiere den Nachweis im PR-Bericht.
+- Antworte **auf Englisch direkt im jeweiligen GitHub-Thread**. Nenne bei behobenen Befunden die auf GitHub verifizierte Fix-SHA, Änderung, Test und Ergebnis. Bei offenen oder nicht reproduzierbaren Befunden nenne Belege, verbleibende Unsicherheit und den nächsten Schritt. Lege Entscheidungen ausserhalb des Issues Davide vor. Vermeide doppelte Antworten.
+- Lass Threads für die unabhängige Nachprüfung offen. Fasse für Davide auf Deutsch erledigte und offene Befunde zusammen und verlinke die Antworten. Dot oder Codex prüft den neuen Head. Nur Davide mergt.

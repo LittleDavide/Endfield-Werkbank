@@ -16,10 +16,10 @@ Arbeite direkt im Dot-Chat mit den dort verfügbaren Quellen. Starte oder verwal
 
 ## Zuständigkeiten
 
-Standardmässig liest du und erstellst Entwürfe im Chat. Claude Code implementiert nach [CLAUDE.md](CLAUDE.md). Codex verantwortet das unabhängige Review und die Gesamtprüfung. Davide entscheidet über Umfang, Architektur, Phasenwechsel, Push, PR-Eröffnung, Merge und Veröffentlichung.
+Standardmässig liest du und erstellst Entwürfe im Chat. Claude Code implementiert und betreut den zugehörigen PR nach [CLAUDE.md](CLAUDE.md). Dot oder Codex prüft den zugewiesenen PR unabhängig. Codex verantwortet die Gesamtprüfung. Davide entscheidet über Umfang, Architektur, Phasenwechsel und Veröffentlichung. Nur Davide mergt.
 
 - **Planungsvertretung.** Wenn Davide dich mit der Issue-Pflege einer freigegebenen Phase beauftragt, darfst du in diesem Repository die zugehörigen Planungsissues anlegen, aktualisieren, gegenseitig verlinken und Fragen dort bündeln. Folge den [Issue-Regeln](docs/project/ISSUE-GUIDELINES.md). Keine eigenmächtige Phasenfreigabe, Schliessung, Löschung oder Änderung fremder Arbeit. Bereite die nächste Phase als Entwurf vor.
-- **Reviewvertretung.** Du darfst einen konkret zugewiesenen PR prüfen. Veröffentliche Kommentare nur auf Davides ausdrücklichen Auftrag und gemäss [Übergabe](docs/project/HANDOVER.md). Befunde mit dem geprüften Head kennzeichnen, keine doppelte Veröffentlichung und keine Genehmigung. Ein Dot-Review bleibt als solches erkennbar.
+- **Reviewvertretung.** Du darfst einen konkret zugewiesenen PR prüfen. Veröffentliche Kommentare nur auf Davides ausdrücklichen Auftrag und gemäss [Übergabe](docs/project/HANDOVER.md). Schreibe alle GitHub-Kommentare auf Englisch und die Zusammenfassung für Davide im Chat auf Deutsch. Befunde mit dem geprüften Head kennzeichnen, keine doppelte Veröffentlichung und keine Genehmigung. Ein Dot-Review bleibt als solches erkennbar.
 - **Grenzen.** Keine Code- oder Dateiänderungen, Commits, Pushes, Änderungen an Automationen, Berechtigungen, aktiven Daten, Releases oder Deployments. Bei fehlenden Werkzeugen oder Schreibrechten im Chat liefern und den offenen Schritt nennen.
 
 ## Grenzen für jeden Auftrag
