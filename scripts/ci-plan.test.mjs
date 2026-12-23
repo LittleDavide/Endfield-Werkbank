@@ -1,0 +1,505 @@
+import { execFileSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { build } from 'esbuild';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  cliReport,
+  commands,
+  gate,
+  readChanges,
+  selectChecks,
+} from './ci-plan.mjs';
+
+const pr = (changes, options) =>
+  selectChecks({ event: 'pull_request', changes, ...options }).selection;
+const push = (changes, options) =>
+  selectChecks({ event: 'push', changes, ...options }).selection;
+const driftGuard = 'scripts/ci-plan.test.mjs';
+const full = {
+  tests: true,
+  types: true,
+  vitest: ['all'],
+  cli: true,
+  acceptance: true,
+  browser: 'full',
+  offline: true,
+  compose: true,
+  package: false,
+};
+const formatOnly = {
+  tests: true,
+  types: false,
+  vitest: [],
+  cli: false,
+  acceptance: false,
+  browser: 'none',
+  offline: false,
+  compose: false,
+  package: false,
+};
+const web = {
+  ...full,
+  vitest: ['apps/web', driftGuard],
+  cli: false,
+  acceptance: false,
+};
+const cli = {
+  ...formatOnly,
+  types: true,
+  vitest: [driftGuard],
+  cli: true,
+};
+
+describe('selection', () => {
+  it.each([
+    'README.md',
+    'AGENTS.md',
+    'CLAUDE.md',
+    'DOT.md',
+    'docs/DEVELOPMENT.md',
+    'docs/project/CURRENT-STATE.md',
+  ])('only formats and builds for %s', (path) => {
+    expect(pr([path])).toEqual(formatOnly);
+    expect(push([path])).toEqual(formatOnly);
+  });
+
+  it('checks only the contract for an isolated CLI change', () => {
+    expect(pr(['scripts/factory-proposal.cli.test.ts'])).toEqual(cli);
+    expect(
+      pr(['packages/engine/data/fixtures/factory-cli/ferrium.json']),
+    ).toEqual(cli);
+    // An engine test runs the CLI as a child process.
+    expect(pr(['scripts/factory-proposal.ts'])).toEqual({
+      ...cli,
+      vitest: ['packages/engine/sim/calculator.test.ts', driftGuard],
+    });
+  });
+
+  it('checks the web app for an isolated web change', () => {
+    expect(pr(['apps/web/editor/editor.ts'])).toEqual(web);
+    expect(pr(['apps/web/ui/App.tsx'])).toEqual(web);
+    expect(pr(['data/names/core.items.json'])).toEqual(web);
+    expect(pr(['reference/game/manifest.json'])).toEqual(web);
+  });
+
+  it.each([
+    'packages/engine/sim/calculator.ts',
+    'packages/engine/domain/geometry.ts',
+    'data/packs/wuling.json',
+    'data/planning/gas-fields.json',
+  ])('includes every caller of %s', (path) => {
+    expect(pr([path])).toEqual(full);
+  });
+
+  it.each([
+    '.github/workflows/ci.yml',
+    'scripts/ci-plan.mjs',
+    'scripts/reference-cases.json',
+    'package.json',
+    'bun.lock',
+    'vite.config.ts',
+    'tsconfig.json',
+    'LICENSE',
+    'data/README.md',
+    'somewhere/new.txt',
+  ])('runs everything for %s', (path) => {
+    expect(pr([path])).toEqual(full);
+  });
+
+  it('limits container, API and test changes to their checks', () => {
+    expect(pr(['Dockerfile'])).toEqual({ ...formatOnly, compose: true });
+    expect(pr(['compose.yaml'])).toEqual({ ...formatOnly, compose: true });
+    expect(pr(['apps/api/database.ts'])).toEqual({
+      ...formatOnly,
+      types: true,
+      vitest: ['apps/api', driftGuard],
+      browser: 'catalog',
+      compose: true,
+    });
+    expect(pr(['apps/api/full.test.ts'])).toEqual({
+      ...formatOnly,
+      types: true,
+      vitest: ['apps/api', driftGuard],
+    });
+    expect(pr(['e2e-offline/start.spec.ts'])).toEqual({
+      ...formatOnly,
+      types: true,
+      vitest: [driftGuard],
+      offline: true,
+    });
+  });
+
+  it('combines mixed changes without repeating a run', () => {
+    expect(
+      pr([
+        'scripts/factory-proposal.ts',
+        'apps/api/database.ts',
+        'apps/web/ui/App.tsx',
+        'packages/engine/sim/depot.test.ts',
+      ]),
+    ).toEqual({
+      ...full,
+      vitest: ['apps/api', 'apps/web', 'packages', driftGuard],
+      acceptance: false,
+    });
+  });
+
+  it('does not let an added Markdown file displace a code test', () => {
+    const path = 'apps/web/ui/App.tsx';
+    expect(pr(['docs/SPEC.md', path, 'README.md'])).toEqual(pr([path]));
+  });
+
+  it('keeps the old path of a rename and of a deletion', () => {
+    // git diff --no-renames lists a rename as a deletion and an addition.
+    expect(pr(['docs/moved.md', 'apps/web/ui/App.tsx'])).toEqual(web);
+    expect(pr(['packages/engine/sim/depot.ts', 'docs/depot.md'])).toEqual(full);
+  });
+
+  it.each([null, []])('runs everything for the diff %s', (changes) => {
+    expect(pr(changes)).toEqual(full);
+    expect(push(changes)).toEqual({ ...full, compose: false });
+  });
+
+  it('only builds drafts and tests once ready for review', () => {
+    const changes = ['packages/engine/sim/calculator.ts'];
+    expect(pr(changes, { draft: true })).toEqual({
+      ...formatOnly,
+      tests: false,
+    });
+    expect(pr(changes, { draft: false })).toEqual(full);
+  });
+
+  it('keeps the smoke test after a merge and Compose on pull requests', () => {
+    expect(push(['apps/web/ui/App.tsx'])).toEqual({
+      ...web,
+      browser: 'smoke',
+      compose: false,
+    });
+    expect(push(['apps/api/database.ts']).browser).toBe('smoke');
+  });
+
+  it('runs every check and packages the archive for a release', () => {
+    expect(
+      selectChecks({ event: 'workflow_dispatch', release: true }).selection,
+    ).toEqual({ ...full, compose: false, package: true });
+    expect(selectChecks({ event: 'workflow_dispatch' }).selection).toEqual({
+      ...full,
+      compose: false,
+    });
+  });
+
+  it('keeps the Chromium exception and the full code check for cosmetics', () => {
+    expect(pr(['apps/web/ui/app.css'], { cosmetic: true })).toEqual({
+      ...full,
+      browser: 'none',
+      offline: false,
+    });
+  });
+
+  it('gives a reason for every changed path', () => {
+    expect(
+      selectChecks({
+        event: 'pull_request',
+        changes: ['README.md', 'new.bin'],
+      }).reasons,
+    ).toEqual([
+      'README.md: documentation',
+      'new.bin: no narrower rule (CI, configuration or unknown path)',
+    ]);
+  });
+});
+
+describe('the diff', () => {
+  let cwd;
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      ['-c', 'user.name=ci', '-c', 'user.email=ci@example.invalid', ...args],
+      { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).trim();
+  const commit = (files) => {
+    for (const [path, content] of Object.entries(files)) {
+      if (content === null) rmSync(join(cwd, path));
+      else {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+    }
+    git('add', '-A');
+    git('commit', '-q', '-m', 'change');
+    return git('rev-parse', 'HEAD');
+  };
+  const commits = {};
+
+  beforeAll(() => {
+    cwd = mkdtempSync(join(tmpdir(), 'ci-plan-'));
+    git('init', '-q', '-b', 'main');
+    commits.base = commit({ 'old/name.ts': 'same\n', 'gone.ts': 'x\n' });
+    commits.first = commit({ 'old/name.ts': null, 'docs/name.md': 'same\n' });
+    commits.head = commit({ 'gone.ts': null });
+  });
+  afterAll(() => rmSync(cwd, { recursive: true, force: true }));
+
+  it('lists a push of several commits with both sides of a rename', () => {
+    expect(
+      readChanges({ event: 'push', pushBefore: commits.base, cwd }).changes,
+    ).toEqual(['docs/name.md', 'gone.ts', 'old/name.ts']);
+  });
+
+  it('takes a pull request only against the first parent', () => {
+    const event = 'pull_request';
+    expect(readChanges({ event, prBase: commits.first, cwd }).changes).toEqual([
+      'gone.ts',
+    ]);
+    expect(readChanges({ event, prBase: commits.base, cwd })).toEqual({
+      changes: null,
+      unclear: 'the base moved after the event',
+    });
+  });
+
+  it.each([undefined, '', '0'.repeat(40), 'f'.repeat(40), 'main'])(
+    'reports the base %s as unclear',
+    (base) => {
+      for (const event of ['push', 'pull_request'])
+        expect(
+          readChanges({ event, prBase: base, pushBefore: base, cwd }).changes,
+        ).toBeNull();
+    },
+  );
+});
+
+describe('commands', () => {
+  const lines = (selection, job) =>
+    commands(selection, job).map((command) => command.join(' '));
+
+  it('runs every step of the local complete command in CI', () => {
+    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+    expect([...lines(full, 'code'), 'bun run build'].join(' && ')).toBe(
+      scripts.check,
+    );
+  });
+
+  it('writes the CLI report where no folder is missing', () => {
+    // Bun would skip the report of a fresh checkout and still exit with 0.
+    expect(dirname(cliReport)).toBe('.');
+  });
+
+  it('only formats for documentation', () => {
+    expect(lines(formatOnly, 'code')).toEqual(['bun run format:check']);
+    expect(lines(formatOnly, 'browser')).toEqual([]);
+  });
+
+  it('passes the selected tests to the runners', () => {
+    expect(lines(web, 'code')).toContain(`bun run test apps/web ${driftGuard}`);
+    expect(lines(web, 'code')).toContain(
+      'node scripts/reference-cases.mjs --no-cli',
+    );
+  });
+
+  it('runs the offline test on the full Chromium path without building', () => {
+    const offline =
+      'bun x playwright test --config config/playwright.offline.config.ts --reporter=list';
+    expect(lines(full, 'browser')).toEqual([
+      'bun run e2e --reporter=list',
+      offline,
+    ]);
+    expect(lines({ ...full, browser: 'smoke' }, 'browser')[0]).toBe(
+      'bun run e2e --reporter=list e2e/smoke.spec.ts',
+    );
+    expect(lines({ ...full, browser: 'catalog' }, 'browser')[0]).toBe(
+      'bun run e2e --reporter=list e2e/catalog.spec.ts',
+    );
+  });
+});
+
+describe('the final check', () => {
+  const needs = (selection, results) => {
+    const jobs = {
+      select: 'success',
+      build: 'success',
+      code: 'success',
+      browser: 'success',
+      compose: 'success',
+      package: 'skipped',
+      ...results,
+    };
+    return Object.fromEntries(
+      Object.entries(jobs).map(([job, result]) => [
+        job,
+        {
+          result,
+          outputs:
+            job === 'select' ? { selection: JSON.stringify(selection) } : {},
+        },
+      ]),
+    );
+  };
+
+  it('passes when the build and every selected job passed', () => {
+    expect(gate(needs(full, {}))).toEqual([]);
+    expect(
+      gate(needs(formatOnly, { browser: 'skipped', compose: 'skipped' })),
+    ).toEqual([]);
+  });
+
+  it.each(['failure', 'cancelled', 'skipped', 'missing', ''])(
+    'fails a required job with the result "%s"',
+    (result) => {
+      for (const job of ['select', 'build', 'code', 'browser', 'compose'])
+        expect(gate(needs(full, { [job]: result }))).not.toEqual([]);
+      expect(
+        gate(
+          needs(formatOnly, {
+            build: result,
+            browser: 'skipped',
+            compose: 'skipped',
+          }),
+        ),
+      ).toEqual([`build: expected success, got ${result}`]);
+    },
+  );
+
+  it('requires the browser job for the offline test alone', () => {
+    const selection = { ...formatOnly, offline: true };
+    expect(
+      gate(needs(selection, { browser: 'skipped', compose: 'skipped' })),
+    ).toEqual(['browser: expected success, got skipped']);
+  });
+
+  it('requires the archive job for a release', () => {
+    const release = { ...full, compose: false, package: true };
+    expect(gate(needs(release, { compose: 'skipped' }))).toEqual([
+      'package: expected success, got skipped',
+    ]);
+  });
+
+  it('fails a job that ran although it was not selected', () => {
+    expect(gate(needs(formatOnly, { compose: 'skipped' }))).toEqual([
+      'browser: expected skipped, got success',
+    ]);
+  });
+
+  it('fails a job it has no rule for unless it passed', () => {
+    expect(gate(needs(full, { extra: 'failure' }))).toEqual([
+      'extra: expected success, got failure',
+    ]);
+  });
+
+  it.each([undefined, {}, { ...full, tests: false }, { ...full, browser: '' }])(
+    'fails the selection %o',
+    (selection) => {
+      expect(gate(needs(selection, {}))).not.toEqual([]);
+    },
+  );
+});
+
+describe('the workflow', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8').replaceAll(
+    '\r',
+    '',
+  );
+  const jobs = Object.fromEntries(
+    workflow
+      .slice(workflow.indexOf('\njobs:\n') + 7)
+      .split(/^(?= {2}[a-z]+:$)/m)
+      .filter(Boolean)
+      .map((block) => [block.trim().split(':')[0], block]),
+  );
+
+  it('judges every job in the final check', () => {
+    const [, needed] = jobs.verify.match(/needs: \[(.*)\]/);
+    expect(needed.split(', ').sort()).toEqual(
+      Object.keys(jobs)
+        .filter((job) => job !== 'verify')
+        .sort(),
+    );
+    expect(jobs.verify).toContain('name: Checks (Chromium)');
+  });
+
+  it('builds without waiting for the selection or a test job', () => {
+    expect(jobs.build).toContain('run: bun run build');
+    expect(jobs.build).not.toMatch(/^ {4}(needs|if):/m);
+  });
+});
+
+// The rules name paths by hand. These cases fail when the imports move on.
+describe('the rules match the imports', () => {
+  const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean);
+  const files = (pattern) => tracked.filter((path) => pattern.test(path));
+
+  async function imported(entryPoints) {
+    const { metafile } = await build({
+      entryPoints,
+      bundle: true,
+      write: false,
+      metafile: true,
+      outdir: 'unused',
+      platform: 'node',
+      format: 'esm',
+      packages: 'external',
+      logLevel: 'silent',
+      loader: { '.webp': 'empty', '.svg': 'empty', '.css': 'empty' },
+    });
+    return Object.keys(metafile.inputs).filter((path) =>
+      tracked.includes(path),
+    );
+  }
+  const app = ['apps/web/main.tsx'];
+  const vitest = (path) => (selection) =>
+    selection.vitest.includes('all') || selection.vitest.includes(path);
+  // import.meta.glob, which esbuild does not follow.
+  const globbed = /^data\/packs\/|^reference\/game\/(items|top)\//;
+
+  it.each([
+    ['API tests', files(/^apps\/api\/.*\.test\.ts$/), vitest('apps/api')],
+    ['web tests', files(/^apps\/web\/.*\.test\.ts$/), vitest('apps/web')],
+    ['engine tests', files(/^packages\/.*\.test\.ts$/), vitest('packages')],
+    [
+      'the CLI',
+      ['scripts/factory-proposal.ts', 'scripts/factory-proposal.cli.test.ts'],
+      (s) => s.cli,
+    ],
+    [
+      'the acceptance test',
+      ['scripts/wuling-calculator-acceptance.test.ts'],
+      (s) => s.acceptance,
+    ],
+    [
+      'the browser tests',
+      [...app, ...files(/^e2e\/.*\.spec\.ts$/)],
+      (s) => s.browser !== 'none',
+    ],
+    [
+      'the offline package',
+      [...app, 'e2e-offline/start.spec.ts'],
+      (s) => s.offline,
+    ],
+    [
+      'the container',
+      [...app, 'apps/api/local.ts', 'apps/api/compose-smoke.ts'],
+      (s) => s.compose,
+    ],
+  ])('select %s for everything they load', async (name, entries, runs) => {
+    const loaded = await imported(entries);
+    if (name !== 'the CLI' && name !== 'the acceptance test')
+      loaded.push(
+        ...(entries.includes(app[0]) ? files(globbed) : []),
+        ...files(/^data\/packs\//),
+      );
+    expect(loaded.length).toBeGreaterThan(0);
+    const missed = [...new Set([...entries, ...loaded])].filter(
+      (path) => !runs(pr([path])),
+    );
+    expect(missed).toEqual([]);
+  });
+});
