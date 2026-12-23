@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "plan": {
+    "schemaVersion": 2,
+    "dataVersion": "4b95f7b80d12c0352e9e365d54dfee0c3fde8dfbef69997db4f1c534cb5c7900",
+    "regions": [
+      {
+        "id": "wuling",
+        "sites": [
+          {
+            "id": "wuling_protocol_core",
+            "entities": [
+              {
+                "id": "hub-pac",
+                "typeId": "sp_hub_1",
+                "x": 10,
+                "y": 10,
+                "rotation": 0
+              }
+            ]
+          },
+          {
+            "id": "stm_hongs_3",
+            "entities": [
+              {
+                "id": "hub-pac",
+                "typeId": "sp_sub_hub_1",
+                "x": 10,
+                "y": 10,
+                "rotation": 0
+              },
+              {
+                "id": "kept-belt",
+                "typeId": "belt_straight_1x1",
+                "x": 40,
+                "y": 40,
+                "rotation": 90
+              },
+              {
+                "id": "kept-furnace",
+                "typeId": "furnance_1",
+                "x": 30,
+                "y": 30,
+                "rotation": 180,
+                "config": {
+                  "recipeId": "r_furnace_iron_nugget_from_iron_ore_basic"
+                }
+              }
+            ]
+          },
+          {
+            "id": "wuling_agricultural_land",
+            "entities": []
+          },
+          {
+            "id": "wuling_heart_repair_station",
+            "entities": [
+              {
+                "id": "hub-pac",
+                "typeId": "sp_sub_hub_1",
+                "x": 10,
+                "y": 10,
+                "rotation": 0
+              }
+            ]
+          },
+          {
+            "id": "wuling_old_dam_construction_site",
+            "entities": [
+              {
+                "id": "hub-pac",
+                "typeId": "sp_sub_hub_1",
+                "x": 10,
+                "y": 10,
+                "rotation": 0
+              }
+            ]
+          },
+          {
+            "id": "wuling_tianwangping_aid",
+            "entities": [
+              {
+                "id": "hub-pac",
+                "typeId": "sp_sub_hub_1",
+                "x": 10,
+                "y": 10,
+                "rotation": 0
+              }
+            ]
+          },
+          {
+            "id": "wuling_yuanyuan_zhuang",
+            "entities": []
+          }
+        ],
+        "depot": {
+          "initialStock": {},
+          "inflowPerMinute": {
+            "item_iron_ore": 30
+          },
+          "cap": 100000
+        }
+      }
+    ],
+    "transfers": []
+  },
+  "request": {
+    "regionId": "wuling",
+    "lockedSiteIds": ["stm_hongs_3"],
+    "goals": [
+      {
+        "id": "ferrium",
+        "kind": "sale",
+        "itemId": "item_iron_nugget",
+        "siteId": "wuling_protocol_core",
+        "amount": 30,
+        "priority": 1
+      },
+      {
+        "id": "ferrium",
+        "kind": "sale",
+        "itemId": "item_iron_nugget",
+        "siteId": "wuling_protocol_core",
+        "amount": 30,
+        "priority": 1
+      }
+    ]
+  }
+}

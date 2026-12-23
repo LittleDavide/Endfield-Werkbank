@@ -30,7 +30,7 @@ automatisch aus.
 Die Vertragsfälle liegen unabhängig vom Test-Runner unter
 `packages/engine/data/fixtures/factory-cli/`: vollständige Anfragedateien und in
 `cases.json` die handgeprüften Erwartungen (Zielstatus und Rate oder ein Teil der
-Fehlermeldung).
+Fehlermeldung). Der Test misst die Rate zusätzlich am zurückgelieferten Plan nach.
 
 ## Release-Entwurf vorbereiten
 

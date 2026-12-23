@@ -9,7 +9,10 @@
           "id": "ferrium",
           "status": "met",
           "actual": 30,
-          "withoutStartStock": 30
+          "withoutStartStock": 30,
+          "whenFull": 30,
+          "producedPerMinute": 30,
+          "perHour": 1800
         }
       ]
     },
@@ -20,7 +23,10 @@
           "id": "ferrium",
           "status": "limited",
           "actual": 30,
-          "withoutStartStock": 30
+          "withoutStartStock": 30,
+          "whenFull": 30,
+          "producedPerMinute": 30,
+          "perHour": 1800
         }
       ]
     }
@@ -37,6 +43,14 @@
     {
       "request": "plan-schema-1.json",
       "stderr": "Schema 1"
+    },
+    {
+      "request": "unknown-locked-site.json",
+      "stderr": "Unknown site in region wuling: typo_missing_site"
+    },
+    {
+      "request": "duplicate-goal-id.json",
+      "stderr": "Goal IDs must be unique"
     },
     {
       "args": ["--invalid"],
