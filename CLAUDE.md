@@ -2,6 +2,13 @@
 
 **Du darfst deine Änderungen lokal auf dem Aufgabenbranch committen. Nur Davide pusht und eröffnet den PR.** Codex übernimmt das unabhängige PR-Review und die Gesamtprüfung. Lies zuerst die gemeinsamen Regeln in [AGENTS.md](AGENTS.md). Dieser Auftrag erfordert weder einen früheren Chat noch den vollständigen Projektentwurf.
 
+## Pflicht vor jedem Auftrag und jeder Nachbesserung
+
+1. Prüfe vor dem ersten Datei- oder Branchwechsel mit `git status --short --branch`, `git rev-parse HEAD` und `git remote get-url origin` den Arbeitsstand und das Repository `LittleDavide/Endfield-Werkbank`. Gib keine Zugangsdaten aus.
+2. Aktualisiere die Remote-Referenz mit `git fetch origin main`. Vergleiche danach `git rev-parse refs/heads/main` mit `git rev-parse FETCH_HEAD`. Nur identische SHAs belegen, dass das lokale `main` auf dem gerade abgerufenen Stand ist. Ein alter lokaler Verweis auf `origin/main` genügt nicht. Melde beide SHAs und den Befund vor Arbeitsbeginn.
+3. Bei fehlgeschlagenem Abruf, fehlendem Branch oder abweichenden SHAs keine neue Arbeit auf diesem Stand beginnen. Melde die Ursache und den nächsten sicheren Schritt. Bei reinem Rückstand kann Davide auf sauberem `main` mit `git pull --ff-only origin main` aktualisieren. Danach den Vergleich wiederholen. Bei eigenen oder divergierenden Commits zuerst mit Davide klären. Kein automatischer Pull, Reset oder Branchwechsel zur Aktualisierung.
+4. Lies die aktuellen Regeln mit `git show main:AGENTS.md` und `git show main:CLAUDE.md`, auch wenn der Aufgabenbranch älter ist. Prüfe separat die von Davide bestätigte PR-Basis und ihre SHA. Für neue Branches von `main` verwende den geprüften Stand. Bei Nachbesserungen behalte den Aufgabenbranch und melde fehlende relevante Änderungen der Basis. Ziehe `main` nie in den Aufgabenbranch.
+
 ## Harte Git-Grenze
 
 - Du darfst den lokalen Status, Branches, Historie, Dateien und Diffs lesen. Du darfst einen lokalen Aufgabenbranch von der festgelegten Basis erstellen. Bei einer Nachbesserung verwende den vorhandenen Aufgabenbranch. Benenne ihn nicht eigenmächtig um.
@@ -23,11 +30,11 @@
 | #78   | `V2-A06-test-offline-startup`            |
 | #79   | `V2-A07-integrate-ci-checks`             |
 
-Für #73 lautet der Befehl `git switch -c V2-A01-enforce-architecture-boundaries`. Prüfe den Namen anschliessend mit `git branch --show-current`. Bei einer abweichenden Kennung im Issue kläre die Zuordnung mit Davide. #72 und #80 sind keine Implementierungsaufträge.
+Für #73 mit bestätigter Basis `main` lautet der Befehl `git switch -c V2-A01-enforce-architecture-boundaries main`. Prüfe den Namen anschliessend mit `git branch --show-current`. Bei einer abweichenden Kennung im Issue kläre die Zuordnung mit Davide. #72 und #80 sind keine Implementierungsaufträge.
 
 ## Bearbeiten
 
-1. Lies die eine zugewiesene GitHub-Aufgabe und Davides Antworten. Falls GitHub nicht lesbar ist, bitte um den Text der Aufgabe. Prüfe `git status --short --branch`, `git rev-parse HEAD` und vorhandene Diffs. Kontrolliere das Ziel und die Voraussetzungen vor dem ersten Schreibzugriff.
+1. Lies die eine zugewiesene GitHub-Aufgabe und Davides Antworten. Falls GitHub nicht lesbar ist, bitte um den Text der Aufgabe. Prüfe vorhandene Diffs. Kontrolliere das Ziel und die Voraussetzungen vor dem ersten Schreibzugriff.
    Bei geänderten Verträgen oder Bedienabläufen aktualisiere die direkt betroffene Dokumentation. Melde darüber hinaus nötige Anpassungen am [Projektstand](docs/project/CURRENT-STATE.md) in der Übergabe. Eine Roadmap allein ist kein Implementierungsauftrag.
 2. Nutze Einstiegspfade, Ausschlüsse und Abnahmekriterien des Issues. Prüfe vorhandene Tests. Reproduziere den Fehler vor dem Fix. Bearbeite nur diese Aufgabe. Kein selbst gewähltes Folgeticket, kein Sammelumbau.
 3. Fehlt eine fachliche Entscheidung, formuliere die Frage für genau dieses Issue mit Optionen, Empfehlung und Auswirkung. Übergib sie Davide als Text. Fahre mit unabhängigen Punkten fort. Erfinde keine Werte und entscheide keine offenen Produktfragen.
@@ -36,16 +43,47 @@ Für #73 lautet der Befehl `git switch -c V2-A01-enforce-architecture-boundaries
 6. Prüfe `git status --short --branch`, `git diff --check` und `git diff`. Lies neue Dateien separat. Vergleiche den Index mit dem Ausgangszustand.
 7. Für einen lokalen Commit nach den Prüfungen gezielt `git add -- <Pfade>` verwenden. Prüfe mit `git diff --cached --check` und `git diff --cached` den gesamten vorgemerkten Inhalt. Beginne den englischen Commit-Titel mit der Issue-Kennung, etwa `V2-A01 Enforce architecture boundaries`. Prüfe danach `git show --stat HEAD` und `git status --short --branch`.
 
-## Übergabe an Davide
+## Vollständiger PR-Bericht für Davide
 
-Gib die folgenden Angaben als Text aus. Danach stoppen.
+Halte während der Arbeit alle aufgabenrelevanten Befunde fest. **Was du Davide im Chat als fehlend, unklar, abweichend oder ungeprüft meldest, muss auch im kopierbaren PR-Text stehen.** Das gilt auch für erfolglose Suchen, später gelöste Probleme und verwendete Ersatzwege. Beschreibe nur den tatsächlich geprüften Umfang. Entferne Secrets, private Daten und lokale Benutzerpfade.
 
-- Teilissue, Branch, Basis-SHA, lokale Commit-IDs und etwaige noch nicht committete Änderungen
-- Erfüllte Kriterien mit kurzem Nachweis und ausdrücklich ausgeschlossene Punkte
-- Geänderte und neue Dateien, jeweils mit Zweck
-- Ausgeführte Befehle und tatsächliche Ergebnisse, offene Tests und Blocker
-- Gebündelte Fragen für das Issue, falls nötig
-- Englischer Vorschlag für den PR-Titel mit derselben Kennung, etwa `V2-A01 Enforce architecture boundaries`, sowie kopierbarer PR-Text mit Teilissue und Hauptissue
-- Bestätigung des tatsächlich geprüften Git-Zustands
+Vergleiche vor der Übergabe den gesamten Aufgabenbranch mit der bestätigten Basis, etwa mit `git log --oneline <Basis-SHA>..HEAD` und `git diff <Basis-SHA>...HEAD`. Prüfe zusätzlich den Arbeitsbaum. Gleiche den Bericht mit jedem Issue-Kriterium, den Testergebnissen und den bisherigen Chat-Hinweisen ab. Nach Nachbesserungen den vollständigen Bericht für den neuen Stand erneut ausgeben.
 
-Das automatische Review prüft den tatsächlichen PR-Titel. Erinnere Davide bei der Übergabe daran, die Kennung am Anfang des vorgeschlagenen Titels vor dem Öffnen oder dem Wechsel auf «Ready for review» zu prüfen. Davide prüft den lokalen Stand, pusht und eröffnet den PR. Du erteilst keine Freigabe und erledigst kein Gesamt-Review. Bei einem Reviewbefund nur die beauftragte Nachbesserung auf demselben lokalen Branch vornehmen. Auch dafür ist ein neuer lokaler Commit erlaubt.
+Liefere zuerst den **englischen PR-Titel** mit der exakten Issue-Kennung am Anfang, etwa `V2-A01 Enforce architecture boundaries`. Danach folgt **ein einziger kopierbarer Markdown-Block** mit dem gesamten deutschen PR-Text gemäss Vorlage. Fülle jeden Abschnitt aus. Ersetze alle Platzhalter, schreibe bei leeren Rubriken «Keine» und bei fehlender Prüfung «Nicht geprüft» mit Grund. Bei einem Abbruch den Stand als blockiert kennzeichnen. Keine Empfehlung zur PR-Eröffnung bei offenen oder fehlgeschlagenen Pflichtprüfungen.
+
+```markdown
+## Ziel und Stand
+
+- Teilissue #<Nummer> · Hauptissue #<Nummer>
+- <Ziel, Ergebnis und noch blockierter Umfang>
+- Main-Abgleich vor Beginn · <lokale SHA, abgerufene SHA, Befund>
+- PR-Basis <Branch und SHA> · Aufgabenbranch <Name> · Head <SHA>
+- <Lokale Aufgaben-Commits und separat alle noch nicht committeten Änderungen>
+
+## Änderungen und Abgrenzung
+
+- <Geänderte, neue oder entfernte Datei und Zweck je Pfad>
+- <Bewusst ausgelassene Arbeiten und Abweichungen vom Auftrag>
+
+## Abnahmekriterien
+
+- <Je Kriterium erfüllt, teilweise erfüllt, offen oder verletzt mit konkretem Beleg>
+
+## Nicht gefunden, Abweichungen und Ersatzlösungen
+
+- <Was wurde erwartet und woher kam die Erwartung?>
+- <Wo und wie wurde gesucht, auf welchem Stand und mit welchem Ergebnis?>
+- <Auswirkung auf Umsetzung und Abnahme, gewählter Ersatz oder offener nächster Schritt>
+
+## Prüfungen und Reproduktion
+
+- <Je Prüfung Befehl, geprüfter Stand, Ergebnis und relevante Testzahlen>
+- <Fehlschläge mit Reproduktion, bekannte Altfehler und erneute Läufe>
+- <Übersprungene oder nicht ausgeführte Tests mit Grund und ausstehende CI-Prüfungen>
+
+## Risiken und Fragen an Davide
+
+- <Restrisiken, offene Entscheidungen, Empfehlung und betroffene Kriterien>
+```
+
+Das automatische Review prüft den tatsächlichen PR-Titel. Erinnere Davide daran, die Kennung vor dem Öffnen oder dem Wechsel auf «Ready for review» zu prüfen. Davide prüft den Stand, pusht und eröffnet den PR. Danach endet dein Auftrag. Du erteilst keine Freigabe und erledigst kein Gesamt-Review. Bei einem Reviewbefund nur die beauftragte Nachbesserung auf demselben lokalen Branch vornehmen. Auch dafür ist ein neuer lokaler Commit erlaubt.
