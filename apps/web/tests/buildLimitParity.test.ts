@@ -15,14 +15,15 @@ function place(id: string, typeId: string, x: number, y: number): PlacedEntity {
   return { id, typeId, x, y, rotation: 0 };
 }
 
-// The three bus ports of the older plan in `editor/buildLimits.test.ts`, plus
-// one depot unloader docked to the third. A bus port never gets a simulation
-// node of its own, so the unloader shows whether the simulation uses that port.
+// The three bus ports of the older plan in `editor/buildLimits.test.ts`, each
+// with its own depot unloader. A bus port never gets a simulation node of its
+// own, so the docks show which ports the simulation uses.
+const portXs = [25, 35, 45];
 const busPlan = [
-  ...[25, 35, 45].map((x, i) =>
+  ...portXs.map((x, i) =>
     place(`port-${i + 1}`, 'log_hongs_bus_source', x, 25),
   ),
-  place('unloader', 'unloader_1', 45, 29),
+  ...portXs.map((x, i) => place(`dock-${i + 1}`, 'unloader_1', x, 29)),
 ];
 
 // Sixteen Forges of the Sky fill the regional limit, one more stands elsewhere.
@@ -52,15 +53,19 @@ function loadRegion() {
 
 // The simulation receives the editor's entities unfiltered, as
 // `simulationSites` in `ui/simulationConnection.ts` hands them over.
-function compiledIds(loaded: readonly ReturnType<typeof load>[]) {
-  return createPlanSimulation(
-    loaded.map(({ model, editor }) => ({
-      model,
-      entities: editor.getState().layout.entities,
+function compiledIds(
+  loaded: readonly ReturnType<typeof load>[],
+  model: typeof core,
+) {
+  const simulated = createPlanSimulation(
+    loaded.map((plan) => ({
+      model: plan.model,
+      entities: plan.editor.getState().layout.entities,
     })),
-  ).regions.flatMap((region) =>
-    region.sites.flatMap(({ topology }) => topology.nodes.map(({ id }) => id)),
-  );
+  )
+    .regions.flatMap((region) => region.sites)
+    .find(({ id }) => id === model.site.id)!;
+  return simulated.topology.nodes.map(({ id }) => id).sort();
 }
 
 it('allows two bus ports at the core, marks the third and keeps the import repairable', () => {
@@ -72,29 +77,35 @@ it('allows two bus ports at the core, marks the third and keeps the import repai
     scope: 'site',
     limit: 2,
   });
-  expect(editor.getIssues().get('unloader')).toEqual({ kind: 'depot-bus' });
+  expect(editor.getIssues().get('dock-3')).toEqual({ kind: 'depot-bus' });
   expect(plan.editor.getState().layout.entities).toEqual([
     ...core.fixedEntities,
     ...busPlan,
   ]);
+  expect(compiledIds([plan], core)).toEqual(
+    expect.arrayContaining(['dock-1', 'dock-2']),
+  );
 
   editor.selectEntity('port-3');
   expect(editor.execute({ kind: 'delete-selection' })).toBe(true);
-  expect([...plan.editor.getState().getIssues().keys()]).toEqual(['unloader']);
-  expect(compiledIds([plan])).not.toContain('unloader');
+  expect([...plan.editor.getState().getIssues().keys()]).toEqual(['dock-3']);
+  expect(compiledIds([plan], core)).toEqual(['dock-1', 'dock-2', 'hub-pac']);
 
-  editor.selectEntity('unloader');
-  expect(
-    editor.execute({ kind: 'move-selection', delta: { x: -10, y: 0 } }),
-  ).toBe(true);
+  editor.selectEntity('dock-3');
+  expect(editor.execute({ kind: 'delete-selection' })).toBe(true);
   expect(plan.editor.getState().getIssues().size).toBe(0);
-  expect(compiledIds([plan])).toContain('unloader');
+  expect(compiledIds([plan], core)).toEqual(['dock-1', 'dock-2', 'hub-pac']);
 });
 
 it('allows all three bus ports of the same plan at Old Dam', () => {
   const plan = load(dam, busPlan);
   expect(plan.editor.getState().getIssues().size).toBe(0);
-  expect(compiledIds([plan])).toContain('unloader');
+  expect(compiledIds([plan], dam)).toEqual([
+    'dock-1',
+    'dock-2',
+    'dock-3',
+    'hub-pac',
+  ]);
 });
 
 // Which other forge gets marked is an open product question and not asserted.
@@ -106,7 +117,7 @@ it('marks the seventeenth forge across connected sites and accepts a repaired co
     scope: 'region',
     limit: 16,
   });
-  expect(compiledIds(region)).toEqual(
+  expect(compiledIds(region, core)).toEqual(
     expect.arrayContaining(coreForges.slice(0, 15).map(({ id }) => id)),
   );
 
@@ -116,19 +127,22 @@ it('marks the seventeenth forge across connected sites and accepts a repaired co
   );
   expect(first.editor.getState().getIssues().size).toBe(0);
   expect(second.editor.getState().getIssues().size).toBe(0);
-  expect(compiledIds(region)).toContain('forge-17');
+  expect(compiledIds(region, core)).toEqual(
+    [...coreForges.slice(1).map(({ id }) => id), 'hub-pac'].sort(),
+  );
+  expect(compiledIds(region, dam)).toEqual(['forge-17', 'hub-pac']);
 });
 
 // Known gap from #66: the simulation compiles what the editor rejects because of
 // a build limit. The inputs are built outside the expected failures, so a broken
 // setup fails the whole file. Turn each `it.fails` into `it` with its fix.
-const compiledBusPlan = compiledIds([load(core, busPlan)]);
-const compiledRegion = compiledIds(loadRegion());
+const compiledBusPlan = compiledIds([load(core, busPlan)], core);
+const compiledRegion = compiledIds(loadRegion(), dam);
 
 it.fails(
-  'does not compile the unloader behind the third core bus port (#66)',
+  'does not compile the dock behind the third core bus port (#66)',
   () => {
-    expect(compiledBusPlan).not.toContain('unloader');
+    expect(compiledBusPlan).not.toContain('dock-3');
   },
 );
 
