@@ -35,3 +35,4 @@ Thumbs.db
 !/scripts/reference-cases.mjs
 !/scripts/reference-cases.test.mjs
 !/scripts/reference-cases.json
+!/scripts/reference-reporter.mjs

@@ -306,6 +306,17 @@ describe('the diff', () => {
     });
   });
 
+  it('needs a run for every push, the next one only sees its own range', () => {
+    const image = commit({ Dockerfile: 'FROM none\n' });
+    commit({ 'README.md': 'text\n' });
+    const selected = (pushBefore) =>
+      push(readChanges({ event: 'push', pushBefore, cwd }).changes).compose;
+    // With the run of the image change replaced, nothing would check it.
+    expect(selected(image)).toBe(false);
+    expect(selected(commits.head)).toBe(true);
+    git('reset', '-q', '--hard', commits.head);
+  });
+
   it.each([undefined, '', '0'.repeat(40), 'f'.repeat(40), 'main'])(
     'reports the base %s as unclear',
     (base) => {
@@ -376,9 +387,10 @@ describe('commands', () => {
   });
 
   it('passes the selected tests to the runners and to the check', () => {
-    const json = '--reporter=default --reporter=json';
+    const reporters =
+      '--reporter=default --reporter=./scripts/reference-reporter.mjs';
     expect(lines(web, 'code')).toContain(
-      `bun run test apps/web ${driftGuard} ${json} --outputFile.json=${reports.vitest}`,
+      `bun run test apps/web ${driftGuard} ${reporters}`,
     );
     expect(lines(web, 'code')).toContain(
       `node scripts/reference-cases.mjs --vitest ${reports.vitest} --filter apps/web --filter ${driftGuard}`,
@@ -480,6 +492,16 @@ describe('the workflow', () => {
         .sort(),
     );
     expect(jobs.verify).toContain('name: Checks (Chromium)');
+  });
+
+  it('never replaces a waiting run outside a pull request', () => {
+    // GitHub keeps one waiting run per group, so a push needs its own group.
+    expect(workflow).toContain(
+      [
+        '  group: checks-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}',
+        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+      ].join('\n'),
+    );
   });
 
   it('packages a release only after every check', () => {

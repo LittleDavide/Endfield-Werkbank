@@ -1,12 +1,12 @@
 // Fails when a Phase A reference case did not run and pass. A runner stays
-// green when a case is gone or skips itself, so this reads the results of the
-// run, not the list of tests. The cases are listed in reference-cases.json.
+// green when a case is gone, skips itself or is newly marked as an expected
+// failure, so this reads the results of the run, not the list of tests. The
+// cases are listed in reference-cases.json.
 //
 //   node scripts/reference-cases.mjs --vitest <json> [--filter <path> ...]
 //   node scripts/reference-cases.mjs --cli <junit xml>
 //   node scripts/reference-cases.mjs --offline <playwright json>
-import { readFileSync, realpathSync } from 'node:fs';
-import { relative } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -18,10 +18,62 @@ export const reports = {
   offline: '.reference-offline.json',
 };
 
-export const readManifest = () =>
-  JSON.parse(
+const runners = ['vitest', 'bun', 'playwright'];
+const runnerOf = (file) => {
+  if (file.startsWith('e2e-offline/')) return 'playwright';
+  return file.endsWith('.cli.test.ts') ? 'bun' : 'vitest';
+};
+const inProject = (file) => new URL(`../${file}`, import.meta.url);
+
+/**
+ * What is wrong with the list itself. A group that no run asks for would
+ * otherwise drop out of the check in silence.
+ */
+export function manifestProblems(manifest) {
+  if (!Array.isArray(manifest) || !manifest.length)
+    return ['the list has no groups'];
+  const files = new Set();
+  const isNames = (list) =>
+    Array.isArray(list) &&
+    list.every((name) => typeof name === 'string' && name) &&
+    new Set(list).size === list.length;
+  return manifest.flatMap((group, index) => {
+    const { id, runner, file, cases, expectedFailures, ...unknown } = group;
+    const problems = Object.keys(unknown).map((key) => `unknown field ${key}`);
+    if (!/^A\d{2}$/.test(id)) problems.push(`invalid id ${id}`);
+    if (!runners.includes(runner)) problems.push(`unknown runner ${runner}`);
+    if (typeof file !== 'string' || !existsSync(inProject(file)))
+      problems.push('the file does not exist');
+    else if (runners.includes(runner) && runnerOf(file) !== runner)
+      problems.push(`${runner} does not run this file`);
+    if (files.has(file)) problems.push('the file is listed twice');
+    files.add(file);
+    if (!isNames(cases) || !cases.length)
+      problems.push('cases must be a list of different names');
+    if (
+      expectedFailures !== undefined &&
+      !(
+        runner === 'vitest' &&
+        isNames(expectedFailures) &&
+        expectedFailures.every((name) => cases?.includes(name))
+      )
+    )
+      problems.push('expectedFailures must name Vitest cases of the group');
+    return problems.map(
+      (problem) => `group ${index + 1} (${file}): ${problem}`,
+    );
+  });
+}
+
+export function readManifest() {
+  const manifest = JSON.parse(
     readFileSync(new URL('./reference-cases.json', import.meta.url), 'utf8'),
   );
+  const problems = manifestProblems(manifest);
+  if (problems.length)
+    throw new Error(`reference-cases.json:\n${problems.join('\n')}`);
+  return manifest;
+}
 
 const caseName = (file, name) => `${file.replaceAll('\\', '/')} > ${name}`;
 
@@ -52,21 +104,19 @@ export function bunCases(xml) {
   return found;
 }
 
+const asExpectedFailure = (name) => `${name} [expected failure]`;
+
 /**
- * The passed cases of a Vitest JSON report. An `it.fails` case counts as passed
- * when it failed as expected.
+ * The passed cases of a report of reference-reporter.mjs. An `it.fails` case
+ * passes when it failed, and is marked so the list can tell it apart.
  */
-export function vitestCases(report, root = process.cwd()) {
-  return report.testResults.flatMap((file) =>
-    file.assertionResults
-      .filter((result) => result.status === 'passed')
-      .map((result) =>
-        caseName(
-          relative(root, file.name),
-          [...result.ancestorTitles, result.title].join(' > '),
-        ),
-      ),
-  );
+export function vitestCases(results) {
+  return results
+    .filter((result) => result.state === 'passed')
+    .map(({ file, name, expectedFailure }) => {
+      const found = caseName(file, name);
+      return expectedFailure ? asExpectedFailure(found) : found;
+    });
 }
 
 /**
@@ -110,13 +160,30 @@ export function requiredGroups(manifest, runner, filters = []) {
 
 export function missingCases(groups, found) {
   const passed = new Set(found);
-  return groups.flatMap(({ id, file, cases }) => {
+  return groups.flatMap(({ id, file, cases, expectedFailures = [] }) => {
     if (!cases.length) return [`${id}: ${file} lists no cases`];
-    return cases
-      .map((name) => caseName(file, name))
-      .filter((name) => !passed.has(name))
-      .map((name) => `${id}: did not run and pass: ${name}`);
+    return cases.flatMap((name) => {
+      const plain = caseName(file, name);
+      const marked = asExpectedFailure(plain);
+      const fails = expectedFailures.includes(name);
+      if (passed.has(fails ? marked : plain)) return [];
+      if (passed.has(fails ? plain : marked))
+        return fails
+          ? [`${id}: no longer an expected failure: ${plain}`]
+          : [`${id}: newly marked as an expected failure: ${plain}`];
+      return [`${id}: did not run and pass: ${plain}`];
+    });
   });
+}
+
+/** Bun reports a `test.failing` case like any other passed one. */
+export function bunExpectedFailures(
+  groups,
+  read = (file) => readFileSync(inProject(file), 'utf8'),
+) {
+  return groups
+    .filter(({ file }) => /\.failing\b/.test(read(file)))
+    .map(({ id, file }) => `${id}: ${file} must not use test.failing`);
 }
 
 const readers = {
@@ -152,7 +219,10 @@ if (
     );
     for (const { id, file, cases } of groups)
       console.log(`${id} ${runner}: ${cases.length} cases in ${file}`);
-    return missingCases(groups, read(readFileSync(values[key], 'utf8')));
+    return [
+      ...(runner === 'bun' ? bunExpectedFailures(groups) : []),
+      ...missingCases(groups, read(readFileSync(values[key], 'utf8'))),
+    ];
   });
   if (problems.length) {
     console.error(`\n${problems.join('\n')}`);

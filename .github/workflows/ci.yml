@@ -12,8 +12,10 @@ on:
         type: boolean
         default: false
 
+# A waiting run of a shared group is replaced even without cancel-in-progress,
+# and the next run only selects its own push. So only pull requests share one.
 concurrency:
-  group: checks-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: checks-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:

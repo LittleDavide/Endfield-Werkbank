@@ -27,7 +27,7 @@
     "data:import": "bun apps/api/import/import-data.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "bun run format:check && bun run typecheck && bun run lint && bun run test --reporter=default --reporter=json --outputFile.json=.reference-vitest.json && bun test scripts/wuling-calculator-acceptance.test.ts && bun run test:cli --reporter=junit --reporter-outfile=.reference-cli.xml && node scripts/reference-cases.mjs --vitest .reference-vitest.json --cli .reference-cli.xml && bun run build",
+    "check": "bun run format:check && bun run typecheck && bun run lint && bun run test --reporter=default --reporter=./scripts/reference-reporter.mjs && bun test scripts/wuling-calculator-acceptance.test.ts && bun run test:cli --reporter=junit --reporter-outfile=.reference-cli.xml && node scripts/reference-cases.mjs --vitest .reference-vitest.json --cli .reference-cli.xml && bun run build",
     "catalog:import": "tsx apps/api/local.ts import",
     "dev:full": "bun run build:catalog && tsx apps/api/local.ts serve",
     "catalog:operator": "tsx apps/api/operator/build.ts",

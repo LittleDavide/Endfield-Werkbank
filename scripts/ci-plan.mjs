@@ -268,8 +268,7 @@ export function commands(selection, job) {
         'test',
         ...filters,
         '--reporter=default',
-        '--reporter=json',
-        `--outputFile.json=${reports.vitest}`,
+        '--reporter=./scripts/reference-reporter.mjs',
       ]);
     if (selection.acceptance)
       list.push([

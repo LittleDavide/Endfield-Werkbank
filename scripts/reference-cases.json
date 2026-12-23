@@ -122,6 +122,10 @@
       "marks the seventeenth forge across connected sites and accepts a repaired copy",
       "does not compile the dock behind the third core bus port (#66)",
       "does not compile the forge above the regional limit (#66)"
+    ],
+    "expectedFailures": [
+      "does not compile the dock behind the third core bus port (#66)",
+      "does not compile the forge above the regional limit (#66)"
     ]
   },
   {
