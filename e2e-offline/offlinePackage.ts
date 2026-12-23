@@ -17,18 +17,24 @@ const contentTypes: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-/** The package itself: the page and its hashed assets, never an API. */
-function isPackagePath(path: string) {
-  return path === '/' || path.startsWith('/assets/');
+/** Loading the page or one of its hashed assets. Never an API. */
+function isPackageRequest(method: string, url: URL, origin: string) {
+  return (
+    method === 'GET' &&
+    url.origin === origin &&
+    (url.pathname === '/' || url.pathname.startsWith('/assets/'))
+  );
 }
 
 /**
- * Serves one directory on an ephemeral loopback port and logs every request.
- * A missing file is a 404 on purpose: there is no fallback to index.html.
+ * Serves one directory on an ephemeral loopback port and logs every request it
+ * answers. A missing file is a 404 on purpose: there is no fallback to
+ * index.html.
  *
- * The browser under test also has this server as its only proxy. Requests for
- * other origins and all sockets end here, are listed in `refused` and are never
- * forwarded.
+ * The browser under test also has this server as its only proxy. Every request
+ * that does not load the package, and every socket, is listed in `refused`, not
+ * answered and never forwarded. This also holds where the request filter of
+ * `openPackage` sees nothing, as in a shared worker.
  */
 export async function servePackage(directory: string) {
   await access(join(directory, 'index.html')).catch(() => {
@@ -40,7 +46,7 @@ export async function servePackage(directory: string) {
   let origin = '';
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', origin);
-    if (url.origin !== origin) {
+    if (!isPackageRequest(request.method ?? '', url, origin)) {
       refused.push(`${request.method} ${url.href}`);
       response.writeHead(403).end();
       return;
@@ -84,8 +90,8 @@ export async function servePackage(directory: string) {
  * Opens a fresh page that can only reach the network through `server`, and lets
  * it load nothing but the package. Other requests are aborted and listed in
  * `blocked`, as is the address of each socket the page or a dedicated worker
- * opens. Script errors, failed requests and error responses are listed in
- * `errors`.
+ * opens. Script errors, failed requests, error responses and the start of a
+ * shared worker are listed in `errors`.
  */
 export async function openPackage(
   browser: Browser,
@@ -101,10 +107,20 @@ export async function openPackage(
   const errors: string[] = [];
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
-    if (url.origin === server.origin && isPackagePath(url.pathname))
+    if (isPackageRequest(route.request().method(), url, server.origin))
       return route.continue();
     blocked.push(url.href);
     await route.abort('blockedbyclient');
+  });
+  // Nothing reports the errors inside a shared worker, so starting one is an
+  // error itself. Only documents can start one.
+  await context.addInitScript(() => {
+    window.SharedWorker = class extends window.SharedWorker {
+      constructor(url: string | URL, options?: string | WorkerOptions) {
+        console.error(`Unobservable shared worker ${url}`);
+        super(url, options);
+      }
+    };
   });
   // The proxy refuses the socket; this only records the address it was for.
   context.on('page', (page) =>

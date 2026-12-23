@@ -140,7 +140,13 @@ test('blocks and reports every attempt to leave the package', async ({
     await plannerReady(page, 80);
     const entry = await page.locator('script[type=module]').getAttribute('src');
     const foreignAsset = new URL(entry!, neighbour.origin).href;
-    const sharedFetch = `${neighbour.origin}/api/from-shared-worker`;
+    // What only the proxy can stop: the request filter misses a shared worker.
+    const sharedRequests = [
+      ['GET', foreignAsset],
+      ['GET', `${server.origin}/index.html`],
+      ['GET', `${server.origin}/api/from-shared-worker`],
+      ['POST', `${server.origin}/`],
+    ];
     const pageSocket = `${server.origin}/page-socket`.replace('http', 'ws');
     const workerSocket = `${neighbour.origin}/api/worker-socket`.replace(
       'http',
@@ -180,15 +186,15 @@ test('blocks and reports every attempt to leave the package', async ({
         // Neither the request filter nor the page events see a shared worker.
         const shared = new SharedWorker(
           script(`onconnect = async ({ ports }) => {
-            await fetch('${to.sharedFetch}', { mode: 'no-cors' })
-              .catch(() => {});
+            for (const [method, url] of ${JSON.stringify(to.sharedRequests)})
+              await fetch(url, { method, mode: 'no-cors' }).catch(() => {});
             const socket = new WebSocket('${to.sharedSocket}');
             socket.onclose = () => ports[0].postMessage('done');
           };`),
         );
         await new Promise((done) => (shared.port.onmessage = done));
       },
-      { foreignAsset, sharedFetch, pageSocket, workerSocket, sharedSocket },
+      { foreignAsset, sharedRequests, pageSocket, workerSocket, sharedSocket },
     );
 
     await expect
@@ -208,9 +214,12 @@ test('blocks and reports every attempt to leave the package', async ({
     expect(server.refused).toEqual([
       tunnel(server.origin),
       tunnel(neighbour.origin),
-      `GET ${sharedFetch}`,
+      ...sharedRequests.map(([method, url]) => `${method} ${url}`),
       tunnel(neighbour.origin),
     ]);
+    await expect
+      .poll(() => app.errors)
+      .toContainEqual(expect.stringContaining('Unobservable shared worker'));
     expect(
       server.requests
         .map(({ path }) => path)
