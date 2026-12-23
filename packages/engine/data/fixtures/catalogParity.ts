@@ -112,7 +112,11 @@ export const reference: Record<string, unknown> = {
 /** One value per path. Lists of entries are keyed by ID, other lists stay whole. */
 export function flatten(value: unknown, path: string): [string, unknown][] {
   if (Array.isArray(value) && value[0]?.id)
-    return value.flatMap((entry) => flatten(entry, `${path} ${entry.id}`));
+    return [
+      // A repeated ID collapses into one key below, so the list is compared too.
+      [`${path} ids`, value.map(({ id }) => id)],
+      ...value.flatMap((entry) => flatten(entry, `${path} ${entry.id}`)),
+    ];
   if (value && typeof value === 'object' && !Array.isArray(value))
     return Object.entries(value).flatMap(([key, entry]) =>
       flatten(entry, `${path} ${key}`),
@@ -130,7 +134,6 @@ export function properties(packs: DataPack[]) {
           const key = `${pack.region.id} ${kind}`;
           return [
             [`${key} count`, pack[kind].length],
-            [`${key} ids`, pack[kind].map(({ id }) => id)],
             ...flatten(pack[kind], key),
           ];
         },

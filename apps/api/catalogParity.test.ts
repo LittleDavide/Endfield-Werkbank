@@ -110,8 +110,33 @@ function expectedModels(pack: DataPack, events: boolean) {
   );
 
   const pacs = new Set(pack.sites.map(({ pac }) => pac?.buildingId));
+  const fixed = new Set([
+    ...pacs,
+    ...pack.sites.flatMap(({ infrastructure }) =>
+      infrastructure.map(({ buildingId }) => buildingId),
+    ),
+  ]);
+  const logistics = pack.categories.find(
+    ({ countAs }) => countAs === 'logistics',
+  )?.id;
+  const pipeLogistics = pack.buildings.find(
+    ({ transport, transportMedium }) =>
+      transport === 'splitter' && transportMedium === 'pipe',
+  )?.category;
+  const byDisplayOrder = (
+    a: { displayOrder: number },
+    b: { displayOrder: number },
+  ) => a.displayOrder - b.displayOrder;
+  // The first model is the one callers treat as the main site.
+  const sites = pack.sites.toSorted(
+    (a, b) => Number(b.kind === 'main') - Number(a.kind === 'main'),
+  );
 
-  return pack.sites.map(({ border, pac, infrastructure, ...site }) => ({
+  return sites.map(({ border, pac, infrastructure, ...site }) => ({
+    categories: pack.categories.toSorted(byDisplayOrder).map((category) => ({
+      ...category,
+      displayOrder: undefined,
+    })),
     region: pack.region,
     dataVersion: pack.dataVersion,
     logistics: pack.logistics,
@@ -135,6 +160,7 @@ function expectedModels(pack: DataPack, events: boolean) {
     beltAliases,
     buildings: pack.buildings
       .filter((building) => !isCurve(building))
+      .toSorted(byDisplayOrder)
       .map((building) => {
         const unavailable =
           building.siteIds && !building.siteIds.includes(site.id)
@@ -153,6 +179,17 @@ function expectedModels(pack: DataPack, events: boolean) {
           ...building,
           unavailable,
           placeable: building.placeable && !unavailable,
+          categoryId:
+            building.transport !== 'belt'
+              ? building.category
+              : building.transportMedium === 'pipe'
+                ? (pipeLogistics ?? building.category)
+                : logistics,
+          countAs: fixed.has(building.id)
+            ? 'infrastructure'
+            : building.busDock || building.busRole
+              ? 'logistics'
+              : undefined,
           depot:
             pacs.has(building.id) ||
             Boolean(building.busDock || building.fluidDepot),
@@ -168,13 +205,11 @@ function expectedModels(pack: DataPack, events: boolean) {
   }));
 }
 
-// Presentation and grouping fields, which a pack does not state in this form.
-// Everything else has to arrive exactly as the pack demands it.
-const derived = new Set([
+// Fields the model drops, and the icon, which is presentation only. Everything
+// else, list order included, has to arrive exactly as the pack demands it.
+const ignored = new Set([
   'beltShape',
   'category',
-  'categoryId',
-  'countAs',
   'displayOrder',
   'icon',
   'nameLanguage',
@@ -186,25 +221,24 @@ function modelDeviations(
   models: PlannerFixture[],
   events = true,
 ) {
-  const values = (
-    list: { site: { id: string }; buildings: object[]; categories?: unknown }[],
-  ) =>
-    Object.fromEntries(
-      list.flatMap((model) =>
+  const values = (list: { site: { id: string }; buildings: object[] }[]) =>
+    Object.fromEntries<unknown>([
+      // In order: the main site comes first and no site appears twice.
+      [`${pack.region.id} sites`, list.map(({ site }) => site.id)],
+      ...list.flatMap((model) =>
         flatten(
           {
             ...model,
-            categories: undefined,
             buildings: model.buildings.map((building) =>
               Object.fromEntries(
-                Object.entries(building).filter(([key]) => !derived.has(key)),
+                Object.entries(building).filter(([key]) => !ignored.has(key)),
               ),
             ),
           },
           `${pack.region.id} ${model.site.id}`,
         ),
       ),
-    );
+    ]);
   return differences(values(expectedModels(pack, events)), values(models));
 }
 
@@ -219,11 +253,18 @@ it.each(regions)('derives the %s models from the pack', (region) => {
   ).toEqual([]);
 });
 
-it('reports what a single site model loses or changes', () => {
+/** Fresh Wuling models to alter, with their main site and its gas reactor. */
+function wulingCopy() {
   const pack = packOf('wuling');
   const models = structuredClone(fromPackSites(pack));
-  const [main] = models;
+  const main = models[0]!;
   const reactor = main.buildings.find(({ id }) => id === 'gas_reactor_1')!;
+  return { pack, models, main, reactor };
+}
+const site = 'wuling wuling_protocol_core';
+
+it('reports what a single site model loses or changes', () => {
+  const { pack, models, main, reactor } = wulingCopy();
   reactor.power = 1049;
   reactor.recipes = reactor.recipes!.filter(
     ({ id }) => id !== 'gas_reactor_gas_copper_enr2_1',
@@ -235,11 +276,16 @@ it('reports what a single site model loses or changes', () => {
   main.dataVersion = 'wrong';
   main.site.border += 1;
   main.beltAliases!.belt_turn_ccw_1x1!.from = 'S';
+  reactor.countAs = 'infrastructure';
+  reactor.categoryId = 'hidden';
+  main.categories.find(({ id }) => id === 'agriculture')!.countAs = 'logistics';
 
   const recipes = 'buildings gas_reactor_1 recipes gas_reactor_gas_copper';
   expect(modelDeviations(pack, models).toSorted()).toEqual(
     [
       'beltAliases belt_turn_ccw_1x1 from',
+      'buildings gas_reactor_1 categoryId',
+      'buildings gas_reactor_1 countAs',
       'buildings gas_reactor_1 power',
       `${recipes}_bright_clear_1 probability`,
       `${recipes}_enr2_1 duration`,
@@ -248,11 +294,51 @@ it('reports what a single site model loses or changes', () => {
       `${recipes}_enr2_1 inputs`,
       `${recipes}_enr2_1 outputs`,
       `${recipes}_enr2_1 tags`,
+      'buildings gas_reactor_1 recipes ids',
+      'categories agriculture countAs',
       'dataVersion',
       'region id',
       'site border',
-    ].map((key) => `wuling wuling_protocol_core ${key}`),
+    ].map((key) => `${site} ${key}`),
   );
+});
+
+it.each<[string, (copy: ReturnType<typeof wulingCopy>) => void, string]>([
+  [
+    'a repeated recipe',
+    ({ reactor }) =>
+      reactor.recipes!.push(
+        reactor.recipes!.find(
+          ({ id }) => id === 'gas_reactor_gas_copper_enr2_1',
+        )!,
+      ),
+    `${site} buildings gas_reactor_1 recipes ids`,
+  ],
+  [
+    'a repeated building',
+    ({ main, reactor }) => main.buildings.push(reactor),
+    `${site} buildings ids`,
+  ],
+  ['a repeated site', ({ models, main }) => models.push(main), 'wuling sites'],
+  [
+    'categories out of order',
+    ({ main }) => main.categories.reverse(),
+    `${site} categories ids`,
+  ],
+  [
+    'buildings out of order',
+    ({ main }) => main.buildings.reverse(),
+    `${site} buildings ids`,
+  ],
+  [
+    'a sub-site in front of the main site',
+    ({ models, main }) => models.splice(0, 2, models[1]!, main),
+    'wuling sites',
+  ],
+])('reports %s', (_name, change, key) => {
+  const copy = wulingCopy();
+  change(copy);
+  expect(modelDeviations(copy.pack, copy.models)).toEqual([key]);
 });
 
 it('names region, entry and property of a moved port on a copy', () => {
