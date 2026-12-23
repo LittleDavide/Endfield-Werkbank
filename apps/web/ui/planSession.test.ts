@@ -8,7 +8,7 @@ import {
   type StoredPlan,
 } from '../storage/planStore';
 import { createEditor } from '../editor/editor';
-import { createPlanSession } from './planSession';
+import { createPlanSession, type PlanSession } from './planSession';
 import { connectSimulation, simulationSites } from './simulationConnection';
 import { createSimulationRunner } from '../workers/runner';
 import pack from '../../../data/packs/tal-iv.json';
@@ -895,6 +895,36 @@ function firstDifference(
   }
 }
 
+function expectSamePlan(actual: unknown, expected: Plan) {
+  const difference = firstDifference(
+    JSON.parse(JSON.stringify(actual)),
+    JSON.parse(JSON.stringify(expected)),
+  );
+  // Without its own message Vitest cuts a long path off.
+  expect(difference, `first differing field: ${difference}`).toBeUndefined();
+}
+
+function expectSameLayouts(session: PlanSession, expected: Plan) {
+  for (const region of expected.regions)
+    for (const site of region.sites)
+      expect(
+        session.getSite(site.id, region.id).editor.getState().layout.entities,
+      ).toEqual(site.entities);
+}
+
+// A normal editor command on a site outside the main region.
+function deleteSmelter(session: PlanSession) {
+  const { getState: editor } = session.getSite(AID, 'wuling').editor;
+  editor().selectEntity('cu-smelt');
+  expect(editor().execute({ kind: 'delete-selection' })).toBe(true);
+}
+
+function withoutSmelter(plan: Plan) {
+  const site = plan.regions[0]!.sites.find(({ id }) => id === AID)!;
+  site.entities = site.entities.filter(({ id }) => id !== 'cu-smelt');
+  return plan;
+}
+
 it.each([
   {
     name: 'the unchanged reference file',
@@ -914,34 +944,15 @@ it.each([
 ])('keeps $name through import, save and reopen', async (testCase) => {
   const expected = testCase.expected();
   const store = memoryStore();
-  const save = vi.spyOn(store, 'save');
   const first = openApp(store);
-  const stopSaving = first.watchEditor();
   await first.importFile('Altplan.json', testCase.file);
   expect(first.getState().error).toBeNull();
   expect(first.getState().notice).toMatch(/Spieldaten wurden aktualisiert/);
 
-  // Removing and restoring a machine makes the autosave rewrite the layout.
-  const { getState: editor } = first.getSite(AID, 'wuling').editor;
-  editor().selectEntity('cu-smelt');
-  expect(editor().execute({ kind: 'delete-selection' })).toBe(true);
-  expect(editor().undo()).toBe(true);
-  await first.flush();
-  stopSaving();
-  expect(save).toHaveBeenLastCalledWith(
-    expect.objectContaining({ name: 'Altplan' }),
-    expect.any(String),
-  );
-
   const reopened = openApp(store);
   await reopened.initialize();
   const exported = reopened.exportCurrent()!.contents;
-  const difference = firstDifference(
-    JSON.parse(exported),
-    JSON.parse(JSON.stringify(expected)),
-  );
-  // Without its own message Vitest cuts a long path off.
-  expect(difference, `first differing field: ${difference}`).toBeUndefined();
+  expectSamePlan(JSON.parse(exported), expected);
   expect(reopened.getState()).toMatchObject({
     active: { name: 'Altplan' },
     error: null,
@@ -953,18 +964,39 @@ it.each([
   expect(reopened.getState().depots).toEqual(
     Object.fromEntries(expected.regions.map(({ id, depot }) => [id, depot])),
   );
+  expectSameLayouts(reopened, expected);
   for (const region of expected.regions)
-    for (const site of region.sites) {
-      const { layout, eventTags } = reopened
-        .getSite(site.id, region.id)
-        .editor.getState();
-      expect(layout.entities).toEqual(site.entities);
-      expect(eventTags).toStrictEqual(expected.eventTags);
-    }
+    for (const site of region.sites)
+      expect(
+        reopened.getSite(site.id, region.id).editor.getState().eventTags,
+      ).toStrictEqual(expected.eventTags);
 
   const elsewhere = openApp(memoryStore());
   await elsewhere.importFile('Altplan.json', exported);
   expect(elsewhere.exportCurrent()!.contents).toBe(exported);
+});
+
+it('keeps a layout edit on a Wuling site through autosave and reopen', async () => {
+  vi.useFakeTimers();
+  const store = memoryStore();
+  const session = openApp(store);
+  const stopSaving = session.watchEditor();
+  await session.importFile(
+    'Altplan.json',
+    JSON.stringify(syntheticPlan([], 'old')),
+  );
+  const expected = withoutSmelter(asImported(syntheticPlan([], 'current')));
+
+  deleteSmelter(session);
+  await vi.advanceTimersByTimeAsync(500);
+  stopSaving();
+
+  const record = await store.load(session.getState().active!.id);
+  expectSamePlan(record!.plan, expected);
+  const reopened = openApp(store);
+  await reopened.initialize();
+  expectSamePlan(JSON.parse(reopened.exportCurrent()!.contents), expected);
+  expectSameLayouts(reopened, expected);
 });
 
 it('keeps an unknown building selectable and removable after reopening', async () => {
@@ -999,6 +1031,30 @@ async function importedReference() {
   const session = openApp(store);
   await session.importFile('Altplan.json', referencePlan);
   return { store, session };
+}
+
+async function captureState(store: PlanStore, session: PlanSession) {
+  return {
+    active: session.getState().active,
+    exported: session.exportCurrent()!.contents,
+    layouts: session
+      .getAllSites()
+      .map(({ editor }) => editor.getState().layout),
+    stored: await storedState(store),
+  };
+}
+
+async function expectUnchanged(
+  store: PlanStore,
+  session: PlanSession,
+  before: Awaited<ReturnType<typeof captureState>>,
+) {
+  const after = await captureState(store, session);
+  expect(after).toEqual(before);
+  // Reloading an editor with equal content would already be a change.
+  after.layouts.forEach((layout, index) =>
+    expect(layout).toBe(before.layouts[index]),
+  );
 }
 
 it.each([
@@ -1042,6 +1098,25 @@ it.each([
     message: /Entitäts-IDs müssen je Baufläche eindeutig sein/,
   },
   {
+    name: 'a repeated site ID',
+    input: JSON.stringify(
+      editedReference((plan) => {
+        const { sites } = plan.regions[0]!;
+        sites.push(structuredClone(sites.find(({ id }) => id === AID)!));
+      }),
+    ),
+    message: /Bauflächen-IDs müssen je Region eindeutig sein/,
+  },
+  {
+    name: 'a repeated region ID',
+    input: JSON.stringify(
+      editedReference((plan) => {
+        plan.regions.push(structuredClone(plan.regions[0]!));
+      }),
+    ),
+    message: /Regions-IDs müssen eindeutig sein/,
+  },
+  {
     name: 'a transfer of an unknown item',
     input: JSON.stringify(
       editedReference((plan) => {
@@ -1072,39 +1147,52 @@ it.each([
   'keeps the active and stored plan when importing $name',
   async ({ input, message }) => {
     const { store, session } = await importedReference();
-    const stored = await storedState(store);
-    const { active } = session.getState();
-    const exported = session.exportCurrent()!.contents;
-    const layouts = session
-      .getAllSites()
-      .map(({ editor }) => editor.getState().layout);
+    const before = await captureState(store, session);
     const save = vi.spyOn(store, 'save');
 
     await session.importFile('Kaputt.json', input);
 
     expect(session.getState().error).toMatch(message);
-    expect(session.getState().active).toEqual(active);
-    expect(session.exportCurrent()!.contents).toBe(exported);
-    session
-      .getAllSites()
-      .forEach(({ editor }, index) =>
-        expect(editor.getState().layout).toBe(layouts[index]),
-      );
     expect(save).not.toHaveBeenCalled();
-    expect(await storedState(store)).toEqual(stored);
+    await expectUnchanged(store, session, before);
   },
 );
 
-it('keeps the active and stored plan when an imported copy cannot be saved', async () => {
+it('keeps an unsaved edit when an import is rejected', async () => {
+  vi.useFakeTimers();
   const { store, session } = await importedReference();
-  const stored = await storedState(store);
-  const exported = session.exportCurrent()!.contents;
+  const stopSaving = session.watchEditor();
+  deleteSmelter(session);
+  expect(session.getState().dirty).toBe(true);
+  const before = await captureState(store, session);
+
+  await session.importFile('Kaputt.json', '{');
+
+  expect(session.getState().error).toMatch(/kein gültiges JSON/);
+  expect(session.getState().dirty).toBe(true);
+  await expectUnchanged(store, session, before);
+
+  await vi.advanceTimersByTimeAsync(500);
+  stopSaving();
+  expect(session.getState().dirty).toBe(false);
+  const expected = withoutSmelter(
+    asImported(JSON.parse(referencePlan) as Plan),
+  );
+  const reopened = openApp(store);
+  await reopened.initialize();
+  expectSamePlan(JSON.parse(reopened.exportCurrent()!.contents), expected);
+  expectSameLayouts(reopened, expected);
+});
+
+it('keeps the active plan and layouts when an imported copy cannot be saved', async () => {
+  const { store, session } = await importedReference();
+  const before = await captureState(store, session);
+  // A copy that differs, so an early reload of the editors would show.
+  const incoming = withoutSmelter(JSON.parse(referencePlan) as Plan);
   vi.spyOn(store, 'save').mockRejectedValueOnce(new Error('Speicher voll'));
 
-  await session.importFile('Zweite Kopie.json', referencePlan);
+  await session.importFile('Zweite Kopie.json', JSON.stringify(incoming));
 
   expect(session.getState().error).toBe('Speicher voll');
-  expect(session.getState().active?.name).toBe('Altplan');
-  expect(session.exportCurrent()!.contents).toBe(exported);
-  expect(await storedState(store)).toEqual(stored);
+  await expectUnchanged(store, session, before);
 });
