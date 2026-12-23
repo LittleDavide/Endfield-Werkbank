@@ -17,6 +17,7 @@
     "build:catalog": "vite build --mode catalog",
     "build:hosted": "vite build --mode hosted",
     "e2e:hosted": "bun run build:hosted && playwright test --config config/playwright.hosted.config.ts",
+    "e2e:offline": "bun run build && playwright test --config config/playwright.offline.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
