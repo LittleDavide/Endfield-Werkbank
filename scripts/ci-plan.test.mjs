@@ -482,13 +482,15 @@ describe('the workflow', () => {
     '\r',
     '',
   );
-  const jobs = Object.fromEntries(
-    workflow
-      .slice(workflow.indexOf('\njobs:\n') + 7)
-      .split(/^(?= {2}[a-z]+:$)/m)
-      .filter(Boolean)
-      .map((block) => [block.trim().split(':')[0], block]),
-  );
+  const jobsOf = (text) =>
+    Object.fromEntries(
+      text
+        .slice(text.indexOf('\njobs:\n') + 7)
+        .split(/^(?= {2}[a-z]+:$)/m)
+        .filter(Boolean)
+        .map((block) => [block.trim().split(':')[0], block]),
+    );
+  const jobs = jobsOf(workflow);
 
   it('judges every job in the final check', () => {
     const [, needed] = jobs.verify.match(/needs: \[(.*)\]/);
@@ -564,6 +566,74 @@ describe('the workflow', () => {
     expect(setup).toBeGreaterThan(-1);
     const run = jobs[job].search(/^ +(- )?run: /m);
     expect(setup).toBeLessThan(run);
+  });
+
+  // Each required step is compared as a whole, so a condition, an ignored
+  // failure or any other added key counts as a missing step.
+  const unguarded = (text) => {
+    const blocks = jobsOf(text);
+    return withNode.filter((job) => {
+      const steps = blocks[job]
+        .replace(/^ *#.*\n/gm, '')
+        .split(/^(?= {6}- )/m)
+        .slice(1)
+        .map((step) => step.trimEnd());
+      const setups = steps.filter((step) =>
+        step.includes('actions/setup-node@'),
+      );
+      const installs =
+        !installing.includes(job) ||
+        ['corepack enable', 'pnpm install --frozen-lockfile'].every((command) =>
+          steps.includes(`      - run: ${command}`),
+        );
+      const pinned =
+        setups.length === 1 &&
+        /^ {6}- uses: actions\/setup-node@\S+( # \S+)?\n {8}with:\n {10}node-version-file: \.node-version$/.test(
+          setups[0],
+        );
+      return !installs || !pinned;
+    });
+  };
+
+  it('always runs the install and the Node setup', () => {
+    expect(unguarded(workflow)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'an install on pull requests only',
+      'package',
+      '- run: pnpm install --frozen-lockfile',
+      "- if: ${{ github.event_name == 'pull_request' }}\n        run: pnpm install --frozen-lockfile",
+    ],
+    [
+      'a disabled Node setup',
+      'verify',
+      'node-version-file: .node-version',
+      'node-version-file: .node-version\n        if: false',
+    ],
+    [
+      'a disabled Corepack',
+      'build',
+      '- run: corepack enable',
+      '- run: corepack enable\n        if: false',
+    ],
+    [
+      'an ignored install failure',
+      'code',
+      '- run: pnpm install --frozen-lockfile',
+      '- run: pnpm install --frozen-lockfile\n        continue-on-error: true',
+    ],
+    [
+      'a second Node setup',
+      'browser',
+      '- run: pnpm install --frozen-lockfile',
+      '- run: pnpm install --frozen-lockfile\n      - uses: actions/setup-node@v7',
+    ],
+  ])('notices %s', (_, job, step, broken) => {
+    const block = jobs[job].replace(step, () => broken);
+    expect(block).not.toBe(jobs[job]);
+    expect(unguarded(workflow.replace(jobs[job], () => block))).toEqual([job]);
   });
 
   it('pins the same Node version in the container', () => {
