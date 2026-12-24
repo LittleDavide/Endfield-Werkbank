@@ -123,7 +123,12 @@ describe('selection', () => {
     'scripts/ci-plan.mjs',
     'scripts/reference-cases.json',
     'package.json',
-    'bun.lock',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+    '.node-version',
+    'apps/api/package.json',
+    'apps/web/package.json',
+    'packages/engine/package.json',
     'vite.config.ts',
     'tsconfig.json',
     'LICENSE',
@@ -509,6 +514,26 @@ describe('the workflow', () => {
     expect(jobs.package).toContain(
       'needs: [select, build, code, browser, compose]',
     );
+  });
+
+  it('installs from the frozen pnpm lockfile in every job that installs', () => {
+    expect(workflow).not.toContain('bun install');
+    const installing = Object.values(jobs).filter((job) =>
+      job.includes('pnpm install'),
+    );
+    expect(installing.length).toBeGreaterThan(0);
+    for (const job of installing) {
+      expect(job).toContain('corepack enable');
+      expect(job).not.toMatch(/pnpm install(?! --frozen-lockfile)/);
+    }
+  });
+
+  it('pins one Node version for the workflow and the container', () => {
+    const version = readFileSync('.node-version', 'utf8').trim();
+    const dockerfile = readFileSync('Dockerfile', 'utf8');
+    const images = [...dockerfile.matchAll(/^FROM node:([\d.]+)-/gm)];
+    expect(images.map((image) => image[1])).toEqual([version, version]);
+    expect(workflow).not.toContain('node-version:');
   });
 
   it('builds without waiting for the selection or a test job', () => {

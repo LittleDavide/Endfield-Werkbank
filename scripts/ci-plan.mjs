@@ -38,6 +38,8 @@ const api = {
 // ci-plan.test.mjs compares these rules with the actual imports.
 const rules = [
   [/^(README|AGENTS|CLAUDE|DOT)\.md$|^docs\/.*\.md$/, 'documentation', {}],
+  // Like the root manifest, so the app rules below must not narrow it.
+  [/^apps\/(api|web)\/package\.json$/, 'workspace manifest', everything],
   [
     // calculator.test.ts also runs the CLI, as a child process.
     /^scripts\/factory-proposal\.ts$/,

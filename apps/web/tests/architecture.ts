@@ -9,7 +9,7 @@ type Read = (file: string) => string | undefined;
 const sharedRules = [
   {
     forbidden:
-      /^(node_modules\/)?(react|react-dom|pixi\.js|@pixi\/[^/]+)(\/|$)/,
+      /^((.*\/)?node_modules\/)?(react|react-dom|pixi\.js|@pixi\/[^/]+)(\/|$)/,
     rule: 'Engine and editor stay free of React and PixiJS',
   },
   {
@@ -104,7 +104,8 @@ function targetOf(specifier: string, from: string, read: Read) {
       readFile: readAbsolute,
     })
     .resolvedModule?.resolvedFileName.slice(1);
-  if (resolved && !resolved.startsWith('node_modules/')) return resolved;
+  // pnpm installs into the root and into each workspace.
+  if (resolved && !/(^|\/)node_modules\//.test(resolved)) return resolved;
   // Stylesheets and other assets do not resolve but still cross boundaries.
   return /^[./]/.test(request)
     ? path.posix.resolve('/', path.posix.dirname(from), request).slice(1)

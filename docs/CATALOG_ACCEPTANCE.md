@@ -1,6 +1,6 @@
 # Full catalog acceptance and recovery
 
-Use Node 24 and Bun 1.3.14 in a reviewed checkout with `bun install --frozen-lockfile`. These commands use disposable local D1 databases and public pack data. They do not contact a hosted database or deploy a Site.
+Use Node 24 and Bun 1.3.14 in a reviewed checkout with `corepack pnpm install --frozen-lockfile`. These commands use disposable local D1 databases and public pack data. They do not contact a hosted database or deploy a Site.
 
 ## Reproduce and recover locally
 
