@@ -1,8 +1,10 @@
 # Entwicklung und Releases
 
-`bun run check` prüft Formatierung, Typen, Lint, Tests, die Referenzfälle und den Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Die Browser-Konfiguration liegt in `config/playwright.config.ts`. Die Prettier-Regeln stehen in `package.json`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
+Voraussetzung sind Node.js 24, Bun 1.3.14 und `bun install --frozen-lockfile`. `bun run check` prüft lokal Formatierung, Typen, Lint, Vitest, die Wuling-Abnahme, die CLI-Vertragstests, die Referenzfälle und den Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Die Browser-Konfiguration liegt in `config/playwright.config.ts`. Die Prettier-Regeln stehen in `package.json`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
 
 `bun run e2e:offline` baut das statische Paket und prüft `dist/` in Chromium ohne Dev-Server, API und Internet. Konfiguration in `config/playwright.offline.config.ts`, Tests in `e2e-offline/`. Der Lauf gehört nicht zu `bun run e2e` oder `bun run check`. In GitHub läuft er im Job `Browser (Chromium)` mit dem Paket aus dem Build-Job.
+
+`bun run e2e:hosted` baut den Stand mit gemeinsamer Planliste und prüft ihn mit zwei Browserkontexten gegen ein Wegwerf-D1. Der Lauf gehört weder zu `bun run e2e` noch zu `bun run check`, und die CI führt ihn nicht aus.
 
 ## GitHub-Checks
 
@@ -13,6 +15,9 @@ Jeder ausgelöste Lauf baut den geprüften Stand mit `bun run build`, auch bei E
 | `README.md`, `docs/**/*.md`, `AGENTS.md`, `CLAUDE.md`, `DOT.md`                | Format                                                                           |
 | CLI-Vertragstest und seine Fälle                                               | Format, Typen, Lint, CLI                                                         |
 | `scripts/factory-proposal.ts`                                                  | zusätzlich `calculator.test.ts`, das die CLI startet                             |
+| `scripts/wuling-calculator-acceptance*`                                        | Format, Typen, Lint, Wuling-Abnahme                                              |
+| `apps/api/operator/`, `apps/api/selection.json`                                | API-Tests                                                                        |
+| `data/overrides/`                                                              | API- und Web-Tests                                                               |
 | `apps/web/`, `data/names/`, `reference/game/`                                  | Web-Tests, volle Chromium-Suite, Offline-Paket, Compose                          |
 | `apps/api/`                                                                    | API-Tests, `e2e/catalog.spec.ts`, Compose. Bei `apps/api/import/` auch Web-Tests |
 | `packages/`, `data/packs/`, `data/planning/`, `data/modeler-build-limits.json` | alles                                                                            |
@@ -63,13 +68,19 @@ gh run view RUN_ID --log-failed
 
 `RUN_ID` ist die Nummer des gewünschten Laufs aus der Liste.
 `bun run test:cli` testet den echten JSON-Aufruf über Datei und stdin sowie
-Fehler auf stderr, ohne Browser oder Server. GitHub führt ihn in `bun run check`
-automatisch aus.
+Fehler auf stderr, ohne Browser oder Server. GitHub ruft dafür nicht
+`bun run check` auf: `scripts/ci-plan.mjs` entscheidet anhand der geänderten
+Pfade, ob der Job `Code and CLI` diese Gruppe startet.
 
 Die Vertragsfälle liegen unabhängig vom Test-Runner unter
 `packages/engine/data/fixtures/factory-cli/`: vollständige Anfragedateien und in
 `cases.json` die handgeprüften Erwartungen (Zielstatus und Rate oder ein Teil der
 Fehlermeldung). Der Test misst die Rate zusätzlich am zurückgelieferten Plan nach.
+
+### Bekannte Grenzen der Prüfungen
+
+- **Langsame Umgebungen.** Die CLI-Fälle mit Layoutsuche haben ein Zeitlimit von 15 s, die Tianwangping-Tests eines von 5 s. Stark gedrosselte Rechner überschreiten diese Grenzen ([#94](https://github.com/LittleDavide/Endfield-Werkbank/issues/94), Messungen in [PR 111](https://github.com/LittleDavide/Endfield-Werkbank/pull/111)). Die Grenzen wurden bewusst nicht erhöht.
+- **Lange Pfade unter Windows.** `workerd` kann eine D1-Datei nicht öffnen, wenn ihr vollständiger Pfad zu lang ist. Gemessen wurde: 251 Zeichen gehen, 252 nicht ([PR 109](https://github.com/LittleDavide/Endfield-Werkbank/pull/109)). Der Operator-Test hat seither Reserve bis zu einer Checkout-Wurzel von rechnerisch 115 Zeichen. Andere Aufrufer wie `bun run dev:full` sind aus sehr tiefen Verzeichnissen nicht geprüft.
 
 ## Release-Entwurf vorbereiten
 
@@ -88,7 +99,7 @@ Das Web-ZIP enthält den statischen Build, die Lizenz und die Hinweise zu Drittm
 
 ## Fabrikrechner für lokale Tools und LLMs
 
-Die Web-App und der lokale JSON-Aufruf verwenden denselben Fabrikrechner. Der Aufruf benötigt Bun und die vorhandenen Projektabhängigkeiten, aber keinen laufenden Webserver und keinen API-Schlüssel.
+Der JSON-Aufruf berechnet mit `calculateFactory` einen Vorschlagsplan. Die Web-App tut das nicht: Ihr **Fabrikrechner** wertet nur den vorhandenen Plan aus ([Spec §7.1](SPEC.md#71-fabrikrechner)). Beide nutzen dieselbe Simulation und dieselben Baulimits. Der Aufruf benötigt Bun und die vorhandenen Projektabhängigkeiten, aber keinen laufenden Webserver und keinen API-Schlüssel.
 
 1. Im Planmenü den bestehenden Plan als JSON exportieren.
 2. In `request.json` unter `plan` das gesamte exportierte JSON-Objekt einfügen. `request` enthält die Regions-ID, die IDs der gesperrten Standorte und die gewünschten Ziele. IDs kommen aus dem Plan und den Datenpaketen, nicht aus den sichtbaren Anzeigenamen.
