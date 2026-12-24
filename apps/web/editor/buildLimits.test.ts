@@ -4,6 +4,7 @@ import talIv from '../../../data/packs/tal-iv.json';
 import { fromPackSites } from '../../../packages/engine/data/fromPack';
 import type { PlacedEntity } from '../../../packages/engine/domain/placement';
 import { createEditor } from './editor';
+import { copyGroup } from './groups';
 
 const sites = fromPackSites(wuling);
 const main = sites.find(({ site }) => site.id === 'wuling_protocol_core')!;
@@ -210,12 +211,40 @@ it('copies no building of a kind that cannot be placed', () => {
   const state = editor.getState();
   state.selectEntity('miner');
   expect(state.copySelection()).toBe(false);
+  expect(editor.getState().clipboard).toBeNull();
+});
+
+// Copying already refuses the miner, so the clipboard is filled directly here.
+it('pastes no building of a kind that cannot be placed', () => {
+  const [tal] = fromPackSites(talIv);
+  const editor = createEditor(tal!);
+  const miner: PlacedEntity = {
+    id: 'miner',
+    typeId: 'miner_3',
+    x: 25,
+    y: 25,
+    rotation: 0,
+  };
+  const before = [...tal!.fixedEntities];
+  editor.getState().replaceLayout(before);
+  editor.setState({
+    clipboard: {
+      ...copyGroup(
+        [miner],
+        new Map(tal!.buildings.map((building) => [building.id, building])),
+      ),
+      regionId: tal!.region.id,
+    },
+  });
+  const cursor = { x: 40, y: 40 };
+  expect(editor.getState().previewPaste(cursor, 0)[0]?.result).toEqual({
+    kind: 'unavailable',
+    reason: 'Nicht platzierbar',
+  });
   expect(
-    state.execute({ kind: 'paste', cursor: { x: 40, y: 40 }, rotation: 0 }),
+    editor.getState().execute({ kind: 'paste', cursor, rotation: 0 }),
   ).toBe(false);
-  expect(editor.getState().layout.entities).toHaveLength(
-    tal!.fixedEntities.length + 1,
-  );
+  expect(editor.getState().layout.entities).toEqual(before);
 });
 
 const farm = sites.find(({ site }) => site.id === 'wuling_agricultural_land')!;
