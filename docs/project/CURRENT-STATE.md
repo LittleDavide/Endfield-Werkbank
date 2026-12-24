@@ -44,7 +44,7 @@ Der CI-Lauf ist jeweils der Push-Lauf auf `main` nach dem Merge. Bis einschliess
 - **Reparatur.** Undo bringt einen entfernten ungültigen Eintrag nicht zurück.
 - **Instabile Tests.** `apps/api/hosted.test.ts` brach lokal vereinzelt mit `fetch failed` oder `ECONNRESET` ab ([PR 111](https://github.com/LittleDavide/Endfield-Werkbank/pull/111), [PR 112](https://github.com/LittleDavide/Endfield-Werkbank/pull/112)). Der rote Push-Lauf auf `5e4ebce` scheiterte in `e2e/placement.spec.ts` mit «Planner test interface is unavailable». Die späteren Läufe waren grün, die Ursache ist nicht untersucht.
 - **Laufzeiten und Pfade.** Sehr langsame Umgebungen überschreiten die Testzeitlimits, sehr tiefe Windows-Pfade scheitern an `workerd` ([Entwicklung](../DEVELOPMENT.md#bekannte-grenzen-der-prüfungen)).
-- **Hosted-Modus.** `bun run e2e:hosted` läuft nicht in der CI. Der Linux-Nachweis aus A10 nutzte Node 26 statt 24.
+- **Hosted-Modus.** `bun run e2e:hosted` läuft nicht in der CI. Zum A10-Stand bestand er unter Linux 2/2, beim Autor mit Node 26 und in Dots unabhängiger Prüfung mit Node 24.24.0 und per Override gewähltem Chromium 158 ([PR 110](https://github.com/LittleDavide/Endfield-Werkbank/pull/110#pullrequestreview-6493738203)).
 
 ## Pflege
 
