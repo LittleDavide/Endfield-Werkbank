@@ -18,6 +18,8 @@ Für eine reine Auskunft oder einen Entwurf entfällt die Schreiberlaubnis. Für
 
 ## Reviews ohne Doppelarbeit
 
+Bei der Übergabe die [Gesamtprüfungen im Projektstand](CURRENT-STATE.md#gesamtprüfungen) lesen. Mit der jüngsten Prüfung beginnen und den geprüften Commit mit dem aktuellen Stand vergleichen. Eine Empfehlung von Codex ist keine Phasenfreigabe durch Davide.
+
 Vor einem Vertretungsreview PR-Nummer, Basis und Head, vorhandene Reviews, Inline-Kommentare und sichtbare laufende Prüfungen vergleichen. Bei bereits laufendem Codex-Review oder unklarer Zuständigkeit nur intern vorprüfen. Ein fehlender Kommentar belegt keinen ausgefallenen Lauf. Automationen weder ändern noch abschalten.
 
 Bei ausdrücklich beauftragtem öffentlichem Review konkrete neue Befunde als Kommentar am geänderten Code melden. Falls keine passende Diff-Zeile existiert, einen zusammengefassten PR-Kommentar mit Datei und Zeile verwenden. Vor dem Absenden den Head erneut prüfen. Bei Änderungen zuerst nachprüfen. Keine Freigabe, kein «Request changes», keine Threads auflösen. Codex prüft bei Rückkehr den aktuellen Stand und verantwortet die Gesamtprüfung.

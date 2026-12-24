@@ -6,8 +6,8 @@
 
 - Die [Vision](VISION.md) beschreibt das Produkt. [Architektur](ARCHITECTURE.md) und [Entscheidungen](DECISIONS.md) trennen feste Vorgaben von offenen Fragen.
 - Die [Roadmap](ROADMAP.md) nennt die Abnahme je Phase. Für neue Aufgaben gelten die [Issue-Regeln](ISSUE-GUIDELINES.md). Bei Vertretung zuerst die [Übergabe](HANDOVER.md) lesen.
-- Der letzte dokumentierte Abgleich erfolgte am 24.12.2026 auf [a511ee9](https://github.com/LittleDavide/Endfield-Werkbank/tree/a511ee9938a7ce0cae4c0d10aba9cfddc4396ae0). Prüfe [Issues](https://github.com/LittleDavide/Endfield-Werkbank/issues?q=is%3Aissue) und [PRs](https://github.com/LittleDavide/Endfield-Werkbank/pulls?q=is%3Apr) einschliesslich geschlossener Einträge erneut. Bei Abweichungen zählt der belegte aktuelle Stand.
-- Alle Teil-PRs von A01 bis A12 gingen direkt nach `main`. Basis und Referenzcommit für Phase B sind noch nicht bestätigt.
+- Der letzte dokumentierte Abgleich erfolgte am 24.12.2026 auf [a87918e](https://github.com/LittleDavide/Endfield-Werkbank/tree/a87918e2724188a7d048eea25ff0e52a0d9bc3d4). Prüfe [Issues](https://github.com/LittleDavide/Endfield-Werkbank/issues?q=is%3Aissue) und [PRs](https://github.com/LittleDavide/Endfield-Werkbank/pulls?q=is%3Apr) einschliesslich geschlossener Einträge erneut. Bei Abweichungen zählt der belegte aktuelle Stand.
+- Alle Teil-PRs von A01 bis A13 gingen direkt nach `main`. Basis und Referenzcommit für Phase B sind noch nicht bestätigt.
 
 ## Integriert
 
@@ -26,16 +26,16 @@ Der CI-Lauf ist jeweils der Push-Lauf auf `main` nach dem Merge. Bis einschliess
 | [A10 · #93](https://github.com/LittleDavide/Endfield-Werkbank/issues/93) Hosted-Testpfad        | [110](https://github.com/LittleDavide/Endfield-Werkbank/pull/110) | `5e4ebce`         | [rot](https://github.com/LittleDavide/Endfield-Werkbank/actions/runs/51550202355), ein Chromium-Test |
 | [A11 · #94](https://github.com/LittleDavide/Endfield-Werkbank/issues/94) Testlaufzeiten         | [111](https://github.com/LittleDavide/Endfield-Werkbank/pull/111) | `ffa1c14`         | [grün](https://github.com/LittleDavide/Endfield-Werkbank/actions/runs/51566219531)                   |
 | [A12 · #95](https://github.com/LittleDavide/Endfield-Werkbank/issues/95) Gemeinsame Baugrenzen  | [112](https://github.com/LittleDavide/Endfield-Werkbank/pull/112) | `a511ee9`         | [grün](https://github.com/LittleDavide/Endfield-Werkbank/actions/runs/51602951384)                   |
+| [A13 · #96](https://github.com/LittleDavide/Endfield-Werkbank/issues/96) Projektdokumentation   | [113](https://github.com/LittleDavide/Endfield-Werkbank/pull/113) | `a87918e`         | [grün](https://github.com/LittleDavide/Endfield-Werkbank/actions/runs/51607431950), Build und Format |
 
-[A08 · #80](https://github.com/LittleDavide/Endfield-Werkbank/issues/80) ist kein PR: Codex hat `eeaa330` geprüft, Urteil «Änderungen erforderlich» vor dem Werkzeugwechsel. #72 und #80 bleiben offen.
+## Gesamtprüfungen
+
+- **[A14 · Stabilisierung auf a87918e](reviews/A14-a87918e.md)** ([#97](https://github.com/LittleDavide/Endfield-Werkbank/issues/97)). Codex empfiehlt den Werkzeugwechsel. Alle 88 Referenzfälle bestehen, einschliesslich der beiden korrigierten A05-Fälle. Die Abweichung bei Förderbändern ausserhalb des AIC-Kerns bleibt offen. Davide entscheidet über die Referenzbasis und den Start von Phase B.
+- **[A08 · Phase A auf eeaa330](reviews/A08-eeaa330.md)** ([#80](https://github.com/LittleDavide/Endfield-Werkbank/issues/80)). Das damalige Urteil «Änderungen erforderlich» führte zur Stabilisierung. Für den Stand nach den Korrekturen gilt A14.
 
 ## Offene Aufträge
 
-| Auftrag                                                                              | Inhalt                                                                                | Voraussetzung                          |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------- |
-| [A13 · #96](https://github.com/LittleDavide/Endfield-Werkbank/issues/96)             | Dokumente an den integrierten Stand angleichen. Integration am zugehörigen PR prüfen. | A09 bis A12                            |
-| [A14 · #97](https://github.com/LittleDavide/Endfield-Werkbank/issues/97)             | Gesamtprüfung durch Codex und Entscheidungsvorlage B                                  | A09 bis A13 integriert                 |
-| [B · #91](https://github.com/LittleDavide/Endfield-Werkbank/issues/91), #98 bis #108 | Werkzeugwechsel                                                                       | A14 und Davides ausdrückliche Freigabe |
+[Phase B · #91](https://github.com/LittleDavide/Endfield-Werkbank/issues/91) mit #98 bis #108 wartet auf Davides Freigabe. Für [B01 · #98](https://github.com/LittleDavide/Endfield-Werkbank/issues/98) die 127 regulären Browserfälle aus A14 berücksichtigen. Seit A12 prüft ein zusätzlicher Fall die Reparatur eines älteren Plans.
 
 ## Verbleibende Risiken
 
