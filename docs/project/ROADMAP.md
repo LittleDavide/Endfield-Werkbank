@@ -24,6 +24,7 @@ Die Reihenfolge folgt v0.2. **Phase A ist integriert, die Stabilisierung läuft,
 - Nach A14 den Referenzcommit, Umgebungen und alle notwendigen Befehle aus [package.json](../../package.json), [CI](../../.github/workflows/ci.yml), [Release](../../.github/workflows/release.yml) und den Phase-A-Tests erfassen.
 - Für jeden Test Eingang, beobachtbares Ergebnis, Runner und geplanten Nachfolger angeben. Auch transitive Aufrufe, Negativfälle, Browser und Compose erfassen. Bekannte Abweichungen separat verlinken.
 - Abnahme durch Gegenprobe im bisherigen Setup. Ein fehlender Test bleibt sichtbar, auch wenn ein Sammelbefehl grün ist.
+- Ergebnis: [Referenzstand und Migrationsmatrix](phase-b/B01-baseline.md) mit den [Referenzfällen einzeln](phase-b/B01-reference-cases.md).
 
 ### B02 · Node- und Workspace-Grundlage (B02a #99, B02b #100)
 
