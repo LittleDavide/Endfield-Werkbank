@@ -183,14 +183,18 @@ Sie zeigen, was beim Wechsel zu erwarten ist. Sie ersetzen keine Abnahme in B03 
 
 - **F4, Übergang B03a und B03b im Prototyp.** Die Änderungen aus Abschnitt 9, mit dem heutigen Bun-Setup:
 
-  | Stand                                         | Ergebnis                                                                                                       |
-  | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-  | nur B03a, `bun run check`                     | Exit 0, 624 Vitest, darunter 26 CLI mit den heutigen Namen. 4 Wuling weiter über `bun test`                    |
-  | nur B03a, CI-Job `code` für eine CLI-Änderung | Exit 0, 26 A03-Fälle geprüft                                                                                   |
-  | B03a und B03b, `bun run check`                | Exit 0, 629 Vitest: 598 heutige, 26 CLI, 4 Wuling, 1 neue Erfassungsprüfung. Jeder CLI- und Wuling-Fall einmal |
-  | ein A03-Fall gelöscht                         | `bun run check` und CI-Job `code` je Exit 1, der Wächter nennt den Fall                                        |
-  | CI-Job `code` für eine Wuling-Änderung        | Exit 0, 4 Fälle einmal                                                                                         |
-  | Wuling-Eintrag aus `test.include` entfernt    | Exit 1 nur durch die Erfassungsprüfung, die übrigen 92 Fälle bleiben grün                                      |
+  | Stand                                         | Ergebnis                                                                                                                       |
+  | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+  | nur B03a, `bun run check`                     | Exit 0, 624 Vitest, darunter 26 CLI mit den heutigen Namen. 4 Wuling weiter über `bun test`                                    |
+  | nur B03a, CI-Job `code` für eine CLI-Änderung | Exit 0, 26 A03-Fälle geprüft                                                                                                   |
+  | B03a und B03b, `bun run check`                | Exit 0, 629 Vitest: 598 heutige, 26 CLI, 4 Wuling, 1 aus der CI-Auswahl für die neue Gruppe. Jeder CLI- und Wuling-Fall einmal |
+  | ein A03-Fall gelöscht                         | `bun run check` und CI-Job `code` je Exit 1, der Wächter nennt den Fall                                                        |
+  | CI-Job `code` für eine Wuling-Änderung        | Exit 0, 4 Fälle einmal                                                                                                         |
+  | ein Wuling-Fall übersprungen                  | `bun run check` und CI-Job `code` je Exit 1, der Wächter nennt den Fall                                                        |
+  | eine der zwei PAC-Zeilen gelöscht             | ebenso                                                                                                                         |
+  | Wuling-Eintrag aus `test.include` entfernt    | ebenso, alle vier Fälle fehlen                                                                                                 |
+
+  Eine erste Fassung prüfte für Wuling nur, ob Vitest die Datei findet. Mit einem übersprungenen Fall blieb der CI-Job damit grün (3 bestanden, 1 übersprungen, Exit 0). Die Gruppe im Wächter ersetzt sie.
 
   Langsamster CLI-Fall im vollen Lauf 5,2 s bei 15 s Grenze. Die Fälle mit der Standardgrenze von 5 s blieben unter 0,9 s. Keine Testfrist wurde geändert.
 
@@ -232,19 +236,20 @@ Nichts davon ist entschieden. Versionsstand vom 24.12.2026.
 
 Vorschlag, als Prototyp erprobt (F4). Lokal und in der CI laufen beide Dateien im **einen** Vitest-Lauf. Ein zweiter Lauf würde den Bericht `.reference-vitest.json` überschreiben. Jeder Schritt ändert Erfassung, Bericht und Wächter im selben PR.
 
-| Datei                                    | B03a                                                                                             | B03b                                                          |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| `vite.config.ts`, `test.include`         | CLI-Testdatei ergänzen                                                                           | Wuling-Testdatei ergänzen                                     |
-| Testdatei                                | `vitest` statt `bun:test`, `node --import tsx`, **Titel ausschreiben, gleich wie heute**         | `vitest` statt `bun:test`                                     |
-| `packages/engine/sim/calculator.test.ts` | Kindprozess `node --import tsx` statt `bun`                                                      | keine Änderung                                                |
-| `reference-cases.json` und `.mjs`        | A03 und `runnerOf` auf `vitest`. Die 26 Namen bleiben                                            | keine Änderung                                                |
-| `scripts/ci-plan.mjs`                    | CLI-Datei in die Vitest-Filter, wenn `cli` gewählt ist. `bun run test:cli` und `--cli` entfallen | Wuling-Datei bei `acceptance`. `bun test` entfällt            |
-| `scripts/ci-plan.test.mjs`               | erwartete Filterlisten anpassen                                                                  | neue Prüfung: `vitest list --filesOnly` erfasst beide Dateien |
-| `package.json`                           | `test:cli` mit `vitest run`. `check` ohne eigenen CLI-Lauf                                       | `check` ohne `bun test`                                       |
+| Datei                                    | B03a                                                                                             | B03b                                                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `vite.config.ts`, `test.include`         | CLI-Testdatei ergänzen                                                                           | Wuling-Testdatei ergänzen                                                                          |
+| Testdatei                                | `vitest` statt `bun:test`, `node --import tsx`, **Titel ausschreiben, gleich wie heute**         | `vitest` statt `bun:test`                                                                          |
+| `packages/engine/sim/calculator.test.ts` | Kindprozess `node --import tsx` statt `bun`                                                      | keine Änderung                                                                                     |
+| `reference-cases.json` und `.mjs`        | A03 und `runnerOf` auf `vitest`. Die 26 Namen bleiben                                            | neue Gruppe `B03b` mit den vier Wuling-Namen, Kennungsmuster lässt sie zu                          |
+| `scripts/reference-cases.test.mjs`       | keine Änderung                                                                                   | erwartete Gruppenliste um `B03b` ergänzen                                                          |
+| `scripts/ci-plan.mjs`                    | CLI-Datei in die Vitest-Filter, wenn `cli` gewählt ist. `bun run test:cli` und `--cli` entfallen | Wuling-Datei bei `acceptance`. `bun test` entfällt                                                 |
+| `scripts/ci-plan.test.mjs`               | erwartete Filterlisten anpassen                                                                  | Driftprüfung der Abnahme auf den Vitest-Filter. Den Fall für `B03b` erzeugt der Test aus der Liste |
+| `package.json`                           | `test:cli` mit `vitest run`. `check` ohne eigenen CLI-Lauf                                       | `check` ohne `bun test`                                                                            |
 
-Abnahme je Schritt: `check` grün. Im Vitest-Bericht stehen 26 bestandene CLI-Fälle mit 26 verschiedenen Namen und nach B03b 4 Wuling-Fälle, je einmal. Ein gelöschter A03-Fall macht `check` und den CI-Job `code` rot. Die 4 Wuling-Fälle stehen wie heute nicht im Referenzwächter.
+Abnahme je Schritt: `check` grün. Im Vitest-Bericht stehen 26 bestandene CLI-Fälle mit 26 verschiedenen Namen und nach B03b 4 Wuling-Fälle, je einmal. Ein gelöschter A03-Fall macht `check` und den CI-Job `code` rot. Ab B03b führt der Referenzwächter auch die vier Wuling-Namen, damit 92 statt 88 Fälle. Ein übersprungener, gelöschter oder nicht erfasster Wuling-Fall macht beide rot.
 
-Den Bun-Leser, `--cli` und `.reference-cli.xml` räumt erst B06a ab. **Scope:** [#101](https://github.com/LittleDavide/Endfield-Werkbank/issues/101) nennt weder `vite.config.ts` noch `ci-plan.mjs` und dessen Test, [#102](https://github.com/LittleDavide/Endfield-Werkbank/issues/102) nennt `vite.config.ts` und den Test nicht. Davide müsste beide Aufträge ergänzen.
+Den Bun-Leser, `--cli` und `.reference-cli.xml` räumt erst B06a ab. **Scope:** [#101](https://github.com/LittleDavide/Endfield-Werkbank/issues/101) nennt weder `vite.config.ts` noch `ci-plan.mjs` und dessen Test, [#102](https://github.com/LittleDavide/Endfield-Werkbank/issues/102) weder `vite.config.ts` noch die Dateien des Referenzwächters oder den Test der CI-Auswahl. Davide müsste beide Aufträge ergänzen. [#106](https://github.com/LittleDavide/Endfield-Werkbank/issues/106) nennt noch 88 Referenzen, B06a zählt dann 92.
 
 ### Host-Befehl des gepinnten Piloten
 
