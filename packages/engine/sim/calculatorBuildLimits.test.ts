@@ -15,9 +15,14 @@ const dam = otherSites.find(
 )!;
 const forge = 'xiranite_oven_1';
 
+const farm = otherSites.find(
+  ({ site }) => site.id === 'wuling_agricultural_land',
+)!;
+
 // Proposes powder from the Forge of the Sky at the main base, while the given
-// number of forges already stands at Old Dam.
-function proposedForges(built: number) {
+// number of forges already stands at Old Dam, and maybe one on the farm area,
+// where it can never work.
+function proposedForges(built: number, onFarm = false) {
   const base = updatePlanDepot(createPlan(main, otherSites), main.region.id, {
     initialStock: {},
     inflowPerMinute: { item_carbon_enr: 120, item_liquid_water: 120 },
@@ -30,7 +35,14 @@ function proposedForges(built: number) {
     y: 25 + Math.floor(i / 8) * 5,
     rotation: 0 as const,
   }));
-  const source = updatePlanSite(base, dam, [...dam.fixedEntities, ...forges]);
+  const atDam = updatePlanSite(base, dam, [...dam.fixedEntities, ...forges]);
+  const source = updatePlanSite(
+    atDam,
+    farm,
+    onFarm
+      ? [{ id: 'illegal', typeId: forge, x: 35, y: 35, rotation: 0 as const }]
+      : [],
+  );
   const result = calculateFactory(source, [main, ...otherSites], {
     regionId: main.region.id,
     lockedSiteIds: [],
@@ -59,6 +71,11 @@ it('proposes the sixteenth Forge of the Sky but no seventeenth', () => {
   const full = proposedForges(16);
   expect(full.added).toBe(0);
   expect(full.reasons).toContain('Baulimit von 16');
+}, 30_000);
+
+it('does not count a forge on the farm area against a new one', () => {
+  expect(proposedForges(15, true)).toEqual(proposedForges(15));
+  expect(proposedForges(15, true).added).toBe(1);
 }, 30_000);
 
 // Proposes Ferrium at a main base whose third bus port, and the unloader on it,

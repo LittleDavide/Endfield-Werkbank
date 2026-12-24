@@ -40,6 +40,7 @@ import {
   inspectLimitedLayout,
   buildLimitRules,
   exceededBuildLimit,
+  reservedCount,
 } from '../../../packages/engine/domain/buildLimits';
 import {
   anchorAtCursor,
@@ -202,6 +203,7 @@ interface EditorState {
   // site and those before it.
   buildOrder: number;
   getBuildUsage: () => Readonly<Record<string, number>>;
+  getReservedCount: (typeId: string) => number;
   getBuildLimits: () => readonly {
     typeId: string;
     name: string;
@@ -223,8 +225,22 @@ type RegionPeer = {
     layout: Layout;
     buildOrder: number;
     getBuildUsage: () => Readonly<Record<string, number>>;
+    getReservedCount: (typeId: string) => number;
   };
 };
+
+// Some buildings are fixed. A record of one that is invalid as such, like a
+// second hub from an imported plan, can still be removed.
+export function canDelete(
+  building: { removable: boolean } | undefined,
+  issue: EntityIssue | undefined,
+) {
+  return (
+    !!building?.removable ||
+    issue?.kind === 'unique' ||
+    issue?.kind === 'unavailable'
+  );
+}
 
 export function createEditor(fixture: PlannerFixture) {
   const categories = new Map(
@@ -337,15 +353,12 @@ export function createEditor(fixture: PlannerFixture) {
       entities: readonly Pick<PlacedEntity, 'typeId'>[],
       typeId: string,
     ) {
-      return entities.reduce(
-        (total, entity) => total + Number(entity.typeId === typeId),
-        0,
-      );
+      return reservedCount(entities, typeId, buildings.get(typeId));
     }
 
     function reservations(typeId: string) {
       return regionPeers.reduce(
-        (total, peer) => total + count(peer.getState().layout.entities, typeId),
+        (total, peer) => total + peer.getState().getReservedCount(typeId),
         0,
       );
     }
@@ -655,14 +668,16 @@ export function createEditor(fixture: PlannerFixture) {
         const building = buildings.get(position.typeId)!;
         let result: PlacementResult = building.unavailable
           ? { kind: 'unavailable', reason: building.unavailable }
-          : classifyPlacement(
-              get().site,
-              occupied,
-              building,
-              position,
-              position.rotation,
-              ignoredIds,
-            );
+          : !ignoredIds && !building.placeable
+            ? { kind: 'unavailable', reason: 'Nicht platzierbar' }
+            : classifyPlacement(
+                get().site,
+                occupied,
+                building,
+                position,
+                position.rotation,
+                ignoredIds,
+              );
         if (
           result.kind === 'valid' &&
           isPipeDevice(building) &&
@@ -1305,10 +1320,8 @@ export function createEditor(fixture: PlannerFixture) {
       const { issues } = getDerived();
       const ids = new Set(
         selectedEntities()
-          .filter(
-            ({ id, typeId }) =>
-              buildings.get(typeId)?.removable ||
-              issues.get(id)?.kind === 'unique',
+          .filter(({ id, typeId }) =>
+            canDelete(buildings.get(typeId), issues.get(id)),
           )
           .map(({ id }) => id),
       );
@@ -1588,7 +1601,7 @@ export function createEditor(fixture: PlannerFixture) {
           ({ typeId }) =>
             !uniqueTypes.has(typeId) &&
             buildings.get(typeId)?.removable &&
-            !buildings.get(typeId)?.unavailable,
+            buildings.get(typeId)?.placeable,
         );
         if (!entities.length) return false;
         set({
@@ -1634,6 +1647,7 @@ export function createEditor(fixture: PlannerFixture) {
       },
       buildOrder,
       getBuildUsage: () => currentInspection().used,
+      getReservedCount: (typeId) => count(get().layout.entities, typeId),
       getBuildLimits: () =>
         limits.flatMap((rule) => {
           const building = buildings.get(rule.typeId);

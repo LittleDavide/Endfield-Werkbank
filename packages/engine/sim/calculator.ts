@@ -13,7 +13,11 @@ import {
 } from '../data/plan';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { groupFormationRows } from '../domain/formations';
-import { buildLimitRules, exceededBuildLimit } from '../domain/buildLimits';
+import {
+  buildLimitRules,
+  exceededBuildLimit,
+  reservedCount,
+} from '../domain/buildLimits';
 import { portKey } from '../domain/ports';
 import { recipeOutcomes, type ProductionRecipe } from '../domain/recipes';
 import { optimizeMachineInputs, type Track } from './factoryRoutes';
@@ -873,20 +877,25 @@ export function calculateFactory(
         initialReasons.push(...reasons);
         continue;
       }
-      // A proposal never adds beyond a build limit. Every built entity counts.
-      const built = (entities: readonly PlacedEntity[]) =>
-        entities.filter(({ typeId }) => typeId === building.id).length;
+      // A proposal never adds beyond a build limit, see `reservedCount`.
+      const built = (site: typeof model, entities: readonly PlacedEntity[]) =>
+        reservedCount(
+          entities,
+          building.id,
+          site.buildings.find(({ id }) => id === building.id),
+        );
       const draft = next.sites.get(model.site.id)!;
       const exceeded = exceededBuildLimit(
         buildLimitRules(model.buildLimits),
         building.id,
-        built(draft.entities) + 1,
+        built(model, draft.entities) + 1,
         regionalLayouts
           .filter((layout) => layout.model.site.id !== model.site.id)
           .reduce(
             (total, layout) =>
               total +
               built(
+                layout.model,
                 next.sites.get(layout.model.site.id)?.entities ??
                   layout.entities,
               ),

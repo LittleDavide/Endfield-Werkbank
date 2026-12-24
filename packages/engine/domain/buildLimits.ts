@@ -50,6 +50,21 @@ export function exceededBuildLimit(
   );
 }
 
+// How many of a building a new placement has to make room for on one site:
+// every built one, valid or not, unless the site can never take that building.
+export function reservedCount(
+  entities: readonly Pick<PlacedEntity, 'typeId'>[],
+  typeId: string,
+  building: { unavailable?: string } | undefined,
+) {
+  return building?.unavailable
+    ? 0
+    : entities.reduce(
+        (total, entity) => total + Number(entity.typeId === typeId),
+        0,
+      );
+}
+
 export interface LimitedSite {
   limits?: BuildLimits;
   // Plan order, which is the order of placement on one site.

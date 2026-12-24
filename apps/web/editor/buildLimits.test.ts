@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import wuling from '../../../data/packs/wuling.json';
+import talIv from '../../../data/packs/tal-iv.json';
 import { fromPackSites } from '../../../packages/engine/data/fromPack';
 import type { PlacedEntity } from '../../../packages/engine/domain/placement';
 import { createEditor } from './editor';
@@ -195,4 +196,75 @@ it('selects by site order, whichever site was opened first', () => {
   expect(peer.getState().getIssues().size).toBe(0);
   // It still counts for new placements.
   expect(place(peer, forge, 45, 35)).toBe(false);
+});
+
+it('copies no building of a kind that cannot be placed', () => {
+  const [tal] = fromPackSites(talIv);
+  const editor = createEditor(tal!);
+  editor
+    .getState()
+    .replaceLayout([
+      ...tal!.fixedEntities,
+      { id: 'miner', typeId: 'miner_3', x: 25, y: 25, rotation: 0 },
+    ]);
+  const state = editor.getState();
+  state.selectEntity('miner');
+  expect(state.copySelection()).toBe(false);
+  expect(
+    state.execute({ kind: 'paste', cursor: { x: 40, y: 40 }, rotation: 0 }),
+  ).toBe(false);
+  expect(editor.getState().layout.entities).toHaveLength(
+    tal!.fixedEntities.length + 1,
+  );
+});
+
+const farm = sites.find(({ site }) => site.id === 'wuling_agricultural_land')!;
+
+it('removes an imported hub that does not belong there, but no starting hub', () => {
+  const hub = main.fixedEntities[0]!;
+  const onFarm = createEditor(farm);
+  onFarm.getState().replaceLayout([{ ...hub, id: 'fake-hub', x: 30, y: 30 }]);
+  onFarm.getState().selectEntity('fake-hub');
+  expect(onFarm.getState().execute({ kind: 'delete-selection' })).toBe(true);
+  expect(onFarm.getState().layout.entities).toEqual([]);
+
+  const onMain = createEditor(main);
+  onMain.getState().selectEntity(hub.id);
+  expect(onMain.getState().execute({ kind: 'delete-selection' })).toBe(false);
+  expect(onMain.getState().layout.entities).toEqual([hub]);
+});
+
+// Forges at the main base, one illegal record on the farm area, and Old Dam
+// where the next one is placed.
+function nextForge(atMain: number, onFarm: boolean) {
+  const editors = [main, farm, dam].map((model) => createEditor(model));
+  for (const editor of editors)
+    editor.getState().setRegionPeers(editors.filter((peer) => peer !== editor));
+  const forges = Array.from({ length: atMain }, (_, i) => ({
+    id: `forge-${i + 1}`,
+    typeId: forge,
+    x: 25 + (i % 8) * 5,
+    y: 25 + Math.floor(i / 8) * 5,
+    rotation: 0 as const,
+  }));
+  editors[0]!.getState().replaceLayout([...main.fixedEntities, ...forges]);
+  editors[1]!
+    .getState()
+    .replaceLayout(
+      onFarm
+        ? [{ id: 'illegal', typeId: forge, x: 35, y: 35, rotation: 0 }]
+        : [],
+    );
+  return {
+    placed: place(editors[2]!, forge, 35, 35),
+    used: editors[2]!
+      .getState()
+      .getBuildLimits()
+      .find(({ typeId }) => typeId === forge)!.used,
+  };
+}
+
+it('lets a forge on the farm area take up no place for a new one', () => {
+  expect(nextForge(15, true)).toEqual({ placed: true, used: 16 });
+  expect(nextForge(16, false)).toEqual({ placed: false, used: 16 });
 });
