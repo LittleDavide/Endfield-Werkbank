@@ -8,11 +8,11 @@ import {
   straightBelt,
   type BeltLane,
 } from '../domain/belts';
+import { inspectLimitedLayout } from '../domain/buildLimits';
 import { cellKey, type Cell } from '../domain/geometry';
 import {
   classifyPlacement,
   createSiteInfrastructure,
-  inspectLayout,
   transportMargin,
   transportOccupantAt,
   type PlacedEntity,
@@ -95,12 +95,17 @@ function siteLayout(model: PlannerFixture, entities: readonly PlacedEntity[]) {
   }
   return {
     types,
-    ...inspectLayout(
+    ...inspectLimitedLayout(
       model.site,
       entities,
       types,
       unknown,
-      createSiteInfrastructure(model.infrastructure ?? [], types),
+      createSiteInfrastructure(
+        model.infrastructure ?? [],
+        types,
+        model.fixedEntities,
+      ),
+      model.buildLimits,
     ),
   };
 }

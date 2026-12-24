@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 import wuling from '../../../data/packs/wuling.json';
+import talIv from '../../../data/packs/tal-iv.json';
 import { fromPackSites } from '../../../packages/engine/data/fromPack';
 import type { PlacedEntity } from '../../../packages/engine/domain/placement';
 import { createEditor } from './editor';
+import { copyGroup } from './groups';
 
 const sites = fromPackSites(wuling);
 const main = sites.find(({ site }) => site.id === 'wuling_protocol_core')!;
@@ -164,4 +166,134 @@ it('keeps a belt route, a pasted splitter and moved belts in the core while allo
       ],
     }),
   ).toBe(true);
+});
+
+it('selects by site order, whichever site was opened first', () => {
+  const forgeAt = (id: string, x: number, y: number): PlacedEntity => ({
+    id,
+    typeId: forge,
+    x,
+    y,
+    rotation: 0,
+  });
+  const full = Array.from({ length: 16 }, (_, i) =>
+    forgeAt(`f${i}`, 25 + (i % 8) * 5, 25 + Math.floor(i / 8) * 5),
+  );
+  const editor = createEditor(main);
+  const peer = createEditor(dam);
+  editor.getState().setRegionPeers([peer]);
+  peer.getState().setRegionPeers([editor]);
+  peer.getState().replaceLayout([forgeAt('dam', 35, 35)]);
+  expect(peer.getState().getIssues().size).toBe(0);
+  editor.getState().replaceLayout(full);
+  expect(editor.getState().getIssues().size).toBe(0);
+  expect(peer.getState().getIssues().get('dam')).toMatchObject({
+    kind: 'build-limit',
+    scope: 'region',
+  });
+  // A forge outside the site takes up nothing, so the one at Old Dam is valid.
+  editor.getState().replaceLayout([...full.slice(1), forgeAt('out', -20, -20)]);
+  expect([...editor.getState().getIssues().keys()]).toEqual(['out']);
+  expect(peer.getState().getIssues().size).toBe(0);
+  // It still counts for new placements.
+  expect(place(peer, forge, 45, 35)).toBe(false);
+});
+
+it('copies no building of a kind that cannot be placed', () => {
+  const [tal] = fromPackSites(talIv);
+  const editor = createEditor(tal!);
+  editor
+    .getState()
+    .replaceLayout([
+      ...tal!.fixedEntities,
+      { id: 'miner', typeId: 'miner_3', x: 25, y: 25, rotation: 0 },
+    ]);
+  const state = editor.getState();
+  state.selectEntity('miner');
+  expect(state.copySelection()).toBe(false);
+  expect(editor.getState().clipboard).toBeNull();
+});
+
+// Copying already refuses the miner, so the clipboard is filled directly here.
+it('pastes no building of a kind that cannot be placed', () => {
+  const [tal] = fromPackSites(talIv);
+  const editor = createEditor(tal!);
+  const miner: PlacedEntity = {
+    id: 'miner',
+    typeId: 'miner_3',
+    x: 25,
+    y: 25,
+    rotation: 0,
+  };
+  const before = [...tal!.fixedEntities];
+  editor.getState().replaceLayout(before);
+  editor.setState({
+    clipboard: {
+      ...copyGroup(
+        [miner],
+        new Map(tal!.buildings.map((building) => [building.id, building])),
+      ),
+      regionId: tal!.region.id,
+    },
+  });
+  const cursor = { x: 40, y: 40 };
+  expect(editor.getState().previewPaste(cursor, 0)[0]?.result).toEqual({
+    kind: 'unavailable',
+    reason: 'Nicht platzierbar',
+  });
+  expect(
+    editor.getState().execute({ kind: 'paste', cursor, rotation: 0 }),
+  ).toBe(false);
+  expect(editor.getState().layout.entities).toEqual(before);
+});
+
+const farm = sites.find(({ site }) => site.id === 'wuling_agricultural_land')!;
+
+it('removes an imported hub that does not belong there, but no starting hub', () => {
+  const hub = main.fixedEntities[0]!;
+  const onFarm = createEditor(farm);
+  onFarm.getState().replaceLayout([{ ...hub, id: 'fake-hub', x: 30, y: 30 }]);
+  onFarm.getState().selectEntity('fake-hub');
+  expect(onFarm.getState().execute({ kind: 'delete-selection' })).toBe(true);
+  expect(onFarm.getState().layout.entities).toEqual([]);
+
+  const onMain = createEditor(main);
+  onMain.getState().selectEntity(hub.id);
+  expect(onMain.getState().execute({ kind: 'delete-selection' })).toBe(false);
+  expect(onMain.getState().layout.entities).toEqual([hub]);
+});
+
+// Forges at the main base, one illegal record on the farm area, and Old Dam
+// where the next one is placed.
+function nextForge(atMain: number, onFarm: boolean) {
+  const editors = [main, farm, dam].map((model) => createEditor(model));
+  for (const editor of editors)
+    editor.getState().setRegionPeers(editors.filter((peer) => peer !== editor));
+  const forges = Array.from({ length: atMain }, (_, i) => ({
+    id: `forge-${i + 1}`,
+    typeId: forge,
+    x: 25 + (i % 8) * 5,
+    y: 25 + Math.floor(i / 8) * 5,
+    rotation: 0 as const,
+  }));
+  editors[0]!.getState().replaceLayout([...main.fixedEntities, ...forges]);
+  editors[1]!
+    .getState()
+    .replaceLayout(
+      onFarm
+        ? [{ id: 'illegal', typeId: forge, x: 35, y: 35, rotation: 0 }]
+        : [],
+    );
+  return {
+    placed: place(editors[2]!, forge, 35, 35),
+    used: editors[2]!
+      .getState()
+      .getBuildLimits()
+      .find(({ typeId }) => typeId === forge)!.used,
+  };
+}
+
+it('lets a forge on the farm area take up no place for a new one', () => {
+  expect(nextForge(15, true)).toEqual({ placed: true, used: 16 });
+  expect(nextForge(16, false)).toEqual({ placed: false, used: 16 });
 });

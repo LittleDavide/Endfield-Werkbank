@@ -8,16 +8,16 @@
 
 Jeder ausgelöste Lauf baut den geprüften Stand mit `bun run build`, auch bei Entwürfen und reiner Dokumentation. Der Build-Job wartet auf keinen anderen Job. Danach laufen nur die Prüfungen, die zum gesamten Diff passen. `scripts/ci-plan.mjs` wählt sie aus und schreibt die Gründe ins Protokoll des Jobs `Select checks`. Lokale Vorabtests bleiben Pflicht.
 
-| Geänderte Pfade                                                                 | Prüfungen zusätzlich zum Build                                                   |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `README.md`, `docs/**/*.md`, `AGENTS.md`, `CLAUDE.md`, `DOT.md`                 | Format                                                                           |
-| CLI-Vertragstest und seine Fälle                                                | Format, Typen, Lint, CLI                                                         |
-| `scripts/factory-proposal.ts`                                                   | zusätzlich `calculator.test.ts`, das die CLI startet                             |
-| `apps/web/`, `data/names/`, `data/modeler-build-limits.json`, `reference/game/` | Web-Tests, volle Chromium-Suite, Offline-Paket, Compose                          |
-| `apps/api/`                                                                     | API-Tests, `e2e/catalog.spec.ts`, Compose. Bei `apps/api/import/` auch Web-Tests |
-| `packages/`, `data/packs/`, `data/planning/`                                    | alles                                                                            |
-| `Dockerfile`, `compose.yaml`, `.dockerignore`                                   | Compose                                                                          |
-| CI, Projektkonfiguration, unbekannte Pfade, leerer Diff oder unklare Basis      | alles                                                                            |
+| Geänderte Pfade                                                                | Prüfungen zusätzlich zum Build                                                   |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `README.md`, `docs/**/*.md`, `AGENTS.md`, `CLAUDE.md`, `DOT.md`                | Format                                                                           |
+| CLI-Vertragstest und seine Fälle                                               | Format, Typen, Lint, CLI                                                         |
+| `scripts/factory-proposal.ts`                                                  | zusätzlich `calculator.test.ts`, das die CLI startet                             |
+| `apps/web/`, `data/names/`, `reference/game/`                                  | Web-Tests, volle Chromium-Suite, Offline-Paket, Compose                          |
+| `apps/api/`                                                                    | API-Tests, `e2e/catalog.spec.ts`, Compose. Bei `apps/api/import/` auch Web-Tests |
+| `packages/`, `data/packs/`, `data/planning/`, `data/modeler-build-limits.json` | alles                                                                            |
+| `Dockerfile`, `compose.yaml`, `.dockerignore`                                  | Compose                                                                          |
+| CI, Projektkonfiguration, unbekannte Pfade, leerer Diff oder unklare Basis     | alles                                                                            |
 
 Die Tabelle ist die Übersicht. Massgebend sind die Regeln im Skript, etwa für einzelne Testdateien, die nur ihre Gruppe starten. Mehrere Änderungen ergeben die Summe ihrer Prüfungen. Umbenennungen zählen mit altem und neuem Pfad. `scripts/ci-plan.test.mjs` vergleicht die Regeln mit den tatsächlichen Importen und läuft bei jeder Codeänderung.
 

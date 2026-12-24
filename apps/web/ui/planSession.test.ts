@@ -20,6 +20,7 @@ import {
 import {
   createPlan,
   currentDataVersion,
+  exportPlan,
   parsePlan,
   planSite,
   readPlan,
@@ -87,6 +88,48 @@ it('keeps a file import selected during plan storage initialization', async () =
   expect((await store.list()).map(({ name }) => name)).toContain(
     'Event-Altplan',
   );
+});
+
+it('offers a farm area only while an imported plan has something there', async () => {
+  const [main, ...others] = fromPackSites(wuling);
+  const farm = others.find(
+    ({ site }) => site.id === 'wuling_agricultural_land',
+  )!;
+  const session = createPlanSession(
+    memoryStore(),
+    main,
+    createEditor(main),
+    others,
+  );
+  await session.initialize();
+  const offered = () =>
+    session.getFactorySites().map(({ fixture }) => fixture.site.id);
+  expect(offered()).not.toContain(farm.site.id);
+
+  await session.importFile(
+    'Hof-Altplan.json',
+    exportPlan(
+      updatePlanSite(createPlan(main, others), farm, [
+        { id: 'old', typeId: 'furnance_1', x: 25, y: 25, rotation: 0 },
+      ]),
+    ),
+  );
+  expect(offered()).toContain(farm.site.id);
+  session.selectSite(farm.site.id);
+  const { editor } = session.getSite();
+  expect(editor.getState().getIssues().get('old')).toMatchObject({
+    kind: 'unavailable',
+  });
+
+  editor.getState().selectEntity('old');
+  expect(editor.getState().execute({ kind: 'delete-selection' })).toBe(true);
+  // Still offered while it is open, gone once another area is shown.
+  expect(offered()).toContain(farm.site.id);
+  session.selectSite(main.site.id);
+  expect(offered()).not.toContain(farm.site.id);
+  session.selectSite(farm.site.id);
+  expect(session.getState().siteId).toBe(main.site.id);
+  await session.flush();
 });
 
 it('switches the visible depot without resetting the shared simulation and saves independent settings', async () => {

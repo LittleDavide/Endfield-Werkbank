@@ -15,6 +15,7 @@ import {
   type Inflow,
   type InflowPerMinute,
 } from './depot';
+import { inspectSites, type SiteInspection } from './siteInspection';
 import { compileTopology, TICK_MS, type Node, type Topology } from './topology';
 
 type Inventory = Record<string, number>;
@@ -148,8 +149,9 @@ function portReport(topology: Topology, portCounts: readonly number[]) {
 function createSiteSimulation(
   { entities, model }: SimulationSite,
   options: SimulationOptions,
+  inspection: SiteInspection,
 ): SiteSimulation {
-  const topology = compileTopology(entities, model);
+  const topology = compileTopology(entities, model, inspection);
   const prefilled = new Set(
     options.withoutInitialInputs
       ? []
@@ -219,6 +221,17 @@ function createSiteSimulation(
         : null,
     ),
   };
+}
+
+// Regional build limits are decided over all sites of the region at once.
+function createSiteSimulations(
+  layouts: readonly SimulationSite[],
+  options: SimulationOptions,
+) {
+  const inspections = inspectSites(layouts);
+  return layouts.map((layout, index) =>
+    createSiteSimulation(layout, options, inspections[index]!),
+  );
 }
 
 export function createSimulation(
@@ -306,7 +319,7 @@ function createRegion(
       .filter((item) => amount(depot, item) === depotCapacity(depotCap, item))
       .sort(),
     inflows,
-    sites: ordered.map((layout) => createSiteSimulation(layout, options)),
+    sites: createSiteSimulations(ordered, options),
   };
 }
 

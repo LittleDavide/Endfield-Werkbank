@@ -1,3 +1,8 @@
+import {
+  buildLimitRules,
+  exceededBuildLimit,
+  inspectLimitedLayout,
+} from '../domain/buildLimits';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { unknownBuilding } from '../data/unknownBuilding';
 import { portContact } from '../domain/belts';
@@ -12,7 +17,6 @@ import {
 import {
   classifyPlacement,
   createSiteInfrastructure,
-  inspectLayout,
   type PlacedEntity,
 } from '../domain/placement';
 import {
@@ -104,11 +108,18 @@ export function compactBeltChains(
   );
   const protectedIds = new Map(original.map((e) => [e.id, e]));
   const layoutIssues = (entities: PlacedEntity[]) =>
-    inspectLayout(model.site, entities, definitions, new Set(), infrastructure)
-      .issues;
+    inspectLimitedLayout(
+      model.site,
+      entities,
+      definitions,
+      new Set(),
+      infrastructure,
+      model.buildLimits,
+    ).issues;
   const infrastructure = createSiteInfrastructure(
     model.infrastructure ?? [],
     definitions,
+    model.fixedEntities,
   );
   function endpoint(draft: Draft, route: ProposedRoute) {
     const entity = draft.entities.find(({ id }) => id === route.machineId);
@@ -381,10 +392,30 @@ export function buildProductionModule(
   const infrastructure = createSiteInfrastructure(
     model.infrastructure ?? [],
     definitions,
+    model.fixedEntities,
   );
   const devices = model.buildings.filter(({ placeable }) => placeable);
-  const inspect = ({ entities }: Draft) =>
-    inspectLayout(model.site, entities, definitions, unknown, infrastructure);
+  const inspect = ({ entities }: Draft) => ({
+    entities,
+    ...inspectLimitedLayout(
+      model.site,
+      entities,
+      definitions,
+      unknown,
+      infrastructure,
+      model.buildLimits,
+    ),
+  });
+  const rules = buildLimitRules(model.buildLimits);
+  const limited = new Set(rules.map(({ typeId }) => typeId));
+  // Counting is only worth it for limited types: this runs in the inner loop.
+  const atBuildLimit = (typeId: string, entities: readonly PlacedEntity[]) =>
+    limited.has(typeId) &&
+    !!exceededBuildLimit(
+      rules,
+      typeId,
+      entities.filter((entity) => entity.typeId === typeId).length + 1,
+    );
   const baseline = inspect(initial);
   const projections = groupFormationRows(initial.entities, definitions);
   const usedIds = new Set(initial.entities.map(({ id }) => id));
@@ -425,6 +456,7 @@ export function buildProductionModule(
   ) {
     const size = rotateFootprint(building.width, building.height, rotation);
     if (
+      atBuildLimit(building.id, layout.entities) ||
       projections.some(
         ({ area }) =>
           cell.x < area.x + area.width &&

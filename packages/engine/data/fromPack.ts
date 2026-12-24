@@ -1,3 +1,4 @@
+import limitData from '../../../data/modeler-build-limits.json' with { type: 'json' };
 import { selectEventRecipes } from './eventRecipes';
 import { packSchema } from './pack';
 import {
@@ -7,6 +8,17 @@ import {
 } from './schema';
 
 type PackSelection = { eventTags?: readonly string[] };
+
+// The fully upgraded planning envelope, not the user's save-game state.
+const regionLimits: Readonly<
+  Record<
+    string,
+    {
+      region: Readonly<Record<string, number>>;
+      sites: Readonly<Record<string, Readonly<Record<string, number>>>>;
+    }
+  >
+> = limitData;
 
 export function fromPack(
   raw: unknown,
@@ -148,7 +160,10 @@ export function fromPackSites(
   const categories = pack.categories.toSorted(
     (a, b) => a.displayOrder - b.displayOrder,
   );
-  function adapt(site: (typeof pack.sites)[number]) {
+  const limits = Object.hasOwn(regionLimits, pack.region.id)
+    ? regionLimits[pack.region.id]
+    : undefined;
+  function adapt(site: (typeof pack.sites)[number], order: number) {
     if (!Object.values(site.border).every((width) => width === site.border.top))
       throw new Error('Der Editor benötigt einen gleich breiten Randstreifen.');
     const pac = site.pac;
@@ -157,6 +172,11 @@ export function fromPackSites(
       items: pack.items,
       logistics: pack.logistics,
       dataVersion: pack.dataVersion ?? pack.source.commit,
+      buildLimits: limits && {
+        order,
+        site: limits.sites[site.id] ?? {},
+        region: limits.region,
+      },
       beltAliases,
       site: {
         id: site.id,
@@ -168,16 +188,25 @@ export function fromPackSites(
         pipeLimit: site.pipeLimit,
       },
       categories,
-      buildings: buildings.map((building) =>
-        building.siteIds && !building.siteIds.includes(site.id)
+      buildings: buildings.map((building) => {
+        // Without factory planning, only the buildings that the package
+        // assigns to the area work there, and what carries goods and power.
+        const reason = building.siteIds
+          ? !building.siteIds.includes(site.id) && 'Andere Baufläche'
+          : site.factoryPlanning === false &&
+            building.placeable &&
+            !building.transport &&
+            !building.powerRange &&
+            'Keine Fabrikfläche';
+        return reason
           ? {
               ...building,
-              unavailable: 'Andere Baufläche',
+              unavailable: reason,
               placeable: false,
               recipes: [],
             }
-          : building,
-      ),
+          : building;
+      }),
       fixedEntities: pac
         ? [
             {
@@ -195,8 +224,11 @@ export function fromPackSites(
       })),
     });
   }
+  // The main base comes first, the others keep the package order.
   return [
-    adapt(site),
-    ...pack.sites.filter((candidate) => candidate !== site).map(adapt),
+    adapt(site, 0),
+    ...pack.sites
+      .filter((candidate) => candidate !== site)
+      .map((other, index) => adapt(other, index + 1)),
   ];
 }

@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import limitData from '../../data/modeler-build-limits.json';
 import { readCatalog, verifyBackup } from '../../packages/engine/data/catalog';
 import { fromPackSites } from '../../packages/engine/data/fromPack';
 import type { DataPack } from '../../packages/engine/data/pack';
@@ -132,7 +133,19 @@ function expectedModels(pack: DataPack, events: boolean) {
     (a, b) => Number(b.kind === 'main') - Number(a.kind === 'main'),
   );
 
-  return sites.map(({ border, pac, infrastructure, ...site }) => ({
+  const limits = (
+    limitData as Record<
+      string,
+      { region: object; sites: Record<string, object> }
+    >
+  )[pack.region.id];
+
+  return sites.map(({ border, pac, infrastructure, ...site }, order) => ({
+    buildLimits: limits && {
+      order,
+      site: limits.sites[site.id] ?? {},
+      region: limits.region,
+    },
     categories: pack.categories.toSorted(byDisplayOrder).map((category) => ({
       ...category,
       displayOrder: undefined,
@@ -162,10 +175,20 @@ function expectedModels(pack: DataPack, events: boolean) {
       .filter((building) => !isCurve(building))
       .toSorted(byDisplayOrder)
       .map((building) => {
+        // A farm area takes its own buildings, transport and power only.
+        const onFarm =
+          site.factoryPlanning === false &&
+          !building.siteIds &&
+          building.placeable &&
+          !building.unavailable &&
+          !building.transport &&
+          !building.powerRange;
         const unavailable =
           building.siteIds && !building.siteIds.includes(site.id)
             ? 'Andere Baufläche'
-            : building.unavailable;
+            : onFarm
+              ? 'Keine Fabrikfläche'
+              : building.unavailable;
         const activated = building.ports.some(({ activation }) => activation);
         const recipes = pack.recipes.filter(
           ({ buildingId, powerFuel, tags }) =>

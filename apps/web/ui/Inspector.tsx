@@ -10,7 +10,7 @@ import { unknownBuilding } from '../../../packages/engine/data/unknownBuilding';
 import { conduitPairs } from '../../../packages/engine/domain/conduits';
 import { portKey } from '../../../packages/engine/domain/ports';
 import { recipeOutputMatchesPort } from '../../../packages/engine/domain/recipes';
-import type { PlannerEditor } from '../editor/editor';
+import { canDelete, type PlannerEditor } from '../editor/editor';
 import type { SimulationRunner } from '../workers/runner';
 import { RecipeDialog } from './RecipeDialog';
 import { RecipePicker } from './RecipePicker';
@@ -218,11 +218,17 @@ export const Inspector = memo(function Inspector({
                 {issueMessage(issue, language)}
               </p>
             )}
-            {!building.removable && (
+            {!canDelete(building, issue) && (
               <p className="tool-lock">{t.notRemovable}</p>
             )}
             {building.unique && <p className="tool-lock">{t.uniqueBuilding}</p>}
             <dl className="inspector-values">
+              {issue && (
+                <>
+                  <dt>ID</dt>
+                  <dd data-testid="entity-id">{entity.id}</dd>
+                </>
+              )}
               <dt>{t.position}</dt>
               <dd>
                 X {entity.x} · Y {entity.y}
