@@ -4,7 +4,7 @@
 
 ## Startauftrag für Dot
 
-> Übernimm die Planung für die freigegebene Phase A in LittleDavide/Endfield-Werkbank direkt im Dot-Chat. Lies auf main AGENTS.md, DOT.md und docs/project/HANDOVER.md. Gleiche CURRENT-STATE.md mit #72, den Unteraufgaben, meinen Antworten und den aktuellen PRs ab. Du darfst fehlende Teilissues innerhalb des bestätigten Umfangs anlegen und bestehende Planungsangaben aktualisieren. Nenne mir zuerst den nächsten unabhängigen Auftrag für Claude und bündle offene Fragen. Starte keine Codex- oder Work-Aufgabe. Keine Codeänderungen oder Freigaben.
+> Übernimm die Planung für die laufende Stabilisierung #90 in LittleDavide/Endfield-Werkbank direkt im Dot-Chat. Phase B (#91) ist nicht freigegeben. Lies auf main AGENTS.md, DOT.md und docs/project/HANDOVER.md. Gleiche CURRENT-STATE.md mit #90, den Unteraufgaben, meinen Antworten und den aktuellen PRs ab. Du darfst fehlende Teilissues innerhalb des bestätigten Umfangs anlegen und bestehende Planungsangaben aktualisieren. Nenne mir zuerst den nächsten unabhängigen Auftrag für Claude und bündle offene Fragen. Starte keine Codex- oder Work-Aufgabe. Keine Codeänderungen oder Freigaben.
 
 Für eine reine Auskunft oder einen Entwurf entfällt die Schreiberlaubnis. Für ein PR-Review den konkreten PR und die gewünschte Ausgabe nennen. Eine Bitte um Planung allein beauftragt kein öffentliches Review.
 

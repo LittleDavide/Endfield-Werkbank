@@ -66,7 +66,7 @@ cd Endfield-Werkbank
 bun install --frozen-lockfile
 ```
 
-For frontend development, run `bun run dev` from the repository root and open the printed URL, usually `http://localhost:5173`. For a static offline build, run the following commands from the same directory.
+For frontend development, run `bun run dev` from the repository root and open the printed URL, usually `http://localhost:5173`. `bun run e2e:offline` builds the static package and checks it in Chromium (install it once with `bunx playwright install chromium`). For a static offline build, run the following commands from the same directory.
 
 ```sh
 bun run build

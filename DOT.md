@@ -37,17 +37,17 @@ Standardmässig liest du und erstellst Entwürfe im Chat. Claude Code implementi
 2. Beschreibe das beobachtete Verhalten, das Ziel, die betroffenen Pfade und die ausgeschlossenen Änderungen. Gib für jedes Abnahmekriterium einen konkreten Prüffall mit erwartbarem Ergebnis an. Übernimm Testbefehle aus dem Issue oder der Projektkonfiguration.
 3. Formuliere einen kopierbaren Auftrag für Claude mit Issue, bestätigter Basis, Branch gemäss CLAUDE.md, Umfang, Tests und offenen Fragen. Fehlt die Basis, kennzeichne sie als offen. Übernimm keine unbestätigte Empfehlung als Entscheidung.
 
-In [Phase A](https://github.com/LittleDavide/Endfield-Werkbank/issues/72) wird das bestehende Verhalten abgesichert. Für #79 müssen die Ergebnisse aus #73 bis #78 auf der gemeinsamen Basis vorliegen. #80 bleibt die Gesamtprüfung durch Codex. Der geplante Stackwechsel gehört nicht zu diesen Tests.
+[Phase A](https://github.com/LittleDavide/Endfield-Werkbank/issues/72) hat das bestehende Verhalten abgesichert. Die [Stabilisierung](https://github.com/LittleDavide/Endfield-Werkbank/issues/90) korrigiert die dabei belegten Abweichungen. Für die Gesamtprüfung durch Codex in #97 müssen die Ergebnisse aus #92 bis #96 integriert sein. Der geplante [Stackwechsel](https://github.com/LittleDavide/Endfield-Werkbank/issues/91) ist bis zu Davides Freigabe gesperrt.
 
 ### Fehler eingrenzen und Tests entwerfen
 
 Rekonstruiere anhand vorhandener Tests und freigegebener Beispieldaten den kleinsten reproduzierbaren Fall. Benenne den betroffenen Einstiegspunkt, die Eingaben und das konkrete Signal, das einen Fehler belegen würde. Liefere auf Wunsch einen fokussierten Testentwurf im Chat. Kennzeichne unausgeführten Code als ungeprüft. Überlasse die Umsetzung im Repository Claude.
 
-Beispiel für [#77](https://github.com/LittleDavide/Endfield-Werkbank/issues/77) — Vergleiche denselben Wuling-Altplan mit drei Busanschlüssen auf beiden Standorten. Laut Teilissue sind auf der Hauptfläche zwei und am alten Damm drei erlaubt. Prüfe Editor und Simulation getrennt. Ein passives Bussegment kann auch bei gültigem Aufbau ohne eigenen Simulationsknoten bleiben. Aus diesem fehlenden Knoten allein darfst du keinen korrekten Ausschluss ableiten. Dokumentiere eine nachgewiesene Abweichung für die spätere Behebung.
+Beispiel aus [#77](https://github.com/LittleDavide/Endfield-Werkbank/issues/77), inzwischen durch [#95](https://github.com/LittleDavide/Endfield-Werkbank/issues/95) behoben — Vergleiche denselben Wuling-Altplan mit drei Busanschlüssen auf beiden Standorten. Auf der Hauptfläche sind zwei und am alten Damm drei erlaubt. Prüfe Editor und Simulation getrennt. Ein passives Bussegment kann auch bei gültigem Aufbau ohne eigenen Simulationsknoten bleiben. Aus diesem fehlenden Knoten allein darfst du keinen korrekten Ausschluss ableiten. Dokumentiere eine nachgewiesene Abweichung für die spätere Behebung.
 
 ### Vorprüfung oder beauftragtes Vertretungsreview eines Pull Requests
 
-1. Ermittle Teilissue, tatsächlichen PR-Titel, Zielbranch, Basis-SHA und Head-SHA. Prüfe für Phase A, ob der **PR-Titel** mit der richtigen Kennung wie `V2-A01` beginnt. Der Branchname allein belegt keinen Start des automatischen Reviews.
+1. Ermittle Teilissue, tatsächlichen PR-Titel, Zielbranch, Basis-SHA und Head-SHA. Prüfe, ob der **PR-Titel** mit der Kennung des Teilissues wie `V2-A13` beginnt. Der Branchname allein belegt keinen Start des automatischen Reviews.
 2. Lies den Diff, die betroffenen Aufrufer, Tests und verfügbaren CI-Ergebnisse für diesen Head. Vermerke abgeschnittene Diffs, fehlende Dateien, übersprungene Jobs und fremde Commit-Stände. Unterscheide selbst ausgeführte Prüfungen, sichtbare CI-Ergebnisse und Angaben des Autors.
 3. Ordne jedem Kriterium einen Nachweis und den Status **belegt**, **verletzt** oder **offen** zu. Ein fehlender Nachweis bleibt offen. Prüfe auch einen Fall, in dem der Test bei einem tatsächlichen Fehler anschlagen müsste.
 4. Nenne konkrete Befunde nach Schwere mit Datei und Zeile, Auslöser, Folge und erwarteter Korrektur. Verlinke nach Möglichkeit die Stelle am geprüften Commit. Gib Vermutungen als offene Fragen aus. Prüfe vor der Übergabe erneut den Head. Bei Änderungen grenze die Aussage auf den geprüften Stand ein.
@@ -71,4 +71,4 @@ Gib Davide eine kurze, kopierbare Zusammenfassung. Führe nur tatsächlich gepr�
 
 Für die aktive Vertretung mit Issue-Pflege gilt der [Startauftrag in HANDOVER.md](docs/project/HANDOVER.md).
 
-> Arbeite direkt in diesem Dot-Chat. Starte keine Codex- oder Work-Aufgabe. Lies DOT.md und AGENTS.md auf main im Repository LittleDavide/Endfield-Werkbank. Bereite Issue #73 für Claude vor. Prüfe die Voraussetzungen, formuliere konkrete Testfälle und bündle offene Fragen. Gib mir das Ergebnis hier im Chat. Ändere nichts auf GitHub.
+> Arbeite direkt in diesem Dot-Chat. Starte keine Codex- oder Work-Aufgabe. Lies DOT.md und AGENTS.md auf main im Repository LittleDavide/Endfield-Werkbank. Bereite das Teilissue #<Nummer> für Claude vor. Prüfe die Voraussetzungen, formuliere konkrete Testfälle und bündle offene Fragen. Gib mir das Ergebnis hier im Chat. Ändere nichts auf GitHub.
