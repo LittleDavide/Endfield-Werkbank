@@ -86,7 +86,7 @@ export interface PlacedEntity extends Cell {
 }
 
 export type FixedInfrastructure = PlacedEntity & { bus?: 'seed' | 'segment' };
-type PlacementBuilding = BuildingFootprint &
+export type PlacementBuilding = BuildingFootprint &
   Partial<Pick<BusDock, 'busDock'>> & {
     ports?: readonly Port[];
     busRole?: 'seed' | 'segment';

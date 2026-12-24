@@ -1,13 +1,9 @@
 import type { BuildingDefinition } from '../data/schema';
-import { unknownBuilding } from '../data/unknownBuilding';
 import type { Cell } from '../domain/geometry';
-import {
-  createSiteInfrastructure,
-  inspectLayout,
-  layoutStats,
-} from '../domain/placement';
+import { layoutStats } from '../domain/placement';
 import { resolvePowerCoverage } from '../domain/power';
 import { depotCapacity } from './depot';
+import { inspectSite } from './siteInspection';
 import type {
   MachineStatus,
   PlanSimState,
@@ -520,9 +516,13 @@ function describeSite(end: SiteSimulation) {
   const kinds = new Map(
     model.categories.map(({ id, countAs }) => [id, countAs]),
   );
+  const entities = topology.layout;
+  // Occupied cells do not depend on build limits. The issues do, so they come
+  // from the simulated topology with its regional selection.
+  const inspection = inspectSite(model, entities);
   const definitions = new Map(
-    model.buildings.map((building) => [
-      building.id,
+    [...inspection.definitions].map(([id, building]) => [
+      id,
       {
         ...building,
         countAs:
@@ -532,24 +532,8 @@ function describeSite(end: SiteSimulation) {
       },
     ]),
   );
-  const unknown = new Set<string>();
-  const entities = topology.layout;
-  for (const { typeId } of entities) {
-    if (!definitions.has(typeId)) {
-      unknown.add(typeId);
-      definitions.set(typeId, {
-        ...unknownBuilding(typeId),
-        countAs: 'building',
-      });
-    }
-  }
-  const { occupied, issues } = inspectLayout(
-    model.site,
-    entities,
-    definitions,
-    unknown,
-    createSiteInfrastructure(model.infrastructure ?? [], definitions),
-  );
+  const { occupied } = inspection;
+  const { issues } = topology;
   return {
     definitions,
     area: {

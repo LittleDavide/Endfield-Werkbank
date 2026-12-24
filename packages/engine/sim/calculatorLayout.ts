@@ -1,3 +1,4 @@
+import { buildLimitRules, exceededBuildLimit } from '../domain/buildLimits';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { unknownBuilding } from '../data/unknownBuilding';
 import { portContact } from '../domain/belts';
@@ -383,8 +384,26 @@ export function buildProductionModule(
     definitions,
   );
   const devices = model.buildings.filter(({ placeable }) => placeable);
-  const inspect = ({ entities }: Draft) =>
-    inspectLayout(model.site, entities, definitions, unknown, infrastructure);
+  const inspect = ({ entities }: Draft) => ({
+    entities,
+    ...inspectLayout(
+      model.site,
+      entities,
+      definitions,
+      unknown,
+      infrastructure,
+    ),
+  });
+  const rules = buildLimitRules(model.buildLimits);
+  const limited = new Set(rules.map(({ typeId }) => typeId));
+  // Counting is only worth it for limited types: this runs in the inner loop.
+  const atBuildLimit = (typeId: string, entities: readonly PlacedEntity[]) =>
+    limited.has(typeId) &&
+    !!exceededBuildLimit(
+      rules,
+      typeId,
+      entities.filter((entity) => entity.typeId === typeId).length + 1,
+    );
   const baseline = inspect(initial);
   const projections = groupFormationRows(initial.entities, definitions);
   const usedIds = new Set(initial.entities.map(({ id }) => id));
@@ -425,6 +444,7 @@ export function buildProductionModule(
   ) {
     const size = rotateFootprint(building.width, building.height, rotation);
     if (
+      atBuildLimit(building.id, layout.entities) ||
       projections.some(
         ({ area }) =>
           cell.x < area.x + area.width &&

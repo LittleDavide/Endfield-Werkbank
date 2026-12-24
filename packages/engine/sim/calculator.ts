@@ -1,4 +1,5 @@
 import gasFieldRecipes from '../../../data/planning/gas-fields.json';
+import type { PlacedEntity } from '../domain/placement';
 import {
   isEventRecipe,
   selectEventRecipes,
@@ -12,11 +13,11 @@ import {
 } from '../data/plan';
 import type { BuildingDefinition, PlannerFixture } from '../data/schema';
 import { groupFormationRows } from '../domain/formations';
-import { unknownBuilding } from '../data/unknownBuilding';
-import { createSiteInfrastructure, inspectLayout } from '../domain/placement';
+import { buildLimitRules, exceededBuildLimit } from '../domain/buildLimits';
 import { portKey } from '../domain/ports';
 import { recipeOutcomes, type ProductionRecipe } from '../domain/recipes';
 import { optimizeMachineInputs, type Track } from './factoryRoutes';
+import { inspectSite } from './siteInspection';
 import { statusLabels } from './report';
 import {
   buildProductionModule,
@@ -872,7 +873,32 @@ export function calculateFactory(
         initialReasons.push(...reasons);
         continue;
       }
+      // A proposal never adds beyond a build limit. Every built entity counts.
+      const built = (entities: readonly PlacedEntity[]) =>
+        entities.filter(({ typeId }) => typeId === building.id).length;
       const draft = next.sites.get(model.site.id)!;
+      const exceeded = exceededBuildLimit(
+        buildLimitRules(model.buildLimits),
+        building.id,
+        built(draft.entities) + 1,
+        regionalLayouts
+          .filter((layout) => layout.model.site.id !== model.site.id)
+          .reduce(
+            (total, layout) =>
+              total +
+              built(
+                next.sites.get(layout.model.site.id)?.entities ??
+                  layout.entities,
+              ),
+            0,
+          ),
+      );
+      if (exceeded) {
+        initialReasons.push(
+          `${model.site.name}: Baulimit von ${exceeded.limit} × ${building.name} ${exceeded.scope === 'region' ? 'in dieser Region' : 'auf dieser Baufläche'} erreicht.`,
+        );
+        continue;
+      }
       const placeMachine = (layout: Draft, gasFields: readonly Field[]) =>
         buildProductionModule(
           model,
@@ -1356,22 +1382,9 @@ export function calculateFactory(
     const machines = current.topology.nodes.filter(
       ({ kind }) => kind === 'machine',
     );
-    const definitions = new Map(
-      model.buildings.map((building) => [building.id, building]),
-    );
-    const unknown = new Set<string>();
-    for (const { typeId } of entities) {
-      if (definitions.has(typeId)) continue;
-      definitions.set(typeId, unknownBuilding(typeId));
-      unknown.add(typeId);
-    }
-    const issues = inspectLayout(
-      model.site,
-      entities,
-      definitions,
-      unknown,
-      createSiteInfrastructure(model.infrastructure ?? [], definitions),
-    ).issues;
+    const { definitions } = inspectSite(model, entities);
+    // The simulated layout carries the regional selection.
+    const { issues } = current.topology;
     const gasItems: string[] | undefined = detailItems
       ? (detailItems.gasBySite[id] = [])
       : undefined;

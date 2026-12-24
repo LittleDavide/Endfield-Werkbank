@@ -364,3 +364,54 @@ for (const width of [1440, 960]) {
     await expect.poll(() => entities(page)).toEqual(before);
   });
 }
+
+test('opens an older over-limit Wuling plan, names the excluded port and keeps the repair', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await plannerReady(page);
+  const plan = JSON.parse(await exportText(page)) as Plan;
+  const core = plan.regions
+    .find(({ id }) => id === 'wuling')!
+    .sites.find(({ id }) => id === 'wuling_protocol_core')!;
+  core.entities.push(
+    ...[25, 35, 45].map((x, i) => ({
+      id: `port-${i + 1}`,
+      typeId: 'log_hongs_bus_source',
+      x,
+      y: 25,
+      rotation: 0 as const,
+    })),
+  );
+  const input = page.locator('input[type=file]');
+  const upload = (name: string, contents: string) =>
+    input.setInputFiles({
+      name,
+      mimeType: 'application/json',
+      buffer: Buffer.from(contents),
+    });
+  await upload('Altplan.json', JSON.stringify(plan));
+  await expect(page.getByTestId('active-plan')).toHaveText('Altplan');
+  await page.getByTestId('region-select').selectOption('wuling');
+  await plannerReady(page);
+  expect(await entities(page)).toHaveLength(core.entities.length);
+
+  await page.getByText('Markierte Entitäten (1)').waitFor();
+  await page
+    .getByTestId('inspector')
+    .getByRole('button', { name: /X 45 · Y 25/ })
+    .click();
+  await expect(page.getByTestId('entity-id')).toHaveText('port-3');
+  await expect(page.getByTestId('entity-issue')).toContainText(
+    'Baulimit erreicht: maximal 2',
+  );
+  await page.keyboard.press('Delete');
+  await expect
+    .poll(async () => (await entities(page)).length)
+    .toBe(core.entities.length - 1);
+
+  const repaired = await exportText(page);
+  await upload('Repariert.json', repaired);
+  await expect(page.getByTestId('active-plan')).toHaveText('Repariert');
+  expect(JSON.parse(await exportText(page))).toEqual(JSON.parse(repaired));
+});

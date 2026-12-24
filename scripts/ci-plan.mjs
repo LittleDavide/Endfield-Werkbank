@@ -106,18 +106,14 @@ const rules = [
     { ...api, vitest: ['apps/api', 'apps/web'] },
   ],
   [/^apps\/api\//, 'catalog API', api],
-  [
-    /^apps\/web\/|^data\/names\/|^data\/modeler-build-limits\.json$|^reference\/game\//,
-    'web app',
-    webApp,
-  ],
+  [/^apps\/web\/|^data\/names\/|^reference\/game\//, 'web app', webApp],
   [
     /^data\/overrides\//,
     'import overrides',
     { types: true, vitest: ['apps/api', 'apps/web'] },
   ],
   [
-    /^(packages\/|data\/(packs|planning)\/)/,
+    /^(packages\/|data\/(packs|planning)\/|data\/modeler-build-limits\.json$)/,
     'shared engine or data',
     everything,
   ],

@@ -2,7 +2,10 @@ import { expect, it } from 'vitest';
 import wuling from '../../../data/packs/wuling.json';
 import { fromPackSites } from '../../../packages/engine/data/fromPack';
 import type { PlacedEntity } from '../../../packages/engine/domain/placement';
-import { createPlanSimulation } from '../../../packages/engine/sim/simulation';
+import {
+  createPlanSimulation,
+  stepPlanSimulation,
+} from '../../../packages/engine/sim/simulation';
 import { createEditor } from '../editor/editor';
 
 const sites = fromPackSites(wuling);
@@ -108,7 +111,7 @@ it('allows all three bus ports of the same plan at Old Dam', () => {
   ]);
 });
 
-// Which other forge gets marked is an open product question and not asserted.
+// The main base keeps its sixteen forges, so the one at Old Dam is left out.
 it('marks the seventeenth forge across connected sites and accepts a repaired copy', () => {
   const region = loadRegion();
   const [first, second] = region;
@@ -117,8 +120,10 @@ it('marks the seventeenth forge across connected sites and accepts a repaired co
     scope: 'region',
     limit: 16,
   });
+  expect(first.editor.getState().getIssues().size).toBe(0);
+  expect(second.editor.getState().getIssues().size).toBe(1);
   expect(compiledIds(region, core)).toEqual(
-    expect.arrayContaining(coreForges.slice(0, 15).map(({ id }) => id)),
+    [...coreForges.map(({ id }) => id), 'hub-pac'].sort(),
   );
 
   first.editor.getState().selectEntity('forge-1');
@@ -133,19 +138,108 @@ it('marks the seventeenth forge across connected sites and accepts a repaired co
   expect(compiledIds(region, dam)).toEqual(['forge-17', 'hub-pac']);
 });
 
-// Known gap from #66: the simulation compiles what the editor rejects because of
-// a build limit. The inputs are built outside the expected failures, so a broken
-// setup fails the whole file. Turn each `it.fails` into `it` with its fix.
-const compiledBusPlan = compiledIds([load(core, busPlan)], core);
-const compiledRegion = compiledIds(loadRegion(), dam);
+// A bus port never gets a node, and a node alone proves no throughput. Both
+// cases below therefore measure what actually moves in a production window.
 
-it.fails(
-  'does not compile the dock behind the third core bus port (#66)',
-  () => {
-    expect(compiledBusPlan).not.toContain('dock-3');
+// Each dock unloads its own item onto a long belt, so the depot withdrawals
+// name the dock that moved them.
+const dockItems = ['item_iron_ore', 'item_copper_ore', 'item_originium_ore'];
+const beltCells = 30;
+const supplyPlan = [
+  ...busPlan.map((entity) => {
+    const dock = portXs.findIndex((_, i) => entity.id === `dock-${i + 1}`);
+    return dock < 0
+      ? entity
+      : { ...entity, config: { portItems: { 'S:1': dockItems[dock]! } } };
+  }),
+  ...portXs.flatMap((x, i) =>
+    Array.from({ length: beltCells }, (_, cell) => ({
+      ...place(`belt-${i + 1}-${cell}`, 'belt_straight_1x1', x + 1, 30 + cell),
+      lanes: [{ from: 'N' as const, to: 'S' as const }],
+    })),
+  ),
+];
+
+// Items per minute that each dock takes from the depot, once the belt runs.
+function dockRates(model: typeof core) {
+  const plan = load(model, supplyPlan);
+  const before = stepPlanSimulation(
+    createPlanSimulation(
+      [{ model, entities: plan.editor.getState().layout.entities }],
+      { depot: Object.fromEntries(dockItems.map((item) => [item, 100])) },
+    ),
+    10_000,
+  );
+  const after = stepPlanSimulation(before, 30_000);
+  return dockItems.map((item) => {
+    const taken = (state: typeof after) =>
+      state.regions[0]!.depotWithdrawn[item] ?? 0;
+    return (taken(after) - taken(before)) * 2;
+  });
+}
+
+// The same forges with a recipe, prefilled inputs and power. Each holds 50
+// carbon, two per two-second cycle: ten cycles in the window below.
+const powered = (entity: PlacedEntity): PlacedEntity => ({
+  ...entity,
+  config: {
+    recipeId: 'xiranite_oven_xiranite_powder_1',
+    prefillInputsOnStart: true,
   },
-);
+});
+const poles = (y: number) =>
+  [25, 35, 45, 55, 65].map((x) =>
+    place(`pole-${x}-${y}`, 'power_diffuser_1', x, y),
+  );
+const poweredCore = [...coreForges.map(powered), ...poles(23), ...poles(35)];
+const poweredDam = [
+  ...damForges.map(powered),
+  place('pole', 'power_diffuser_1', 35, 33),
+];
 
-it.fails('does not compile the forge above the regional limit (#66)', () => {
-  expect(compiledRegion).not.toContain('forge-17');
+// Completed cycles of every forge in a 20 second window.
+function forgeCycles(
+  plans: readonly (readonly [typeof core, readonly PlacedEntity[]])[],
+) {
+  const state = stepPlanSimulation(
+    createPlanSimulation(
+      plans.map(([model, plan]) => ({
+        model,
+        entities: load(model, plan).editor.getState().layout.entities,
+      })),
+    ),
+    20_000,
+  );
+  return Object.fromEntries(
+    state.regions
+      .flatMap(({ sites }) => sites)
+      .flatMap(({ machines }) => Object.entries(machines))
+      .filter(([id]) => id.startsWith('forge-'))
+      .map(([id, { completedCycles }]) => [id, completedCycles]),
+  );
+}
+
+const tenCycles = (forges: readonly PlacedEntity[]) =>
+  Object.fromEntries(forges.map(({ id }) => [id, 10]));
+
+it('does not compile the dock behind the third core bus port (#66)', () => {
+  expect(dockRates(core)).toEqual([30, 30, 0]);
+  expect(compiledIds([load(core, busPlan)], core)).not.toContain('dock-3');
+  expect(dockRates(dam)).toEqual([30, 30, 30]);
+});
+
+it('does not compile the forge above the regional limit (#66)', () => {
+  const main = [core, poweredCore] as const;
+  const other = [dam, poweredDam] as const;
+  // The order in which the sites are handed over does not change the selection.
+  expect(forgeCycles([main, other])).toEqual(tenCycles(coreForges));
+  expect(forgeCycles([other, main])).toEqual(tenCycles(coreForges));
+  expect(compiledIds(loadRegion(), dam)).not.toContain('forge-17');
+  // Without one of the sixteen, the forge at Old Dam takes its place.
+  expect(
+    forgeCycles([
+      [core, poweredCore.filter(({ id }) => id !== 'forge-1')],
+      other,
+    ]),
+  ).toEqual(tenCycles([...coreForges.slice(1), ...damForges]));
 });

@@ -165,3 +165,34 @@ it('keeps a belt route, a pasted splitter and moved belts in the core while allo
     }),
   ).toBe(true);
 });
+
+it('selects by site order, whichever site was opened first', () => {
+  const forgeAt = (id: string, x: number, y: number): PlacedEntity => ({
+    id,
+    typeId: forge,
+    x,
+    y,
+    rotation: 0,
+  });
+  const full = Array.from({ length: 16 }, (_, i) =>
+    forgeAt(`f${i}`, 25 + (i % 8) * 5, 25 + Math.floor(i / 8) * 5),
+  );
+  const editor = createEditor(main);
+  const peer = createEditor(dam);
+  editor.getState().setRegionPeers([peer]);
+  peer.getState().setRegionPeers([editor]);
+  peer.getState().replaceLayout([forgeAt('dam', 35, 35)]);
+  expect(peer.getState().getIssues().size).toBe(0);
+  editor.getState().replaceLayout(full);
+  expect(editor.getState().getIssues().size).toBe(0);
+  expect(peer.getState().getIssues().get('dam')).toMatchObject({
+    kind: 'build-limit',
+    scope: 'region',
+  });
+  // A forge outside the site takes up nothing, so the one at Old Dam is valid.
+  editor.getState().replaceLayout([...full.slice(1), forgeAt('out', -20, -20)]);
+  expect([...editor.getState().getIssues().keys()]).toEqual(['out']);
+  expect(peer.getState().getIssues().size).toBe(0);
+  // It still counts for new placements.
+  expect(place(peer, forge, 45, 35)).toBe(false);
+});

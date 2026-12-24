@@ -7,15 +7,11 @@ import {
   type Cell,
   type CellRectangle,
 } from '../domain/geometry';
-import {
-  createSiteInfrastructure,
-  inspectLayout,
-  manualPipeBridgeLanes,
-  type PlacedEntity,
-} from '../domain/placement';
+import { manualPipeBridgeLanes, type PlacedEntity } from '../domain/placement';
 import { portKey, rotatePort, type Port } from '../domain/ports';
 import { resolvePowerCoverage } from '../domain/power';
 import { recipeOutcomes, type ProductionRecipe } from '../domain/recipes';
+import { inspectSite } from './siteInspection';
 
 export const TICK_MS = 100;
 
@@ -111,6 +107,8 @@ function compareId(a: PlacedEntity, b: PlacedEntity) {
 export function compileTopology(
   entities: readonly PlacedEntity[],
   model: PlannerFixture,
+  // Regional build limits need the other sites; alone, a site has only itself.
+  inspection = inspectSite(model, entities),
 ) {
   if (!model.logistics)
     throw new Error('Simulation requires package logistics.');
@@ -145,23 +143,10 @@ export function compileTopology(
         model.logistics.beltItemsPerMinute) *
         TICK_MS),
   );
-  const definitions = new Map(
-    model.buildings.map((building) => [building.id, building]),
-  );
+  const { definitions, unknown, issues, occupied } = inspection;
   const known = entities
-    .filter(({ typeId }) => definitions.has(typeId))
+    .filter(({ typeId }) => !unknown.has(typeId))
     .toSorted(compareId);
-  const infrastructure = createSiteInfrastructure(
-    model.infrastructure ?? [],
-    definitions,
-  );
-  const { issues, occupied } = inspectLayout(
-    model.site,
-    known,
-    definitions,
-    new Set(),
-    infrastructure,
-  );
   const { unpowered } = resolvePowerCoverage(known, definitions, issues);
   const nodes: Node[] = [];
   const ports: LinkPort[] = [];
@@ -484,6 +469,7 @@ export function compileTopology(
   }
   return {
     nodes,
+    issues,
     layout: entities.toSorted(compareId),
     ports,
     senders,

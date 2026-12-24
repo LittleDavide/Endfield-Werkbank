@@ -84,14 +84,11 @@ it('tells an expected failure from an ordinary pass', () => {
   ]);
 });
 
-it('expects a failure only for the two known A05 gaps', () => {
+it('expects no failure from any reference case', () => {
   const marked = readManifest().flatMap((entry) =>
     (entry.expectedFailures ?? []).map((name) => `${entry.id}: ${name}`),
   );
-  expect(marked).toEqual([
-    'A05: does not compile the dock behind the third core bus port (#66)',
-    'A05: does not compile the forge above the regional limit (#66)',
-  ]);
+  expect(marked).toEqual([]);
 });
 
 const real = {

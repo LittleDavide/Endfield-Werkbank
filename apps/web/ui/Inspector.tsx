@@ -223,6 +223,12 @@ export const Inspector = memo(function Inspector({
             )}
             {building.unique && <p className="tool-lock">{t.uniqueBuilding}</p>}
             <dl className="inspector-values">
+              {issue && (
+                <>
+                  <dt>ID</dt>
+                  <dd data-testid="entity-id">{entity.id}</dd>
+                </>
+              )}
               <dt>{t.position}</dt>
               <dd>
                 X {entity.x} · Y {entity.y}

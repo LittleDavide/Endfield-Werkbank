@@ -37,6 +37,11 @@ import {
   type Rotation,
 } from '../../../packages/engine/domain/geometry';
 import {
+  applyBuildLimits,
+  buildLimitRules,
+  exceededBuildLimit,
+} from '../../../packages/engine/domain/buildLimits';
+import {
   anchorAtCursor,
   classifyPlacement,
   classifyBusPlacement,
@@ -77,8 +82,6 @@ import {
   type ClipboardGroup,
   type GroupPosition,
 } from './groups';
-
-import { buildLimits, regionalBuildLimits } from './buildLimits';
 
 enablePatches();
 
@@ -195,9 +198,11 @@ interface EditorState {
   getSelectedTransportSection: () => SelectedTransportSection | null;
   requiredPipeMargin: (limit: number) => number;
   blockedPlacement: EntityIssue | null;
-  setRegionPeers: (
-    peers: readonly { getState: () => { layout: Layout } }[],
-  ) => void;
+  setRegionPeers: (peers: readonly RegionPeer[]) => void;
+  // Position in the data package and the regional build limits taken up by this
+  // site and those before it.
+  buildOrder: number;
+  getBuildUsage: () => Readonly<Record<string, number>>;
   getBuildLimits: () => readonly {
     typeId: string;
     name: string;
@@ -213,6 +218,14 @@ interface EditorState {
   undo: () => boolean;
   redo: () => boolean;
 }
+
+type RegionPeer = {
+  getState: () => {
+    layout: Layout;
+    buildOrder: number;
+    getBuildUsage: () => Readonly<Record<string, number>>;
+  };
+};
 
 export function createEditor(fixture: PlannerFixture) {
   const categories = new Map(
@@ -283,11 +296,9 @@ export function createEditor(fixture: PlannerFixture) {
       : [];
   }
 
-  const limits = [
-    ...buildLimits(fixture.region.id, fixture.site.id),
-    ...regionalBuildLimits(fixture.region.id),
-  ];
-  let regionPeers: readonly { getState: () => { layout: Layout } }[] = [];
+  const limits = buildLimitRules(fixture.buildLimits);
+  const buildOrder = fixture.buildLimits?.order ?? 0;
+  let regionPeers: readonly RegionPeer[] = [];
 
   return createStore<EditorState>()((set, get) => {
     const past: HistoryEntry[] = [];
@@ -301,6 +312,13 @@ export function createEditor(fixture: PlannerFixture) {
           section: SelectedTransportSection | null;
         }
       | undefined;
+    let inspected:
+      | (ReturnType<typeof inspectBuildRules> & {
+          layout: Layout;
+          site: PlannerFixture['site'];
+          earlier: string;
+        })
+      | undefined;
     let derived:
       | {
           layout: Layout;
@@ -310,7 +328,7 @@ export function createEditor(fixture: PlannerFixture) {
           stats: ReturnType<typeof layoutStats>;
           connectedPorts: ReadonlyMap<string, readonly number[]>;
           issues: ReadonlyMap<string, EntityIssue>;
-          regionUsage: string;
+          inspection: ReturnType<typeof currentInspection>;
           power: PowerCoverage;
         }
       | undefined;
@@ -332,11 +350,15 @@ export function createEditor(fixture: PlannerFixture) {
       );
     }
 
+    // New placements count every built entity, valid or not.
     function quota(typeId: string, local: number): PlacementResult {
-      const rule = limits.find((entry) => entry.typeId === typeId);
-      if (!rule) return { kind: 'valid' };
-      const used = local + (rule.scope === 'region' ? reservations(typeId) : 0);
-      return used > rule.limit
+      const rule = exceededBuildLimit(
+        limits,
+        typeId,
+        local,
+        reservations(typeId),
+      );
+      return rule
         ? {
             kind: 'build-limit',
             scope: rule.scope,
@@ -347,61 +369,74 @@ export function createEditor(fixture: PlannerFixture) {
         : { kind: 'valid' };
     }
 
-    function inspectBuildRules(layout: Layout) {
-      const {
-        occupied,
-        issues,
-        bus: structuralBus,
-      } = inspectLayout(
+    // Which entities are valid does not depend on the order in which the sites
+    // were opened: the closest earlier site already includes all before it.
+    function earlierBuildUsage() {
+      let closest: ReturnType<RegionPeer['getState']> | undefined;
+      for (const peer of regionPeers) {
+        const state = peer.getState();
+        if (
+          state.buildOrder < buildOrder &&
+          (!closest || state.buildOrder > closest.buildOrder)
+        )
+          closest = state;
+      }
+      return closest?.getBuildUsage() ?? {};
+    }
+
+    function inspectBuildRules(layout: Layout, before = earlierBuildUsage()) {
+      const structural = inspectLayout(
         get().site,
         layout.entities,
         buildings,
         unknownTypes,
         fixed,
       );
-      const counts = new Map<string, number>();
-      for (const entity of layout.entities) {
-        if (!limits.some(({ typeId }) => typeId === entity.typeId)) continue;
-        const used = (counts.get(entity.typeId) ?? 0) + 1;
-        counts.set(entity.typeId, used);
-        const result = quota(entity.typeId, used);
-        if (!issues.has(entity.id) && result.kind !== 'valid')
-          issues.set(entity.id, result);
-      }
-      const bus = issues.size
-        ? layoutDepotBus(
-            fixed.bus,
-            layout.entities.filter(({ id }) => !issues.has(id)),
-            buildings,
-          )
-        : structuralBus;
-      if (bus !== structuralBus) {
-        for (const entity of layout.entities) {
-          if (issues.has(entity.id)) continue;
-          const result = classifyBusPlacement(
-            buildings.get(entity.typeId)!,
-            entity,
-            entity.rotation,
-            bus,
-          );
-          if (result.kind !== 'valid') issues.set(entity.id, result);
-        }
-      }
-      return { occupied, issues, bus };
+      const { issues, used } = applyBuildLimits(
+        {
+          limits: fixture.buildLimits,
+          entities: layout.entities,
+          issues: structural.issues,
+          buildings,
+          fixedBus: fixed.bus,
+        },
+        before,
+      );
+      // Excluded entities no longer carry the depot bus.
+      const bus =
+        issues.size === structural.issues.size
+          ? structural.bus
+          : layoutDepotBus(
+              fixed.bus,
+              layout.entities.filter(({ id }) => !issues.has(id)),
+              buildings,
+            );
+      return { occupied: structural.occupied, issues, bus, used };
+    }
+
+    function currentInspection() {
+      const { layout, site } = get();
+      const before = earlierBuildUsage();
+      const earlier = JSON.stringify(before);
+      if (
+        inspected?.layout !== layout ||
+        inspected.site !== site ||
+        inspected.earlier !== earlier
+      )
+        inspected = {
+          layout,
+          site,
+          earlier,
+          ...inspectBuildRules(layout, before),
+        };
+      return inspected;
     }
 
     function getDerived() {
-      const { layout, site } = get();
-      const regionUsage = limits
-        .filter(({ scope }) => scope === 'region')
-        .map(({ typeId }) => reservations(typeId))
-        .join(',');
-      if (
-        derived?.layout !== layout ||
-        derived.site !== site ||
-        derived.regionUsage !== regionUsage
-      ) {
-        const { occupied, issues, bus } = inspectBuildRules(layout);
+      const inspection = currentInspection();
+      const { layout, site } = inspection;
+      if (derived?.inspection !== inspection) {
+        const { occupied, issues, bus } = inspection;
         const connectedPorts = new Map<string, readonly number[]>();
         for (const entity of layout.entities) {
           const building = buildings.get(entity.typeId)!;
@@ -447,7 +482,7 @@ export function createEditor(fixture: PlannerFixture) {
           bus,
           connectedPorts,
           issues,
-          regionUsage,
+          inspection,
           power: resolvePowerCoverage(layout.entities, buildings, issues),
           stats: layoutStats(site, occupied, layout.entities, buildings),
         };
@@ -1079,6 +1114,11 @@ export function createEditor(fixture: PlannerFixture) {
       const previouslyPlaced = new Map(
         before.entities.map((entity) => [entity.id, entity]),
       );
+      const exceeded = exceededByChange(before, layout);
+      if (exceeded) {
+        set({ blockedPlacement: exceeded });
+        return false;
+      }
       const previousIssues = getDerived().issues;
       const { issues } = inspectBuildRules(layout);
       for (const entity of layout.entities) {
@@ -1107,17 +1147,24 @@ export function createEditor(fixture: PlannerFixture) {
       return true;
     }
 
+    // No action may raise the number of a building beyond its build limit.
+    function exceededByChange(before: Layout, after: Layout) {
+      for (const { typeId } of limits) {
+        const used = count(after.entities, typeId);
+        if (used <= count(before.entities, typeId)) continue;
+        const result = quota(typeId, used);
+        if (result.kind !== 'valid') return result;
+      }
+      return undefined;
+    }
+
     function commit(change: (draft: Layout) => void, selectAdded = false) {
       const before = get().layout;
       const [layout, forward, inverse] = produceWithPatches(before, change);
-      for (const { typeId } of limits) {
-        const used = count(layout.entities, typeId);
-        if (used <= count(before.entities, typeId)) continue;
-        const result = quota(typeId, used);
-        if (result.kind !== 'valid') {
-          set({ blockedPlacement: result });
-          return false;
-        }
+      const exceeded = exceededByChange(before, layout);
+      if (exceeded) {
+        set({ blockedPlacement: exceeded });
+        return false;
       }
       for (const typeId of uniqueTypes) {
         const count = layout.entities.filter(
@@ -1603,6 +1650,8 @@ export function createEditor(fixture: PlannerFixture) {
       setRegionPeers: (peers) => {
         regionPeers = peers;
       },
+      buildOrder,
+      getBuildUsage: () => currentInspection().used,
       getBuildLimits: () =>
         limits.flatMap((rule) => {
           const building = buildings.get(rule.typeId);

@@ -113,6 +113,7 @@ describe('selection', () => {
     'packages/engine/domain/geometry.ts',
     'data/packs/wuling.json',
     'data/planning/gas-fields.json',
+    'data/modeler-build-limits.json',
   ])('includes every caller of %s', (path) => {
     expect(pr([path])).toEqual(full);
   });

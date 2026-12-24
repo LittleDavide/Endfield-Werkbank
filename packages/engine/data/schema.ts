@@ -192,6 +192,13 @@ export const fixtureSchema = z
     items: z.array(itemSchema).optional(),
     logistics: logisticsSchema.optional(),
     dataVersion: id.optional(),
+    buildLimits: z
+      .object({
+        order: cellIndex,
+        site: z.record(id, cellIndex),
+        region: z.record(id, cellIndex),
+      })
+      .optional(),
     beltAliases: z
       .record(
         id,
