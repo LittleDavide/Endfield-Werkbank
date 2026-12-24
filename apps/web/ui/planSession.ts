@@ -382,6 +382,20 @@ export function createPlanSession(
     return entry;
   }
 
+  // An area without factory planning is only offered while it holds more than it
+  // started with, so that an imported plan can be repaired.
+  function isOffered({ fixture, editor }: (typeof allSites)[number]) {
+    if (fixture.site.factoryPlanning !== false) return true;
+    const current = state.getState();
+    if (
+      fixture.region.id === current.regionId &&
+      fixture.site.id === current.siteId
+    )
+      return true;
+    const fixed = new Set(fixture.fixedEntities.map(({ id }) => id));
+    return editor.getState().layout.entities.some(({ id }) => !fixed.has(id));
+  }
+
   function activateSite(regionId: string, siteId: string) {
     const currentSite = state.getState();
     const target = regions.get(regionId)?.get(siteId);
@@ -389,7 +403,7 @@ export function createPlanSession(
       !current ||
       currentSite.busy ||
       !target ||
-      target.fixture.site.factoryPlanning === false ||
+      !isOffered(target) ||
       (currentSite.regionId === regionId && currentSite.siteId === siteId)
     )
       return;
@@ -456,16 +470,19 @@ export function createPlanSession(
       state.setState({ eventTags: plan.eventTags });
     },
     getFactorySites: (regionId = state.getState().regionId) =>
-      [...(regions.get(regionId)?.values() ?? [])].filter(
-        ({ fixture }) => fixture.site.factoryPlanning !== false,
-      ),
+      [...(regions.get(regionId)?.values() ?? [])].filter(isOffered),
     getAllSites: () => allSites,
     getSite: (
       id = state.getState().siteId,
       regionId = state.getState().regionId,
     ) => regions.get(regionId)!.get(id)!,
     selectRegion(id: string) {
-      const siteId = lastSites.get(id) ?? regions.get(id)?.keys().next().value;
+      const sites = regions.get(id);
+      const last = sites?.get(lastSites.get(id) ?? '');
+      const siteId =
+        last && isOffered(last)
+          ? last.fixture.site.id
+          : sites?.keys().next().value;
       if (siteId) activateSite(id, siteId);
     },
     selectSite(id: string, regionId = state.getState().regionId) {

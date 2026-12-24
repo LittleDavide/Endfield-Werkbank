@@ -71,6 +71,12 @@ export function issueMessage(issue: EntityIssue, language: Language): string {
         return de
           ? 'Nur auf einer anderen Baufläche verfügbar'
           : 'Only available in another building area';
+      if (issue.reason === 'Nicht platzierbar')
+        return de ? 'Nicht platzierbar' : 'Cannot be placed';
+      if (issue.reason === 'Keine Fabrikfläche')
+        return de
+          ? 'Auf dieser Anbaufläche nicht erlaubt'
+          : 'Not allowed on this farming area';
       // Wuling is the same verified region name in both languages. Do not
       // guess a translation for arbitrary reasons from future data packs.
       return de

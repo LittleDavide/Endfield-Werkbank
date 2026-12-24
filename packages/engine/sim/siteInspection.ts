@@ -1,9 +1,8 @@
 import type { PlannerFixture } from '../data/schema';
 import { unknownBuilding } from '../data/unknownBuilding';
-import { applyBuildLimits } from '../domain/buildLimits';
+import { inspectLimitedLayout } from '../domain/buildLimits';
 import {
   createSiteInfrastructure,
-  inspectLayout,
   type PlacedEntity,
 } from '../domain/placement';
 
@@ -17,54 +16,53 @@ export interface SiteLayoutInput {
 // everything that reports on it. The order of `layouts` has no effect on the
 // selection, and the results keep it.
 export function inspectSites(layouts: readonly SiteLayoutInput[]) {
-  const inspected = layouts.map(({ model, entities }) => {
-    const definitions = new Map(
-      model.buildings.map((building) => [building.id, building]),
-    );
-    const unknown = new Set<string>();
-    for (const { typeId } of entities) {
-      if (definitions.has(typeId)) continue;
-      definitions.set(typeId, unknownBuilding(typeId));
-      unknown.add(typeId);
-    }
-    const infrastructure = createSiteInfrastructure(
-      model.infrastructure ?? [],
-      definitions,
-    );
-    return {
-      model,
+  const order = ({ model }: SiteLayoutInput) => model.buildLimits?.order ?? 0;
+  let used = {};
+  const inspected = new Map(
+    layouts
+      .toSorted((a, b) => order(a) - order(b))
+      .map((layout) => {
+        const site = inspectWith(layout, used);
+        used = site.used;
+        return [layout, site] as const;
+      }),
+  );
+  return layouts.map((layout) => inspected.get(layout)!);
+}
+
+function inspectWith(
+  { model, entities }: SiteLayoutInput,
+  used: Readonly<Record<string, number>>,
+) {
+  const definitions = new Map(
+    model.buildings.map((building) => [building.id, building]),
+  );
+  const unknown = new Set<string>();
+  for (const { typeId } of entities) {
+    if (definitions.has(typeId)) continue;
+    definitions.set(typeId, unknownBuilding(typeId));
+    unknown.add(typeId);
+  }
+  const infrastructure = createSiteInfrastructure(
+    model.infrastructure ?? [],
+    definitions,
+    model.fixedEntities,
+  );
+  return {
+    model,
+    entities,
+    definitions,
+    unknown,
+    ...inspectLimitedLayout(
+      model.site,
       entities,
       definitions,
       unknown,
-      fixedBus: infrastructure.bus,
-      ...inspectLayout(
-        model.site,
-        entities,
-        definitions,
-        unknown,
-        infrastructure,
-      ),
-    };
-  });
-  let used = {};
-  for (const site of inspected.toSorted(
-    (a, b) =>
-      (a.model.buildLimits?.order ?? 0) - (b.model.buildLimits?.order ?? 0),
-  )) {
-    const limited = applyBuildLimits(
-      {
-        limits: site.model.buildLimits,
-        entities: site.entities,
-        issues: site.issues,
-        buildings: site.definitions,
-        fixedBus: site.fixedBus,
-      },
+      infrastructure,
+      model.buildLimits,
       used,
-    );
-    site.issues = limited.issues;
-    used = limited.used;
-  }
-  return inspected;
+    ),
+  };
 }
 
 export function inspectSite(

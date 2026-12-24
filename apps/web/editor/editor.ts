@@ -37,7 +37,7 @@ import {
   type Rotation,
 } from '../../../packages/engine/domain/geometry';
 import {
-  applyBuildLimits,
+  inspectLimitedLayout,
   buildLimitRules,
   exceededBuildLimit,
 } from '../../../packages/engine/domain/buildLimits';
@@ -47,7 +47,6 @@ import {
   classifyBusPlacement,
   createOccupancy,
   createSiteInfrastructure,
-  inspectLayout,
   isPipeDevice,
   layoutDepotBus,
   isPipeTransport,
@@ -251,6 +250,7 @@ export function createEditor(fixture: PlannerFixture) {
   const fixed = createSiteInfrastructure(
     fixture.infrastructure ?? [],
     buildings,
+    fixture.fixedEntities,
   );
   const infrastructureEntities = new Set(fixture.infrastructure);
   const firstCategory = paletteCategories(fixture)[0] ?? fixture.categories[0];
@@ -385,33 +385,15 @@ export function createEditor(fixture: PlannerFixture) {
     }
 
     function inspectBuildRules(layout: Layout, before = earlierBuildUsage()) {
-      const structural = inspectLayout(
+      return inspectLimitedLayout(
         get().site,
         layout.entities,
         buildings,
         unknownTypes,
         fixed,
-      );
-      const { issues, used } = applyBuildLimits(
-        {
-          limits: fixture.buildLimits,
-          entities: layout.entities,
-          issues: structural.issues,
-          buildings,
-          fixedBus: fixed.bus,
-        },
+        fixture.buildLimits,
         before,
       );
-      // Excluded entities no longer carry the depot bus.
-      const bus =
-        issues.size === structural.issues.size
-          ? structural.bus
-          : layoutDepotBus(
-              fixed.bus,
-              layout.entities.filter(({ id }) => !issues.has(id)),
-              buildings,
-            );
-      return { occupied: structural.occupied, issues, bus, used };
     }
 
     function currentInspection() {

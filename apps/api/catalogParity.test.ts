@@ -175,10 +175,20 @@ function expectedModels(pack: DataPack, events: boolean) {
       .filter((building) => !isCurve(building))
       .toSorted(byDisplayOrder)
       .map((building) => {
+        // A farm area takes its own buildings, transport and power only.
+        const onFarm =
+          site.factoryPlanning === false &&
+          !building.siteIds &&
+          building.placeable &&
+          !building.unavailable &&
+          !building.transport &&
+          !building.powerRange;
         const unavailable =
           building.siteIds && !building.siteIds.includes(site.id)
             ? 'Andere Baufläche'
-            : building.unavailable;
+            : onFarm
+              ? 'Keine Fabrikfläche'
+              : building.unavailable;
         const activated = building.ports.some(({ activation }) => activation);
         const recipes = pack.recipes.filter(
           ({ buildingId, powerFuel, tags }) =>

@@ -135,11 +135,23 @@ export function inspectLayout(
   entities: readonly PlacedEntity[],
   buildings: ReadonlyMap<
     string,
-    PlacementBuilding & { unique: boolean; unavailable?: string }
+    PlacementBuilding & {
+      unique: boolean;
+      placeable?: boolean;
+      unavailable?: string;
+    }
   >,
   unknownTypes: ReadonlySet<string>,
   infrastructure?: SiteInfrastructure,
 ) {
+  // What the site starts with stays valid although it cannot be placed. It may
+  // be moved, so only its type and number count.
+  const fixed = new Map(infrastructure?.fixed);
+  const isFixed = (typeId: string) => {
+    const left = fixed.get(typeId) ?? 0;
+    fixed.set(typeId, left - 1);
+    return left > 0;
+  };
   const occupied = new Map(infrastructure?.occupied);
   const issues = new Map<string, EntityIssue>();
   const unique = new Set<string>();
@@ -165,6 +177,11 @@ export function inspectLayout(
         kind: 'unique',
         name: building.name,
         typeId: entity.typeId,
+      });
+    else if (!isFixed(entity.typeId) && building.placeable === false)
+      issues.set(entity.id, {
+        kind: 'unavailable',
+        reason: 'Nicht platzierbar',
       });
     else if (placement.kind !== 'valid') issues.set(entity.id, placement);
     else if (
@@ -297,13 +314,20 @@ export function manualPipeBridgeLanes(
 interface SiteInfrastructure {
   occupied: Occupancy;
   bus: readonly BusTile[];
+  // How many entities of each type the site starts with.
+  fixed: ReadonlyMap<string, number>;
 }
 
 export function createSiteInfrastructure(
   entities: readonly FixedInfrastructure[],
   buildings: ReadonlyMap<string, BuildingFootprint>,
+  fixedEntities: readonly Pick<PlacedEntity, 'typeId'>[] = [],
 ): SiteInfrastructure {
+  const fixed = new Map<string, number>();
+  for (const { typeId } of fixedEntities)
+    fixed.set(typeId, (fixed.get(typeId) ?? 0) + 1);
   return {
+    fixed,
     occupied: createOccupancy(entities, buildings),
     bus: entities.flatMap((entity) =>
       entity.bus

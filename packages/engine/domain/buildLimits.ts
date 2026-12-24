@@ -1,6 +1,10 @@
+import { touchesDepotBus } from './depotBus';
+import { rotateFootprint } from './geometry';
 import {
   classifyBusPlacement,
+  inspectLayout,
   layoutDepotBus,
+  type createSiteInfrastructure,
   type EntityIssue,
   type PlacedEntity,
   type PlacementBuilding,
@@ -74,30 +78,125 @@ export function applyBuildLimits(site: LimitedSite, used: Counts = {}) {
   );
   for (const typeId of typeIds) {
     const peers = used[typeId] ?? 0;
-    let admitted = 0;
-    let excluded = false;
-    for (const entity of site.entities) {
-      if (entity.typeId !== typeId || issues.has(entity.id)) continue;
-      const rule = exceededBuildLimit(rules, typeId, admitted + 1, peers);
-      if (!rule) {
-        admitted += 1;
-        continue;
-      }
-      excluded = true;
+    const candidates = site.entities.filter(
+      (entity) => entity.typeId === typeId && !issues.has(entity.id),
+    );
+    let allowed = 0;
+    while (
+      allowed < candidates.length &&
+      !exceededBuildLimit(rules, typeId, allowed + 1, peers)
+    )
+      allowed += 1;
+    if (rules.some((rule) => rule.typeId === typeId && rule.scope === 'region'))
+      nextUsed[typeId] = peers + allowed;
+    if (allowed === candidates.length) continue;
+
+    const rule = exceededBuildLimit(rules, typeId, allowed + 1, peers)!;
+    const building = site.buildings.get(typeId)!;
+    const kept =
+      building.busRole === 'segment'
+        ? connectedSegments(site, issues, candidates, allowed)
+        : new Set(candidates.slice(0, allowed));
+    for (const entity of candidates) {
+      if (kept.has(entity)) continue;
       issues.set(entity.id, {
         kind: 'build-limit',
         scope: rule.scope,
         limit: rule.limit,
         typeId,
-        name: site.buildings.get(typeId)!.name,
+        name: building.name,
       });
     }
-    if (rules.some((rule) => rule.typeId === typeId && rule.scope === 'region'))
-      nextUsed[typeId] = peers + admitted;
-    if (excluded && site.buildings.get(typeId)?.busRole)
-      excludeDetached(site, issues);
+    if (building.busRole) excludeDetached(site, issues);
   }
   return { issues, used: nextUsed as Counts };
+}
+
+// A segment only takes up a slot if it hangs on the bus: again and again the
+// first one in plan order that touches the bus built so far.
+function connectedSegments(
+  { entities, buildings, fixedBus }: LimitedSite,
+  issues: ReadonlyMap<string, EntityIssue>,
+  candidates: readonly PlacedEntity[],
+  allowed: number,
+) {
+  const open = new Set(candidates);
+  const bus = [
+    ...layoutDepotBus(
+      fixedBus,
+      entities.filter((entity) => !issues.has(entity.id) && !open.has(entity)),
+      buildings,
+    ),
+  ];
+  const kept = new Set<PlacedEntity>();
+  while (kept.size < allowed) {
+    const next = [...open].find((entity) =>
+      touchesDepotBus(
+        buildings.get(entity.typeId)!,
+        entity,
+        entity.rotation,
+        bus,
+      ),
+    );
+    if (!next) break;
+    const { width, height } = buildings.get(next.typeId)!;
+    open.delete(next);
+    kept.add(next);
+    bus.push({
+      x: next.x,
+      y: next.y,
+      typeId: next.typeId,
+      seed: false,
+      ...rotateFootprint(width, height, next.rotation),
+    });
+  }
+  return kept;
+}
+
+// A site's entities without everything that breaks a rule or a build limit,
+// and the depot bus that the remaining ones carry. `used` counts the regional
+// limits that earlier sites have taken up.
+export function inspectLimitedLayout(
+  site: Parameters<typeof inspectLayout>[0],
+  entities: readonly PlacedEntity[],
+  buildings: Parameters<typeof inspectLayout>[2],
+  unknownTypes: ReadonlySet<string>,
+  infrastructure: ReturnType<typeof createSiteInfrastructure>,
+  limits: BuildLimits | undefined,
+  used?: Counts,
+) {
+  const structural = inspectLayout(
+    site,
+    entities,
+    buildings,
+    unknownTypes,
+    infrastructure,
+  );
+  const limited = applyBuildLimits(
+    {
+      limits,
+      entities,
+      issues: structural.issues,
+      buildings,
+      fixedBus: infrastructure.bus,
+    },
+    used,
+  );
+  // Excluded entities no longer carry the depot bus.
+  const bus =
+    limited.issues.size === structural.issues.size
+      ? structural.bus
+      : layoutDepotBus(
+          infrastructure.bus,
+          entities.filter(({ id }) => !limited.issues.has(id)),
+          buildings,
+        );
+  return {
+    occupied: structural.occupied,
+    issues: limited.issues,
+    bus,
+    used: limited.used,
+  };
 }
 
 function excludeDetached(

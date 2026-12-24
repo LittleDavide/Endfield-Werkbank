@@ -188,16 +188,25 @@ export function fromPackSites(
         pipeLimit: site.pipeLimit,
       },
       categories,
-      buildings: buildings.map((building) =>
-        building.siteIds && !building.siteIds.includes(site.id)
+      buildings: buildings.map((building) => {
+        // Without factory planning, only the buildings that the package
+        // assigns to the area work there, and what carries goods and power.
+        const reason = building.siteIds
+          ? !building.siteIds.includes(site.id) && 'Andere Baufläche'
+          : site.factoryPlanning === false &&
+            building.placeable &&
+            !building.transport &&
+            !building.powerRange &&
+            'Keine Fabrikfläche';
+        return reason
           ? {
               ...building,
-              unavailable: 'Andere Baufläche',
+              unavailable: reason,
               placeable: false,
               recipes: [],
             }
-          : building,
-      ),
+          : building;
+      }),
       fixedEntities: pac
         ? [
             {
