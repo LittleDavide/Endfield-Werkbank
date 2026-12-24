@@ -8,8 +8,9 @@ type Read = (file: string) => string | undefined;
 
 const sharedRules = [
   {
+    // Also their declarations, which a type import can name by path.
     forbidden:
-      /^((.*\/)?node_modules\/)?(react|react-dom|pixi\.js|@pixi\/[^/]+)(\/|$)/,
+      /^((.*\/)?node_modules\/)?(@types\/)?(react|react-dom|pixi\.js|@pixi\/[^/]+)(\/|$)/,
     rule: 'Engine and editor stay free of React and PixiJS',
   },
   {

@@ -66,6 +66,32 @@ it.each([
   ]);
 });
 
+// Installed declaration packages are reachable by their path as well.
+it.each([
+  ['apps/web/editor/a.ts', '../node_modules/@types/react/index'],
+  ['apps/web/editor/a.ts', '../node_modules/@types/react-dom/client'],
+  ['packages/engine/sim/a.ts', '../node_modules/@types/react/index'],
+  [
+    'apps/web/editor/a.ts',
+    '../../../node_modules/.pnpm/@types+react@19.3.3/node_modules/@types/react/index',
+  ],
+])('rejects in %s a type taken from %s', (file, specifier) => {
+  const source = `export type A = import('${specifier}').A;`;
+  expect(check({ [file]: source })).toEqual([
+    expect.stringContaining(frameworkRule),
+  ]);
+});
+
+it('allows types of other installed packages by their path', () => {
+  expect(
+    check({
+      'apps/web/editor/a.ts': `
+        export type A = import('../node_modules/@types/react-window/index').A;
+        export type B = import('../node_modules/immer/dist/immer').B;`,
+    }),
+  ).toEqual([]);
+});
+
 it.each<[string, Record<string, string>, string]>([
   [
     'a re-export through a neutral module',

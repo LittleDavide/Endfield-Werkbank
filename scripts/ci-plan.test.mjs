@@ -516,24 +516,61 @@ describe('the workflow', () => {
     );
   });
 
-  it('installs from the frozen pnpm lockfile in every job that installs', () => {
-    expect(workflow).not.toContain('bun install');
-    const installing = Object.values(jobs).filter((job) =>
-      job.includes('pnpm install'),
+  // Named by hand, so a job that loses a step cannot drop out of the list.
+  const installing = ['browser', 'build', 'code', 'package'];
+  const withNode = [...installing, 'select', 'verify'].sort();
+  const commandsOf = (job) =>
+    [...jobs[job].matchAll(/^ +(?:- )?run: (.+)$/gm)].map((match) => match[1]);
+
+  it.each(installing)(
+    'installs from the frozen lockfile before anything runs in %s',
+    (job) => {
+      expect(commandsOf(job).slice(0, 2)).toEqual([
+        'corepack enable',
+        'pnpm install --frozen-lockfile',
+      ]);
+    },
+  );
+
+  it('installs before the selection that reads TypeScript', () => {
+    expect(jobs.select).toContain(
+      [
+        "      - if: ${{ env.COSMETIC_PR == 'true' }}",
+        '        run: |',
+        '          corepack enable',
+        '          pnpm install --frozen-lockfile',
+        '      - name: Select the checks for the whole change',
+      ].join('\n'),
     );
-    expect(installing.length).toBeGreaterThan(0);
-    for (const job of installing) {
-      expect(job).toContain('corepack enable');
-      expect(job).not.toMatch(/pnpm install(?! --frozen-lockfile)/);
-    }
   });
 
-  it('pins one Node version for the workflow and the container', () => {
+  it('never installs without the frozen lockfile', () => {
+    expect(workflow).not.toContain('bun install');
+    expect(workflow).not.toMatch(/pnpm install(?! --frozen-lockfile)/);
+  });
+
+  it('sets up Node in exactly the jobs that need it', () => {
+    expect(
+      Object.keys(jobs)
+        .filter((job) => jobs[job].includes('actions/setup-node@'))
+        .sort(),
+    ).toEqual(withNode);
+  });
+
+  it.each(withNode)('takes the pinned Node version first in %s', (job) => {
+    const setup = jobs[job].search(
+      /uses: actions\/setup-node@.+\n +with:\n +node-version-file: \.node-version\n/,
+    );
+    expect(setup).toBeGreaterThan(-1);
+    const run = jobs[job].search(/^ +(- )?run: /m);
+    expect(setup).toBeLessThan(run);
+  });
+
+  it('pins the same Node version in the container', () => {
     const version = readFileSync('.node-version', 'utf8').trim();
     const dockerfile = readFileSync('Dockerfile', 'utf8');
     const images = [...dockerfile.matchAll(/^FROM node:([\d.]+)-/gm)];
     expect(images.map((image) => image[1])).toEqual([version, version]);
-    expect(workflow).not.toContain('node-version:');
   });
 
   it('builds without waiting for the selection or a test job', () => {
