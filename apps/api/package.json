@@ -8,9 +8,9 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261216.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "esbuild": "catalog:",
-    "miniflare": "5.20261216.0",
+    "miniflare": "5.20261217.0",
     "typescript": "catalog:"
   }
 }
