@@ -207,6 +207,10 @@ it('builds a separate operator and imports both regions only after the reviewed 
     expect(workerModule().includes('CATALOG_IMPORT')).toBe(false);
     expect((await get(path, { method: 'POST' })).status).toBe(404);
     for (const from of ['empty', pilot.id]) {
+      // Keep the directory name short: on Windows, workerd cannot open a D1 file
+      // beyond about 250 characters and only reports an internal error.
+      const state = join(root, from === 'empty' ? 'empty' : 'pilot');
+      expect(state.length).toBeLessThan(40);
       const settings = config(from);
       const bindings = Object.fromEntries(
         Object.entries(settings).map(([name, value]) => [
@@ -221,7 +225,7 @@ it('builds a separate operator and imports both regions only after the reviewed 
         telemetry: { enabled: false },
         enableDevRegistry: false,
         logRequests: false,
-        resourcePersistencePath: join(root, from),
+        resourcePersistencePath: state,
         workers: [
           {
             config: {
@@ -265,6 +269,16 @@ it('builds a separate operator and imports both regions only after the reviewed 
         await check(409, 'schema_mismatch');
         await migrate(target, migrationFiles().slice(0, 1));
         await check(409, 'schema_mismatch');
+        // The rejected request must not have written rows or moved the pointer.
+        expect(
+          await target
+            .prepare(
+              `SELECT (SELECT COUNT(*) FROM region_pack)
+              + (SELECT COUNT(*) FROM catalog_release)
+              + (SELECT COUNT(*) FROM catalog_current) AS n`,
+            )
+            .first('n'),
+        ).toBe(0);
         await migrate(target);
         if (from === pilot.id) {
           await check(409, 'release_mismatch');
