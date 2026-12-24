@@ -174,7 +174,7 @@ export function inspectLayout(
       issues.set(entity.id, { kind: 'pipe-limit', limit: site.pipeLimit! });
     if (building.unique) unique.add(entity.typeId);
 
-    for (const cell of cellsOf({ ...building, ...entity })) {
+    for (const cell of footprintCells(building, entity, entity.rotation)) {
       const key = cellKey(cell);
       const previous = occupied.get(key);
       if (
@@ -214,6 +214,17 @@ function canOverlap(a: BuildingFootprint, b?: BuildingFootprint) {
   if (!b || a.transportMedium === b.transportMedium) return false;
   const [pipe, other] = a.transportMedium === 'pipe' ? [a, b] : [b, a];
   return pipe.allowBeltOverlap && other.allowPipeOverlap;
+}
+
+// Placement checks run in the generator's inner loop. Pass on only what cellsOf
+// reads: copying whole building definitions there was a large share of the
+// search time.
+function footprintCells(
+  { width, height }: Footprint,
+  { x, y }: Cell,
+  rotation: Rotation,
+) {
+  return cellsOf({ x, y, width, height, rotation });
 }
 
 function addOccupant(
@@ -344,7 +355,7 @@ export function createOccupancy(
     const building = buildings.get(entity.typeId);
     if (!building) throw new Error(`Unknown building type: ${entity.typeId}`);
 
-    for (const cell of cellsOf({ ...building, ...entity })) {
+    for (const cell of footprintCells(building, entity, entity.rotation)) {
       addOccupant(occupied, cell, entity, building);
     }
   }
@@ -426,7 +437,7 @@ export function classifyPlacement(
     return { kind: building.beltCoreOnly ? 'belt-core' : 'border' };
   }
 
-  for (const covered of cellsOf({ ...cell, ...building, rotation })) {
+  for (const covered of footprintCells(building, cell, rotation)) {
     for (
       let occupant = occupied.get(cellKey(covered));
       occupant;

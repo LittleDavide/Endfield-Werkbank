@@ -3,6 +3,7 @@ import {
   anchorAtCursor,
   classifyPlacement,
   createOccupancy,
+  inspectLayout,
   layoutStats,
   type CountedBuilding,
 } from './placement';
@@ -72,6 +73,50 @@ describe('classifyPlacement', () => {
     expect(
       classifyPlacement(site, occupied, machine, { x: 71, y: 30 }, 90),
     ).toEqual({ kind: 'valid' });
+  });
+});
+
+describe('footprint cells of a rotated building', () => {
+  // Turned by 90 degrees, 6 by 4 covers x 20..23 and y 30..35.
+  const machine = { ...refinery, width: 6, height: 4, unique: false };
+  const turned = {
+    id: 'turned',
+    typeId: 'machine',
+    x: 20,
+    y: 30,
+    rotation: 90,
+  } as const;
+  const buildings = new Map([
+    ['machine', machine],
+    ['belt', { ...belt, unique: false }],
+  ]);
+  const layouts = {
+    createOccupancy: createOccupancy([turned], buildings),
+    inspectLayout: inspectLayout(site, [turned], buildings, new Set()).occupied,
+  };
+
+  it.each(Object.entries(layouts))('are occupied by %s', (_, cells) => {
+    const at = (x: number, y: number) =>
+      classifyPlacement(site, cells, belt, { x, y }, 0).kind;
+
+    expect([at(20, 30), at(23, 35)]).toEqual(['overlap', 'overlap']);
+    expect([at(19, 30), at(20, 29), at(24, 30), at(20, 36)]).toEqual([
+      'valid',
+      'valid',
+      'valid',
+      'valid',
+    ]);
+  });
+
+  it('are checked against what is already there', () => {
+    const cells = createOccupancy(
+      [{ id: 'belt', typeId: 'belt', x: 23, y: 35, rotation: 0 }],
+      buildings,
+    );
+    const at = (rotation: 0 | 90) =>
+      classifyPlacement(site, cells, machine, { x: 20, y: 30 }, rotation).kind;
+
+    expect([at(0), at(90)]).toEqual(['valid', 'overlap']);
   });
 });
 
