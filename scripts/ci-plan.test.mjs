@@ -17,7 +17,7 @@ const pr = (changes, options) =>
   selectChecks({ event: 'pull_request', changes, ...options }).selection;
 const push = (changes, options) =>
   selectChecks({ event: 'push', changes, ...options }).selection;
-const driftGuard = 'scripts/ci-plan.test.mjs';
+const guards = ['scripts/ci-plan.test.mjs', 'scripts/turbo-tasks.test.mjs'];
 const full = {
   tests: true,
   types: true,
@@ -42,14 +42,14 @@ const formatOnly = {
 };
 const web = {
   ...full,
-  vitest: ['apps/web', driftGuard],
+  vitest: ['apps/web', ...guards],
   cli: false,
   acceptance: false,
 };
 const cli = {
   ...formatOnly,
   types: true,
-  vitest: [driftGuard],
+  vitest: [...guards],
   cli: true,
 };
 
@@ -97,7 +97,7 @@ describe('selection', () => {
     // An engine test runs the CLI as a child process.
     expect(pr(['scripts/factory-proposal.ts'])).toEqual({
       ...cli,
-      vitest: ['packages/engine/sim/calculator.test.ts', driftGuard],
+      vitest: ['packages/engine/sim/calculator.test.ts', ...guards],
     });
   });
 
@@ -144,19 +144,19 @@ describe('selection', () => {
     expect(pr(['apps/api/database.ts'])).toEqual({
       ...formatOnly,
       types: true,
-      vitest: ['apps/api', driftGuard],
+      vitest: ['apps/api', ...guards],
       browser: 'catalog',
       compose: true,
     });
     expect(pr(['apps/api/full.test.ts'])).toEqual({
       ...formatOnly,
       types: true,
-      vitest: ['apps/api', driftGuard],
+      vitest: ['apps/api', ...guards],
     });
     expect(pr(['e2e-offline/start.spec.ts'])).toEqual({
       ...formatOnly,
       types: true,
-      vitest: [driftGuard],
+      vitest: [...guards],
       offline: true,
     });
   });
@@ -171,7 +171,7 @@ describe('selection', () => {
       ]),
     ).toEqual({
       ...full,
-      vitest: ['apps/api', 'apps/web', 'packages', driftGuard],
+      vitest: ['apps/api', 'apps/web', 'packages', ...guards],
       acceptance: false,
     });
   });
@@ -396,10 +396,10 @@ describe('commands', () => {
     const reporters =
       '--reporter=default --reporter=./scripts/reference-reporter.mjs';
     expect(lines(web, 'code')).toContain(
-      `bun run test apps/web ${driftGuard} ${reporters}`,
+      `bun run test apps/web ${guards.join(' ')} ${reporters}`,
     );
     expect(lines(web, 'code')).toContain(
-      `node scripts/reference-cases.mjs --vitest ${reports.vitest} --filter apps/web --filter ${driftGuard}`,
+      `node scripts/reference-cases.mjs --vitest ${reports.vitest} --filter apps/web ${guards.map((guard) => `--filter ${guard}`).join(' ')}`,
     );
   });
 

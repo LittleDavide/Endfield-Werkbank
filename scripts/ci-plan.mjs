@@ -138,8 +138,10 @@ function combine(needs) {
   else {
     if (vitest.includes('packages'))
       vitest = vitest.filter((path) => !path.startsWith('packages/'));
-    // The test that keeps these rules true runs with every code change.
-    if (types) vitest.push('scripts/ci-plan.test.mjs');
+    // The tests that keep these rules and the Turbo inputs true run with
+    // every code change.
+    if (types)
+      vitest.push('scripts/ci-plan.test.mjs', 'scripts/turbo-tasks.test.mjs');
   }
   return {
     types,

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.turbo/
 .vite/
 coverage/
 /.cache/
@@ -31,6 +32,7 @@ Thumbs.db
 /simulation/
 !/scripts/release-licenses.mjs
 !/scripts/release-licenses.test.mjs
+!/scripts/turbo-tasks.test.mjs
 !/scripts/ci-plan.mjs
 !/scripts/ci-plan.test.mjs
 !/scripts/reference-cases.mjs

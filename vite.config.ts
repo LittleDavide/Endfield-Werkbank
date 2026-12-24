@@ -42,6 +42,7 @@ export default defineConfig({
       'scripts/ci-plan.test.mjs',
       'scripts/reference-cases.test.mjs',
       'scripts/release-licenses.test.mjs',
+      'scripts/turbo-tasks.test.mjs',
     ],
   },
 });

@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "typecheck": "pnpm -w exec tsc --noEmit -p apps/api/tsconfig.check.json",
+    "lint": "pnpm -w exec eslint apps/api",
+    "test": "pnpm -w run test apps/api/"
+  },
   "dependencies": {
     "@endfield/engine": "workspace:*",
     "zod": "catalog:"
