@@ -250,6 +250,13 @@ for (const { hasVisibleBelt, expectedRegion, expectedSite, name } of [
       .sites.find(({ id }) => id === expectedSite)!.entities;
     await expect.poll(() => entities(page)).toEqual(expected);
     expect(JSON.parse(await exportText(page))).toEqual(plan);
+
+    // The hidden farm is offered now, so that what lies there can be removed.
+    await page.getByTestId('region-select').selectOption('wuling');
+    await page
+      .getByTestId('site-select')
+      .selectOption('wuling_agricultural_land');
+    await expect.poll(() => entities(page)).toEqual(farm.entities);
   });
 }
 
