@@ -1,0 +1,15 @@
+packages:
+  - apps/api
+  - apps/web
+  - packages/engine
+
+# pnpm runs install scripts only for the packages listed here.
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+# Declared by more than one package, so the version is written once.
+catalog:
+  esbuild: 0.28.2
+  typescript: 5.9.3
+  zod: 4.6.7

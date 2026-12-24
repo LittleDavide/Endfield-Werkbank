@@ -45,6 +45,7 @@ it.each([
   ['packages/engine/sim/a.ts', "import 'react-dom/client';", frameworkRule],
   ['packages/engine/sim/a.ts', "export * from 'pixi.js/app';", frameworkRule],
   ['apps/web/editor/a.ts', "import x = require('@pixi/x');", frameworkRule],
+  ['apps/web/editor/a.ts', "import '../node_modules/react';", frameworkRule],
   [
     'packages/engine/sim/a.tsx',
     'export const a = () => <div><br /><br /></div>;',
@@ -53,6 +54,42 @@ it.each([
   ['apps/web/editor/a.tsx', 'export const a = <></>;', frameworkRule],
 ])('rejects in %s: %s', (file, source, rule) => {
   expect(check({ [file]: source })).toEqual([expect.stringContaining(rule)]);
+});
+
+// pnpm installs the packages of a workspace next to its modules.
+it.each([
+  ['packages/engine/sim/a.ts', 'packages/engine/node_modules/react/index.d.ts'],
+  ['apps/web/editor/a.ts', 'apps/web/node_modules/@types/react/index.d.ts'],
+])('rejects in %s a framework installed at %s', (file, installed) => {
+  expect(check({ [file]: "import 'react';", [installed]: '' })).toEqual([
+    `${file} -> react: ${frameworkRule}`,
+  ]);
+});
+
+// Installed declaration packages are reachable by their path as well.
+it.each([
+  ['apps/web/editor/a.ts', '../node_modules/@types/react/index'],
+  ['apps/web/editor/a.ts', '../node_modules/@types/react-dom/client'],
+  ['packages/engine/sim/a.ts', '../node_modules/@types/react/index'],
+  [
+    'apps/web/editor/a.ts',
+    '../../../node_modules/.pnpm/@types+react@19.3.3/node_modules/@types/react/index',
+  ],
+])('rejects in %s a type taken from %s', (file, specifier) => {
+  const source = `export type A = import('${specifier}').A;`;
+  expect(check({ [file]: source })).toEqual([
+    expect.stringContaining(frameworkRule),
+  ]);
+});
+
+it('allows types of other installed packages by their path', () => {
+  expect(
+    check({
+      'apps/web/editor/a.ts': `
+        export type A = import('../node_modules/@types/react-window/index').A;
+        export type B = import('../node_modules/immer/dist/immer').B;`,
+    }),
+  ).toEqual([]);
 });
 
 it.each<[string, Record<string, string>, string]>([
@@ -127,7 +164,11 @@ it('finds no violation in the production modules', () => {
     })
       .map((file) => `${directory}/${file.replaceAll('\\', '/')}`)
       .filter(
-        (file) => /\.[cm]?[jt]sx?$/.test(file) && !file.includes('.test.'),
+        (file) =>
+          /\.[cm]?[jt]sx?$/.test(file) &&
+          !file.includes('.test.') &&
+          // pnpm links a workspace's packages into it.
+          !file.includes('/node_modules/'),
       ),
   );
   expect(files).toEqual(
@@ -136,6 +177,8 @@ it('finds no violation in the production modules', () => {
       'packages/engine/sim/calculator.ts',
     ]),
   );
+  // Installed packages are not project modules, and reading them all is slow.
+  expect(files.filter((file) => file.includes('node_modules'))).toEqual([]);
   expect(
     findViolations(files, (file) => ts.sys.readFile(path.join(root, file))),
   ).toEqual([]);

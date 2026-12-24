@@ -58,12 +58,12 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On Windows the Python launc
 
 ## Develop from source without Docker
 
-Install [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) and [Bun 1.3.14](https://bun.sh/).
+Install [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) (CI and the container use the version in [.node-version](.node-version)) and [Bun 1.3.14](https://bun.sh/). pnpm installs the dependencies, and Bun still runs the project scripts. [Corepack](https://github.com/nodejs/corepack), which ships with Node.js 24, fetches the pnpm version pinned in `package.json`.
 
 ```sh
 git clone https://github.com/LittleDavide/Endfield-Werkbank.git
 cd Endfield-Werkbank
-bun install --frozen-lockfile
+corepack pnpm install --frozen-lockfile
 ```
 
 For frontend development, run `bun run dev` from the repository root and open the printed URL, usually `http://localhost:5173`. `bun run e2e:offline` builds the static package and checks it in Chromium (install it once with `bunx playwright install chromium`). For a static offline build, run the following commands from the same directory.

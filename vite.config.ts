@@ -41,6 +41,7 @@ export default defineConfig({
       'scripts/ci-cosmetic.test.mjs',
       'scripts/ci-plan.test.mjs',
       'scripts/reference-cases.test.mjs',
+      'scripts/release-licenses.test.mjs',
     ],
   },
 });

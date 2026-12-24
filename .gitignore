@@ -30,6 +30,7 @@ Thumbs.db
 !/scripts/wuling-calculator-acceptance.ts
 /simulation/
 !/scripts/release-licenses.mjs
+!/scripts/release-licenses.test.mjs
 !/scripts/ci-plan.mjs
 !/scripts/ci-plan.test.mjs
 !/scripts/reference-cases.mjs

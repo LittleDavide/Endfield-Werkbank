@@ -45,10 +45,18 @@ function collect(name, from, optional = false) {
     collect(dependency, folder, true);
 }
 
-for (const dependency of Object.keys(
-  readJson(join(root, 'package.json')).dependencies,
-))
-  collect(dependency, root);
+// A workspace of this repository is covered by LICENSE, its packages are not.
+function collectWorkspace(folder) {
+  const { dependencies = {} } = readJson(join(folder, 'package.json'));
+  for (const [name, range] of Object.entries(dependencies)) {
+    if (range.startsWith('workspace:'))
+      collectWorkspace(realpathSync(join(folder, 'node_modules', name)));
+    else collect(name, folder);
+  }
+}
+
+// The release archive holds the web app only.
+collectWorkspace(join(root, 'apps', 'web'));
 
 process.stdout.write(
   `Licences for installed application dependencies\n\n${notices.sort().join('\n\n')}\n`,
