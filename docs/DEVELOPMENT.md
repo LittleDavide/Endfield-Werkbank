@@ -11,8 +11,10 @@ Voraussetzung sind Node.js 24, Bun 1.3.14 und `corepack pnpm install --frozen-lo
 Turborepo führt Build, Typprüfung, Lint und Vitest je Workspace aus und wiederholt nur, was sich geändert hat. Die bisherigen Befehle, `bun run check`, die CI und das Release nutzen es noch nicht.
 
 ```sh
-pnpm exec turbo run build typecheck lint test typecheck:root lint:root test:root
+node scripts/turbo.mjs run build typecheck lint test typecheck:root lint:root test:root
 ```
+
+`scripts/turbo.mjs` legt einen Corepack-Shim unter `.turbo/pnpm` an und stellt ihn für diesen Lauf vorne in den PATH. Turborepo und die Workspace-Skripte rufen `pnpm` über den PATH auf. So gilt die Version aus `package.json` auch ohne globales pnpm oder mit einem älteren, und auf dem Rechner ändert sich nichts. `pnpm exec turbo …` geht nur, wenn `pnpm --version` im Repo die festgelegte Version meldet.
 
 | Aufgabe                                    | Umfang                                                       | Cache |
 | ------------------------------------------ | ------------------------------------------------------------ | ----- |
@@ -26,10 +28,10 @@ Browser-, Offline-, Hosted-, Compose- und Release-Prüfungen, die CLI-Vertragste
 
 `turbo.json` nennt je Aufgabe die Eingaben ausserhalb des Workspaces, etwa `data/`, `reference/game/` und `vite.config.ts`. Ein neuer Import in einen anderen Ordner braucht dort einen Eintrag. `scripts/turbo-tasks.test.mjs` prüft das, ebenso die erlaubten Aufgaben, die ungecachten API-Tests und die Abdeckung durch die Workspace-Aufgaben.
 
-- Der Cache liegt nur lokal in `.turbo/`, ein Remote-Cache ist abgeschaltet. `--force` führt alles neu aus, `--dry=json` zeigt den Graphen samt Eingaben.
+- Der Cache liegt nur lokal in `.turbo/`, ein Remote-Cache ist abgeschaltet. `--force` führt alles neu aus, `--dry=json` zeigt den Graphen samt Eingaben, etwa `node scripts/turbo.mjs run build --dry=json`.
 - Ein Treffer bei `build` stellt die gebauten Dateien wieder her und lässt andere Dateien in `dist/` liegen, etwa von `build:catalog`. Ein Paket zum Weitergeben mit `bun run build` erzeugen.
 - Die installierten Versionen von Node und Bun gehen nicht in den Hash ein, nur `.node-version`. Nach einem Wechsel `--force` verwenden.
-- Turborepo sendet anonyme Nutzungsdaten an Vercel. `pnpm exec turbo telemetry disable` schaltet das auf dem Rechner ab.
+- Turborepo sendet anonyme Nutzungsdaten an Vercel. `node scripts/turbo.mjs telemetry disable` schaltet das auf dem Rechner ab.
 
 ## GitHub-Checks
 

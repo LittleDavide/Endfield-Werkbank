@@ -86,18 +86,10 @@
       "cache": false
     },
     "//#typecheck:root": {
-      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!**/*.md"]
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
     "//#lint:root": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!apps/**",
-        "!packages/**",
-        "!data/**",
-        "!reference/**",
-        "!docs/**",
-        "!**/*.md"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "!apps/**", "!packages/**", "!**/*.md"]
     },
     "//#test:root": {}
   }

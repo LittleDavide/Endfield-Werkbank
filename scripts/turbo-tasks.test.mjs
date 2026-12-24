@@ -1,11 +1,20 @@
 // Guards turbo.json: what may be replayed from the cache, what invalidates it
 // and that the tasks together cover what the root commands check.
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { execFileSync, execSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ESLint } from 'eslint';
 import ts from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
 import viteConfig from '../vite.config';
+import { pinnedEnv } from './turbo.mjs';
 
 const names = [
   'build',
@@ -17,6 +26,8 @@ const names = [
   'test:root',
 ];
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const turbo = path.resolve('node_modules/turbo/bin/turbo');
+const quiet = { ...process.env, TURBO_TELEMETRY_DISABLED: '1' };
 const git = (...args) =>
   execFileSync('git', ['ls-files', '-z', ...args], { encoding: 'utf8' })
     .split('\0')
@@ -33,15 +44,11 @@ let graph;
 let tasks;
 beforeAll(() => {
   graph = JSON.parse(
-    execFileSync(
-      process.execPath,
-      ['node_modules/turbo/bin/turbo', 'run', ...names, '--dry=json'],
-      {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, TURBO_TELEMETRY_DISABLED: '1' },
-      },
-    ),
+    execFileSync(process.execPath, [turbo, 'run', ...names, '--dry=json'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: quiet,
+    }),
   );
   tasks = new Map(graph.tasks.map((task) => [task.taskId, task]));
 });
@@ -105,6 +112,97 @@ describe('the cache', () => {
       expect(readFileSync(file, 'utf8')).not.toMatch(/\bturbo\b(?!-)/);
     for (const [name, script] of Object.entries(json('package.json').scripts))
       expect(script, name).not.toMatch(/\bturbo\b(?!-)/);
+  });
+});
+
+describe('the build output', () => {
+  it('is the folder that Vite writes', () => {
+    const { directory, outputs } = tasks.get('@endfield/web#build');
+    expect(
+      outputs.map((output) =>
+        path.posix.join(directory.replaceAll('\\', '/'), output),
+      ),
+    ).toEqual([
+      `${path.posix.join(viteConfig.root, viteConfig.build.outDir)}/**`,
+    ]);
+  });
+
+  // The real turbo.json, around a build that only writes one file.
+  it('comes back from the cache after it was removed', () => {
+    const copy = mkdtempSync(path.join(tmpdir(), 'turbo-outputs-'));
+    const write = (file, content) => {
+      mkdirSync(path.join(copy, path.dirname(file)), { recursive: true });
+      writeFileSync(path.join(copy, file), content);
+    };
+    try {
+      // Without .gitignore the log of a run would change the next hash.
+      for (const file of ['.gitignore', 'turbo.json', 'pnpm-workspace.yaml'])
+        write(file, readFileSync(file));
+      const { packageManager } = json('package.json');
+      write(
+        'package.json',
+        JSON.stringify({ name: 'copy', private: true, packageManager }),
+      );
+      for (const workspace of workspaces) {
+        const { name } = json(`${workspace}/package.json`);
+        const scripts =
+          workspace === 'apps/web' ? { build: 'node build.mjs' } : {};
+        write(
+          `${workspace}/package.json`,
+          JSON.stringify({ name, version: '0.0.0', scripts }),
+        );
+      }
+      write(
+        'apps/web/build.mjs',
+        `import { mkdirSync, writeFileSync } from 'node:fs';
+        mkdirSync('../../dist', { recursive: true });
+        writeFileSync('../../dist/index.html', 'built');`,
+      );
+      const env = pinnedEnv(quiet);
+      const build = () =>
+        execFileSync(process.execPath, [turbo, 'run', 'build'], {
+          cwd: copy,
+          env,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      expect(build()).toContain('cache miss');
+      rmSync(path.join(copy, 'dist'), { recursive: true });
+      expect(build()).toContain('cache hit');
+      expect(readFileSync(path.join(copy, 'dist/index.html'), 'utf8')).toBe(
+        'built',
+      );
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('the pinned pnpm', () => {
+  it('answers in front of another version on PATH', () => {
+    const old = mkdtempSync(path.join(tmpdir(), 'old-pnpm-'));
+    try {
+      // Stands for a globally installed pnpm of another version.
+      writeFileSync(path.join(old, 'pnpm'), '#!/bin/sh\necho 0.0.0\n', {
+        mode: 0o755,
+      });
+      writeFileSync(path.join(old, 'pnpm.cmd'), '@echo 0.0.0\r\n');
+      const key = Object.keys(process.env).find(
+        (name) => name.toUpperCase() === 'PATH',
+      );
+      const env = {
+        ...process.env,
+        [key]: `${old}${path.delimiter}${process.env[key]}`,
+      };
+      const version = (env) =>
+        execSync('pnpm --version', { env, encoding: 'utf8' }).trim();
+      expect(version(env)).toBe('0.0.0');
+      expect(`pnpm@${version(pinnedEnv(env))}`).toBe(
+        json('package.json').packageManager.split('+')[0],
+      );
+    } finally {
+      rmSync(old, { recursive: true, force: true });
+    }
   });
 });
 
@@ -197,6 +295,39 @@ describe('invalidation', () => {
 });
 
 describe('coverage', () => {
+  it('hashes every folder that the root lint scans', async () => {
+    const eslint = new ESLint({
+      ignorePatterns: [
+        ...json('package.json').scripts['lint:root'].matchAll(
+          /--ignore-pattern (\S+)/g,
+        ),
+      ].map(([, pattern]) => pattern),
+    });
+    const excluded = json('turbo.json')
+      .tasks['//#lint:root'].inputs.filter((input) => input.startsWith('!'))
+      .map((input) => input.slice(1));
+    const folders = new Set(files.map((file) => file.split('/')[0]));
+    const unhashed = [];
+    for (const folder of ['.', ...folders])
+      for (const extension of ['js', 'mjs', 'cjs', 'ts', 'tsx', 'mts', 'cts']) {
+        const probe = path.posix.join(folder, `probe.${extension}`);
+        if (
+          excluded.some((pattern) => path.matchesGlob(probe, pattern)) &&
+          !(await eslint.isPathIgnored(probe))
+        )
+          unhashed.push(probe);
+      }
+    expect(unhashed).toEqual([]);
+  });
+
+  it('leaves nothing out of the lint of a workspace', () => {
+    for (const workspace of workspaces) {
+      const { name } = json(`${workspace}/package.json`);
+      const { inputs } = tasks.get(`${name}#lint`).resolvedTaskDefinition;
+      expect(inputs.filter((input) => input.startsWith('!'))).toEqual([]);
+    }
+  });
+
   it.each(workspaces)('runs typecheck, lint and tests of %s', (workspace) => {
     expect(json(`${workspace}/package.json`).scripts).toMatchObject({
       typecheck: `pnpm -w exec tsc --noEmit -p ${workspace}/tsconfig.check.json`,

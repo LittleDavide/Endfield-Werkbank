@@ -33,6 +33,7 @@ Thumbs.db
 !/scripts/release-licenses.mjs
 !/scripts/release-licenses.test.mjs
 !/scripts/turbo-tasks.test.mjs
+!/scripts/turbo.mjs
 !/scripts/ci-plan.mjs
 !/scripts/ci-plan.test.mjs
 !/scripts/reference-cases.mjs
