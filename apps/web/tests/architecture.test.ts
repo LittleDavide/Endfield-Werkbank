@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import ts from 'typescript';
-import { expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { findViolations, workspaces } from './architecture';
 
 const engineRule = 'Engine must not import an app';
@@ -260,25 +260,31 @@ it.each(['data/plan', 'domain/geometry', 'sim/calculator'])(
   },
 );
 
-it('lints an app imported by its package name outside the apps', async () => {
-  const messages = async (filePath: string, specifier: string) => {
-    const [result] = await new ESLint().lintText(`import '${specifier}';\n`, {
-      filePath,
-    });
+describe('lint of an import by package name', () => {
+  const eslint = new ESLint();
+  const messages = async (filePath: string, code: string) => {
+    const [result] = await eslint.lintText(code, { filePath });
     return result!.messages.map(({ ruleId }) => ruleId);
   };
-  for (const file of [
+  // Loading eslint.config.js takes seconds while the whole suite runs, so it is
+  // setup and not part of a case.
+  beforeAll(() => messages('apps/web/editor/a.ts', ''));
+
+  it.each([
     'packages/engine/sim/a.ts',
     'apps/web/editor/a.ts',
     'apps/api/a.ts',
-  ])
+  ])('rejects an app in %s', async (file) => {
     for (const app of ['@endfield/web', '@endfield/api/local'])
-      expect(await messages(file, app), `${app} in ${file}`).toEqual([
+      expect(await messages(file, `import '${app}';\n`), app).toEqual([
         'no-restricted-imports',
       ]);
-  expect(
-    await messages('apps/web/editor/a.ts', '@endfield/engine/domain/geometry'),
-  ).toEqual([]);
+  });
+
+  it('allows the engine', async () => {
+    const code = "import '@endfield/engine/domain/geometry';\n";
+    expect(await messages('apps/web/editor/a.ts', code)).toEqual([]);
+  });
 });
 
 it('finds no violation in the production modules', () => {

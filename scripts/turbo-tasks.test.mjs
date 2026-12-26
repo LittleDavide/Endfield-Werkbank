@@ -2,9 +2,11 @@
 // and that the tasks together cover what the root commands check.
 import { execFileSync, execSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -12,7 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ESLint } from 'eslint';
 import ts from 'typescript';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import viteConfig from '../vite.config';
 import { pinnedEnv } from './turbo.mjs';
 
@@ -28,12 +30,17 @@ const names = [
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const turbo = path.resolve('node_modules/turbo/bin/turbo');
 const quiet = { ...process.env, TURBO_TELEMETRY_DISABLED: '1' };
-const git = (...args) =>
-  execFileSync('git', ['ls-files', '-z', ...args], { encoding: 'utf8' })
+/** Tracked and new files of the working tree, without what git ignores. */
+const filesOf = (cwd) =>
+  execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    { cwd, encoding: 'utf8' },
+  )
     .split('\0')
-    .filter(Boolean);
-/** Tracked and new files, without what git ignores. */
-const files = git('--cached', '--others', '--exclude-standard');
+    // The index still lists a file that was renamed or deleted unstaged.
+    .filter((file) => file && existsSync(path.join(cwd, file)));
+const files = filesOf('.');
 const [, list = ''] =
   readFileSync('pnpm-workspace.yaml', 'utf8').match(
     /^packages:\r?\n((?: {2}- .+\r?\n)+)/m,
@@ -128,13 +135,16 @@ describe('the build output', () => {
   });
 
   // The real turbo.json, around a build that only writes one file.
-  it('comes back from the cache after it was removed', () => {
-    const copy = mkdtempSync(path.join(tmpdir(), 'turbo-outputs-'));
+  describe('in a temporary workspace', () => {
+    let copy;
+    let build;
+    let cold;
     const write = (file, content) => {
       mkdirSync(path.join(copy, path.dirname(file)), { recursive: true });
       writeFileSync(path.join(copy, file), content);
     };
-    try {
+    beforeAll(() => {
+      copy = mkdtempSync(path.join(tmpdir(), 'turbo-outputs-'));
       // Without .gitignore the log of a run would change the next hash.
       for (const file of ['.gitignore', 'turbo.json', 'pnpm-workspace.yaml'])
         write(file, readFileSync(file));
@@ -159,22 +169,25 @@ describe('the build output', () => {
         writeFileSync('../../dist/index.html', 'built');`,
       );
       const env = pinnedEnv(quiet);
-      const build = () =>
+      build = () =>
         execFileSync(process.execPath, [turbo, 'run', 'build'], {
           cwd: copy,
           env,
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
         });
-      expect(build()).toContain('cache miss');
+      cold = build();
+    });
+    afterAll(() => rmSync(copy, { recursive: true, force: true }));
+
+    it('restores a removed build output from the cache', () => {
+      expect(cold).toContain('cache miss');
       rmSync(path.join(copy, 'dist'), { recursive: true });
       expect(build()).toContain('cache hit');
       expect(readFileSync(path.join(copy, 'dist/index.html'), 'utf8')).toBe(
         'built',
       );
-    } finally {
-      rmSync(copy, { recursive: true, force: true });
-    }
+    });
   });
 });
 
@@ -294,30 +307,61 @@ describe('invalidation', () => {
   );
 });
 
+describe('the file list', () => {
+  it('follows a rename and a deletion that are not staged', () => {
+    const repository = mkdtempSync(path.join(tmpdir(), 'turbo-files-'));
+    const git = (...args) =>
+      execFileSync('git', args, { cwd: repository, stdio: 'ignore' });
+    try {
+      for (const file of ['old.ts', 'gone.ts'])
+        writeFileSync(path.join(repository, file), '');
+      git('init', '-q');
+      git('add', '-A');
+      renameSync(
+        path.join(repository, 'old.ts'),
+        path.join(repository, 'new.ts'),
+      );
+      rmSync(path.join(repository, 'gone.ts'));
+      expect(filesOf(repository)).toEqual(['new.ts']);
+    } finally {
+      rmSync(repository, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('coverage', () => {
-  it('hashes every folder that the root lint scans', async () => {
-    const eslint = new ESLint({
-      ignorePatterns: [
-        ...json('package.json').scripts['lint:root'].matchAll(
-          /--ignore-pattern (\S+)/g,
-        ),
-      ].map(([, pattern]) => pattern),
+  describe('of the root lint', () => {
+    let eslint;
+    // Loading eslint.config.js takes seconds while the whole suite runs.
+    beforeAll(async () => {
+      eslint = new ESLint({
+        ignorePatterns: [
+          ...json('package.json').scripts['lint:root'].matchAll(
+            /--ignore-pattern (\S+)/g,
+          ),
+        ].map(([, pattern]) => pattern),
+      });
+      await eslint.isPathIgnored('probe.js');
     });
-    const excluded = json('turbo.json')
-      .tasks['//#lint:root'].inputs.filter((input) => input.startsWith('!'))
-      .map((input) => input.slice(1));
-    const folders = new Set(files.map((file) => file.split('/')[0]));
-    const unhashed = [];
-    for (const folder of ['.', ...folders])
-      for (const extension of ['js', 'mjs', 'cjs', 'ts', 'tsx', 'mts', 'cts']) {
-        const probe = path.posix.join(folder, `probe.${extension}`);
-        if (
-          excluded.some((pattern) => path.matchesGlob(probe, pattern)) &&
-          !(await eslint.isPathIgnored(probe))
-        )
-          unhashed.push(probe);
-      }
-    expect(unhashed).toEqual([]);
+
+    it('hashes every folder that it scans', async () => {
+      const excluded = json('turbo.json')
+        .tasks['//#lint:root'].inputs.filter((input) => input.startsWith('!'))
+        .map((input) => input.slice(1));
+      const folders = new Set(files.map((file) => file.split('/')[0]));
+      const extensions = ['js', 'mjs', 'cjs', 'ts', 'tsx', 'mts', 'cts'];
+      const unhashed = [];
+      for (const folder of ['.', ...folders])
+        for (const extension of extensions) {
+          const probe = path.posix.join(folder, `probe.${extension}`);
+          if (
+            excluded.some((pattern) => path.matchesGlob(probe, pattern)) &&
+            !(await eslint.isPathIgnored(probe))
+          )
+            unhashed.push(probe);
+        }
+      expect(unhashed).toEqual([]);
+    });
   });
 
   it('leaves nothing out of the lint of a workspace', () => {
