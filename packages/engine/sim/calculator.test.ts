@@ -447,10 +447,12 @@ it('rejects an explicitly hidden Wuling goal site through the JSON entry point',
       goals: [{ ...goal, siteId }],
     },
   };
-  const run = spawnSync('bun', ['scripts/factory-proposal.ts', '-'], {
-    input: JSON.stringify(input),
-    encoding: 'utf8',
-  });
+  const run = spawnSync(
+    process.execPath,
+    ['--import', 'tsx', 'scripts/factory-proposal.ts', '-'],
+    { input: JSON.stringify(input), encoding: 'utf8' },
+  );
+  expect(run.error).toBeUndefined();
   expect(run.stderr).toContain(siteId);
   expect(run.stderr).toMatch(/Ziel-Baufläche/);
   expect(run.status).toBe(1);

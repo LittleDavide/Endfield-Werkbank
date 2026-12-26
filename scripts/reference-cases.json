@@ -58,7 +58,7 @@
   },
   {
     "id": "A03",
-    "runner": "bun",
+    "runner": "vitest",
     "file": "scripts/factory-proposal.cli.test.ts",
     "cases": [
       "returns the same usable JSON from stdin and a file without modifying the input: ferrium.json",

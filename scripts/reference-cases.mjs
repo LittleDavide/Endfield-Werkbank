@@ -19,10 +19,8 @@ export const reports = {
 };
 
 const runners = ['vitest', 'bun', 'playwright'];
-const runnerOf = (file) => {
-  if (file.startsWith('e2e-offline/')) return 'playwright';
-  return file.endsWith('.cli.test.ts') ? 'bun' : 'vitest';
-};
+const runnerOf = (file) =>
+  file.startsWith('e2e-offline/') ? 'playwright' : 'vitest';
 const inProject = (file) => new URL(`../${file}`, import.meta.url);
 
 /**

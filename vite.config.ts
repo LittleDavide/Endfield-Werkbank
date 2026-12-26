@@ -40,6 +40,7 @@ export default defineConfig({
       'packages/**/*.test.ts',
       'scripts/ci-cosmetic.test.mjs',
       'scripts/ci-plan.test.mjs',
+      'scripts/factory-proposal.cli.test.ts',
       'scripts/reference-cases.test.mjs',
       'scripts/release-licenses.test.mjs',
       'scripts/turbo-tasks.test.mjs',

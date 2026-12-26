@@ -46,10 +46,11 @@ const web = {
   cli: false,
   acceptance: false,
 };
+const cliContract = 'scripts/factory-proposal.cli.test.ts';
 const cli = {
   ...formatOnly,
   types: true,
-  vitest: [...guards],
+  vitest: [cliContract, ...guards],
   cli: true,
 };
 
@@ -97,7 +98,11 @@ describe('selection', () => {
     // An engine test runs the CLI as a child process.
     expect(pr(['scripts/factory-proposal.ts'])).toEqual({
       ...cli,
-      vitest: ['packages/engine/sim/calculator.test.ts', ...guards],
+      vitest: [
+        'packages/engine/sim/calculator.test.ts',
+        cliContract,
+        ...guards,
+      ],
     });
   });
 
@@ -171,7 +176,7 @@ describe('selection', () => {
       ]),
     ).toEqual({
       ...full,
-      vitest: ['apps/api', 'apps/web', 'packages', ...guards],
+      vitest: ['apps/api', 'apps/web', 'packages', cliContract, ...guards],
       acceptance: false,
     });
   });
