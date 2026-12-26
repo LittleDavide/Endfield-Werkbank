@@ -133,11 +133,14 @@ export function ruleFor(path) {
 function combine(needs) {
   const any = (key) => needs.some((need) => need[key]);
   const types = any('types');
+  const cli = any('cli');
   let vitest = [...new Set(needs.flatMap((need) => need.vitest ?? []))].sort();
   if (vitest.includes('all')) vitest = ['all'];
   else {
     if (vitest.includes('packages'))
       vitest = vitest.filter((path) => !path.startsWith('packages/'));
+    // No folder filter of another rule reaches the CLI contract in scripts/.
+    if (cli) vitest.push('scripts/factory-proposal.cli.test.ts');
     // The tests that keep these rules and the Turbo inputs true run with
     // every code change.
     if (types)
@@ -146,7 +149,7 @@ function combine(needs) {
   return {
     types,
     vitest,
-    cli: any('cli'),
+    cli,
     acceptance: any('acceptance'),
     browser: needs.some((need) => need.browser === 'full')
       ? 'full'
@@ -276,14 +279,6 @@ export function commands(selection, job) {
         'test',
         'scripts/wuling-calculator-acceptance.test.ts',
       ]);
-    if (selection.cli)
-      list.push([
-        'bun',
-        'run',
-        'test:cli',
-        '--reporter=junit',
-        `--reporter-outfile=${reports.cli}`,
-      ]);
     if (selection.types)
       list.push([
         'node',
@@ -291,7 +286,6 @@ export function commands(selection, job) {
         '--vitest',
         reports.vitest,
         ...filters.flatMap((filter) => ['--filter', filter]),
-        ...(selection.cli ? ['--cli', reports.cli] : []),
       ]);
   } else if (job === 'browser') {
     const spec = { full: [], catalog: ['catalog'] };

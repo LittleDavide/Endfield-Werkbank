@@ -77,7 +77,7 @@ EVENT=push PUSH_BEFORE=$(git merge-base main HEAD) node scripts/ci-plan.mjs sele
 | ---- | ---------------------------------------------------------------------------- | -------------------- |
 | A01  | `bun run test apps/web/tests/architecture.test.ts`                           | `Code and CLI`       |
 | A02  | `bun run test apps/api/catalogParity.test.ts apps/web/tests/bundled.test.ts` | `Code and CLI`       |
-| A03  | `bun run test:cli`                                                           | `Code and CLI`       |
+| A03  | `pnpm run test:cli`                                                          | `Code and CLI`       |
 | A04  | `bun run test apps/web/ui/planSession.test.ts`                               | `Code and CLI`       |
 | A05  | `bun run test apps/web/tests/buildLimitParity.test.ts`                       | `Code and CLI`       |
 | A06  | `bun run e2e:offline`                                                        | `Browser (Chromium)` |
@@ -94,10 +94,12 @@ gh run view RUN_ID --log-failed
 ```
 
 `RUN_ID` ist die Nummer des gewünschten Laufs aus der Liste.
-`bun run test:cli` testet den echten JSON-Aufruf über Datei und stdin sowie
-Fehler auf stderr, ohne Browser oder Server. GitHub ruft dafür nicht
-`bun run check` auf: `scripts/ci-plan.mjs` entscheidet anhand der geänderten
-Pfade, ob der Job `Code and CLI` diese Gruppe startet.
+`pnpm run test:cli` testet den echten JSON-Aufruf über Datei und stdin sowie
+Fehler auf stderr, ohne Browser oder Server. Vitest startet die CLI dabei als
+eigenen Node-Prozess mit `tsx`, Bun ist dafür nicht nötig. `pnpm run test`
+enthält dieselben Fälle. GitHub ruft dafür nicht `bun run check` auf:
+`scripts/ci-plan.mjs` entscheidet anhand der geänderten Pfade, ob der Job
+`Code and CLI` die Testdatei in seinen Vitest-Lauf aufnimmt.
 
 Die Vertragsfälle liegen unabhängig vom Test-Runner unter
 `packages/engine/data/fixtures/factory-cli/`: vollständige Anfragedateien und in
@@ -126,11 +128,11 @@ Das Web-ZIP enthält den statischen Build, die Lizenz und die Hinweise zu Drittm
 
 ## Fabrikrechner für lokale Tools und LLMs
 
-Der JSON-Aufruf berechnet mit `calculateFactory` einen Vorschlagsplan. Die Web-App tut das nicht: Ihr **Fabrikrechner** wertet nur den vorhandenen Plan aus ([Spec §7.1](SPEC.md#71-fabrikrechner)). Beide nutzen dieselbe Simulation und dieselben Baulimits. Der Aufruf benötigt Bun und die vorhandenen Projektabhängigkeiten, aber keinen laufenden Webserver und keinen API-Schlüssel.
+Der JSON-Aufruf berechnet mit `calculateFactory` einen Vorschlagsplan. Die Web-App tut das nicht: Ihr **Fabrikrechner** wertet nur den vorhandenen Plan aus ([Spec §7.1](SPEC.md#71-fabrikrechner)). Beide nutzen dieselbe Simulation und dieselben Baulimits. Der Aufruf benötigt Node.js und die vorhandenen Projektabhängigkeiten, aber keinen laufenden Webserver und keinen API-Schlüssel.
 
 1. Im Planmenü den bestehenden Plan als JSON exportieren.
 2. In `request.json` unter `plan` das gesamte exportierte JSON-Objekt einfügen. `request` enthält die Regions-ID, die IDs der gesperrten Standorte und die gewünschten Ziele. IDs kommen aus dem Plan und den Datenpaketen, nicht aus den sichtbaren Anzeigenamen.
-3. Aus dem Projektordner ausführen: `bun scripts/factory-proposal.ts request.json > result.json`. Programme können dasselbe JSON über stdin senden.
+3. Aus dem Projektordner ausführen: `node --import tsx scripts/factory-proposal.ts request.json > result.json`. Programme können dasselbe JSON über stdin senden. Der bisherige Aufruf `bun scripts/factory-proposal.ts` funktioniert während der Umstellung weiter.
 4. Die Antwort enthält `version: 1` und `proposal`: `goals` enthält Zielstatus und gemessene Werte, `sites` die Standort- und Routendetails, und `plan` einen nativen Plan. Nur das Objekt `proposal.plan` als eigene JSON-Datei im Planmenü importieren. Der Aufruf übernimmt keine Variante und schreibt nicht in die Eingabedatei.
 
 Beispiel für das Feld `request` innerhalb von `{ "version": 1, "plan": …, "request": … }` (setzt Ferrium-Erz-Zufluss im Ausgangsplan voraus):

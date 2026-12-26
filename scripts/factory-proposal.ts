@@ -47,7 +47,9 @@ const inputSchema = z.strictObject({
 function main() {
   const [inputFile, ...extra] = process.argv.slice(2);
   if (extra.length || inputFile?.startsWith('--')) {
-    throw new Error('Usage: bun scripts/factory-proposal.ts [request.json]');
+    throw new Error(
+      'Usage: node --import tsx scripts/factory-proposal.ts [request.json]',
+    );
   }
   const text = readFileSync(
     !inputFile || inputFile === '-' ? 0 : inputFile,
