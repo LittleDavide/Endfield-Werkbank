@@ -2,9 +2,22 @@ import path from 'node:path';
 import ts from 'typescript';
 import tsconfig from '../../../tsconfig.json';
 import viteConfig from '../../../vite.config';
+import engineManifest from '../../../packages/engine/package.json';
+import apiManifest from '../../api/package.json';
+import webManifest from '../package.json';
 
 /** Reads a repository file by its slash-separated path. */
 type Read = (file: string) => string | undefined;
+
+/** The packages of pnpm-workspace.yaml, which can be imported by name. */
+export const workspaces: {
+  directory: string;
+  manifest: { name: string; exports?: Record<string, string> };
+}[] = [
+  { directory: 'apps/api', manifest: apiManifest },
+  { directory: 'apps/web', manifest: webManifest },
+  { directory: 'packages/engine', manifest: engineManifest },
+];
 
 const sharedRules = [
   {
@@ -24,7 +37,7 @@ const boundaries = [
   {
     area: 'packages/engine/',
     rules: [
-      { forbidden: /^apps\//, rule: 'Engine must not import an app' },
+      { forbidden: /^apps(\/|$)/, rule: 'Engine must not import an app' },
       ...sharedRules,
     ],
   },
@@ -92,25 +105,66 @@ function specifiersOf(file: string, source: string) {
   return specifiers;
 }
 
-/** Local imports become repository paths, packages keep their name. */
+/** The file behind an exported subpath, with at most one `*` per key. */
+function exportOf(exports: Record<string, string>, subpath: string) {
+  for (const [key, target] of Object.entries(exports)) {
+    if (key === subpath) return target;
+    const [start, end] = key.split('*');
+    if (
+      end !== undefined &&
+      subpath.startsWith(start!) &&
+      subpath.endsWith(end)
+    )
+      return target.replace(
+        '*',
+        subpath.slice(start!.length, subpath.length - end.length),
+      );
+  }
+}
+
+/**
+ * The repository path of an import by package name, or of the link to that
+ * package which pnpm puts into the `node_modules` of a dependent workspace.
+ */
+function workspacePathOf(request: string) {
+  const [, linked, name, rest = ''] =
+    request.match(/^(.*node_modules\/)?(@[^/]+\/[^/]+)(?:\/(.*))?$/) ?? [];
+  const found = workspaces.find(({ manifest }) => manifest.name === name);
+  if (!found) return;
+  // The link is a path into the package, so its `exports` do not apply.
+  const exported =
+    !linked && found.manifest.exports
+      ? exportOf(found.manifest.exports, `./${rest}`)
+      : undefined;
+  return path.posix.join(found.directory, exported ?? rest);
+}
+
+/** Local and workspace imports become repository paths, others keep theirs. */
 function targetOf(specifier: string, from: string, read: Read) {
   // Vite ignores a query like `?worker` and resolves `/` from its root.
   const request = specifier
     .replace(/\?.*/, '')
     .replace(/^\//, `/${viteConfig.root}/`);
+  const local = /^[./]/.test(request)
+    ? path.posix.resolve('/', path.posix.dirname(from), request).slice(1)
+    : undefined;
+  const workspacePath = workspacePathOf(local ?? request);
   const readAbsolute = (file: string) => read(file.slice(1));
   const resolved = ts
-    .resolveModuleName(request, `/${from}`, options, {
-      fileExists: (file) => readAbsolute(file) !== undefined,
-      readFile: readAbsolute,
-    })
+    .resolveModuleName(
+      workspacePath ? `/${workspacePath}` : request,
+      `/${from}`,
+      options,
+      {
+        fileExists: (file) => readAbsolute(file) !== undefined,
+        readFile: readAbsolute,
+      },
+    )
     .resolvedModule?.resolvedFileName.slice(1);
   // pnpm installs into the root and into each workspace.
   if (resolved && !/(^|\/)node_modules\//.test(resolved)) return resolved;
   // Stylesheets and other assets do not resolve but still cross boundaries.
-  return /^[./]/.test(request)
-    ? path.posix.resolve('/', path.posix.dirname(from), request).slice(1)
-    : request;
+  return workspacePath ?? local ?? request;
 }
 
 /** Follows the imports of all engine and editor modules among `files`. */

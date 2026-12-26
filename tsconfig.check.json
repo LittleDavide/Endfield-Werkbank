@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "e2e",
+    "e2e-offline",
+    "vite.config.ts",
+    "config/playwright.config.ts",
+    "config/playwright.offline.config.ts",
+    "scripts/factory-proposal.ts",
+    "apps/web/ui/canvasControls.ts"
+  ]
+}

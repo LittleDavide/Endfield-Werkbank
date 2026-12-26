@@ -42,7 +42,14 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['**/apps/**', '**/web/**', '**/api/**'],
+              group: [
+                '**/apps/**',
+                '**/web/**',
+                '**/api/**',
+                // The package names without a subpath.
+                '@endfield/web',
+                '@endfield/api',
+              ],
               message:
                 'Keep the engine independent and use the shared contracts across apps.',
             },

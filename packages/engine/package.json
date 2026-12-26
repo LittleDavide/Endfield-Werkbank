@@ -3,6 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "typecheck": "pnpm -w exec tsc --noEmit -p packages/engine/tsconfig.check.json",
+    "lint": "pnpm -w exec eslint packages/engine",
+    "test": "pnpm -w run test packages/engine/"
+  },
+  "exports": {
+    "./data/*": "./data/*.ts",
+    "./domain/*": "./domain/*.ts",
+    "./sim/*": "./sim/*.ts"
+  },
   "dependencies": {
     "zod": "catalog:"
   }

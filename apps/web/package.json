@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "pnpm -w run build",
+    "typecheck": "pnpm -w exec tsc --noEmit -p apps/web/tsconfig.check.json",
+    "lint": "pnpm -w exec eslint apps/web",
+    "test": "pnpm -w run test apps/web/"
+  },
   "dependencies": {
     "@endfield/engine": "workspace:*",
     "@fontsource/barlow-semi-condensed": "5.3.1",

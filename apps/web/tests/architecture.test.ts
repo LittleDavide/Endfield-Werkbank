@@ -1,9 +1,11 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ESLint } from 'eslint';
 import ts from 'typescript';
-import { expect, it } from 'vitest';
-import { findViolations } from './architecture';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { findViolations, workspaces } from './architecture';
 
 const engineRule = 'Engine must not import an app';
 const editorRule = 'Editor must not import UI or rendering';
@@ -143,6 +145,76 @@ it.each<[string, Record<string, string>, string]>([
   expect(check(files)).toEqual([`${chain}: ${editorRule}`]);
 });
 
+it('allows another module of the engine by its package name', () => {
+  expect(
+    check({
+      'apps/web/editor/a.ts': `
+        import '@endfield/engine/domain/geometry';
+        export type P = import('@endfield/engine/data/plan').Plan;`,
+      'packages/engine/domain/geometry.ts': '',
+      'packages/engine/data/plan.ts': '',
+    }),
+  ).toEqual([]);
+});
+
+it.each([
+  ['packages/engine/sim/a.ts', "import '@endfield/web/ui/App';", engineRule],
+  ['packages/engine/sim/a.ts', "export * from '@endfield/api';", engineRule],
+  ['apps/web/editor/a.ts', "import '@endfield/web/ui/App';", editorRule],
+  [
+    'apps/web/editor/a.ts',
+    "const x = () => import('@endfield/web/render/x');",
+    editorRule,
+  ],
+  [
+    'apps/web/editor/a.ts',
+    "type C = import('@endfield/web/ui/C').C;",
+    editorRule,
+  ],
+  // The link pnpm creates inside the workspace that depends on a package.
+  [
+    'packages/engine/sim/a.ts',
+    "import '../node_modules/@endfield/web/ui/App';",
+    engineRule,
+  ],
+])('rejects in %s: %s', (file, source, rule) => {
+  expect(check({ [file]: source })).toEqual([expect.stringContaining(rule)]);
+});
+
+it.each<[string, Record<string, string>, string, string]>([
+  [
+    'a re-export by package name',
+    {
+      'apps/web/editor/a.ts': "export * from '../theme/barrel';",
+      'apps/web/theme/barrel.ts': "export { App } from '@endfield/web/ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> apps/web/theme/barrel.ts -> apps/web/ui/App.tsx',
+    editorRule,
+  ],
+  [
+    'a dynamic import inside another package',
+    {
+      'apps/web/editor/a.ts': "import '@endfield/api/barrel';",
+      'apps/api/barrel.ts': "export const a = () => import('react');",
+    },
+    'apps/web/editor/a.ts -> apps/api/barrel.ts -> react',
+    frameworkRule,
+  ],
+  [
+    'an exported engine module that reaches an app',
+    {
+      'apps/web/editor/a.ts': "import '@endfield/engine/sim/barrel';",
+      'packages/engine/sim/barrel.ts': "import '../../../apps/web/ui/App';",
+      'apps/web/ui/App.tsx': '',
+    },
+    'apps/web/editor/a.ts -> packages/engine/sim/barrel.ts -> apps/web/ui/App.tsx',
+    editorRule,
+  ],
+])('follows %s', (_, files, chain, rule) => {
+  expect(check(files)).toEqual([`${chain}: ${rule}`]);
+});
+
 it('rejects import.meta.glob, whose targets it does not expand', () => {
   expect(
     check({
@@ -153,6 +225,66 @@ it('rejects import.meta.glob, whose targets it does not expand', () => {
   ).toEqual([
     'apps/web/editor/a.ts -> import.meta.glob: Engine and editor must not use import.meta.glob',
   ]);
+});
+
+it('knows every workspace by the name in its manifest', () => {
+  const [, list = ''] =
+    readFileSync('pnpm-workspace.yaml', 'utf8').match(
+      /^packages:\r?\n((?: {2}- .+\r?\n)+)/m,
+    ) ?? [];
+  expect(workspaces.map(({ directory }) => directory)).toEqual(
+    [...list.matchAll(/- (\S+)/g)].map(([, directory]) => directory),
+  );
+  for (const { directory, manifest } of workspaces)
+    expect(manifest).toEqual(
+      JSON.parse(readFileSync(`${directory}/package.json`, 'utf8')),
+    );
+});
+
+it.each(['data/plan', 'domain/geometry', 'sim/calculator'])(
+  'follows the engine export %s to the file Node resolves',
+  (subpath) => {
+    const root = fileURLToPath(new URL('../../../', import.meta.url));
+    // As a workspace that depends on the engine sees it.
+    const installed = createRequire(`${root}apps/web/main.tsx`).resolve(
+      `@endfield/engine/${subpath}`,
+    );
+    const file = path.relative(root, installed).replaceAll('\\', '/');
+    expect(file).toBe(`packages/engine/${subpath}.ts`);
+    expect(
+      check({
+        'apps/web/editor/a.ts': `import '@endfield/engine/${subpath}';`,
+        [file]: "import '../../../apps/web/ui/App';",
+      }),
+    ).toEqual([expect.stringContaining(`apps/web/editor/a.ts -> ${file} -> `)]);
+  },
+);
+
+describe('lint of an import by package name', () => {
+  const eslint = new ESLint();
+  const messages = async (filePath: string, code: string) => {
+    const [result] = await eslint.lintText(code, { filePath });
+    return result!.messages.map(({ ruleId }) => ruleId);
+  };
+  // Loading eslint.config.js takes seconds while the whole suite runs, so it is
+  // setup and not part of a case.
+  beforeAll(() => messages('apps/web/editor/a.ts', ''));
+
+  it.each([
+    'packages/engine/sim/a.ts',
+    'apps/web/editor/a.ts',
+    'apps/api/a.ts',
+  ])('rejects an app in %s', async (file) => {
+    for (const app of ['@endfield/web', '@endfield/api/local'])
+      expect(await messages(file, `import '${app}';\n`), app).toEqual([
+        'no-restricted-imports',
+      ]);
+  });
+
+  it('allows the engine', async () => {
+    const code = "import '@endfield/engine/domain/geometry';\n";
+    expect(await messages('apps/web/editor/a.ts', code)).toEqual([]);
+  });
 });
 
 it('finds no violation in the production modules', () => {

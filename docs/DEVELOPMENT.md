@@ -1,10 +1,37 @@
 # Entwicklung und Releases
 
-Voraussetzung sind Node.js 24, Bun 1.3.14 und `corepack pnpm install --frozen-lockfile`. pnpm installiert, Bun führt vorerst noch die Skripte und Tests aus. Corepack lädt die in `package.json` festgelegte pnpm-Version, CI und Container nutzen die Node-Version aus `.node-version`. Workspaces sind `apps/web`, `apps/api` und `packages/engine`, die Versionen mehrfach genutzter Pakete stehen im Katalog in `pnpm-workspace.yaml`. Imports zwischen den Modulen bleiben bis [#100](https://github.com/LittleDavide/Endfield-Werkbank/issues/100) relative Pfade. `bun run check` prüft lokal Formatierung, Typen, Lint, Vitest, die Wuling-Abnahme, die CLI-Vertragstests, die Referenzfälle und den Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Die Browser-Konfiguration liegt in `config/playwright.config.ts`. Die Prettier-Regeln stehen in `package.json`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
+Voraussetzung sind Node.js 24, Bun 1.3.14 und `corepack pnpm install --frozen-lockfile`. pnpm installiert, Bun führt vorerst noch die Skripte und Tests aus. Corepack lädt die in `package.json` festgelegte pnpm-Version, CI und Container nutzen die Node-Version aus `.node-version`. Workspaces sind `apps/web`, `apps/api` und `packages/engine`, die Versionen mehrfach genutzter Pakete stehen im Katalog in `pnpm-workspace.yaml`. Module importieren sich über relative Pfade. Die Engine bietet `data/`, `domain/` und `sim/` auch als `@endfield/engine/…` an, der Architekturprüfer verfolgt Importe über Paketnamen wie relative. `bun run check` prüft lokal Formatierung, Typen, Lint, Vitest, die Wuling-Abnahme, die CLI-Vertragstests, die Referenzfälle und den Build. Für Browsertests zuerst `bunx playwright install chromium`, danach `bun run e2e`. Die Browser-Konfiguration liegt in `config/playwright.config.ts`. Die Prettier-Regeln stehen in `package.json`. Architektur und Anforderungen stehen in der [Spec](SPEC.md).
 
 `bun run e2e:offline` baut das statische Paket und prüft `dist/` in Chromium ohne Dev-Server, API und Internet. Konfiguration in `config/playwright.offline.config.ts`, Tests in `e2e-offline/`. Der Lauf gehört nicht zu `bun run e2e` oder `bun run check`. In GitHub läuft er im Job `Browser (Chromium)` mit dem Paket aus dem Build-Job.
 
 `bun run e2e:hosted` baut den Stand mit gemeinsamer Planliste und prüft ihn mit zwei Browserkontexten gegen ein Wegwerf-D1. Der Lauf gehört weder zu `bun run e2e` noch zu `bun run check`, und die CI führt ihn nicht aus.
+
+## Turborepo
+
+Turborepo führt Build, Typprüfung, Lint und Vitest je Workspace aus und wiederholt nur, was sich geändert hat. Die bisherigen Befehle, `bun run check`, die CI und das Release nutzen es noch nicht.
+
+```sh
+node scripts/turbo.mjs run build typecheck lint test typecheck:root lint:root test:root
+```
+
+`scripts/turbo.mjs` legt einen Corepack-Shim unter `.turbo/pnpm` an und stellt ihn für diesen Lauf vorne in den PATH. Turborepo und die Workspace-Skripte rufen `pnpm` über den PATH auf. So gilt die Version aus `package.json` auch ohne globales pnpm oder mit einem älteren, und auf dem Rechner ändert sich nichts. `pnpm exec turbo …` geht nur, wenn `pnpm --version` im Repo die festgelegte Version meldet.
+
+| Aufgabe                                    | Umfang                                                       | Cache |
+| ------------------------------------------ | ------------------------------------------------------------ | ----- |
+| `build`                                    | `apps/web`, Ausgabe `dist/`                                  | ja    |
+| `typecheck`, `lint`                        | jeder Workspace                                              | ja    |
+| `test`                                     | `apps/web`, `packages/engine`                                | ja    |
+| `test`                                     | `apps/api`, prüft den ausgelieferten Katalog                 | nie   |
+| `typecheck:root`, `lint:root`, `test:root` | `e2e/`, `e2e-offline/`, `config/`, `scripts/`, Wurzeldateien | ja    |
+
+Browser-, Offline-, Hosted-, Compose- und Release-Prüfungen, die CLI-Vertragstests, die Wuling-Abnahme und der Referenzwächter sind keine Turbo-Aufgaben und laufen immer wirklich.
+
+`turbo.json` nennt je Aufgabe die Eingaben ausserhalb des Workspaces, etwa `data/`, `reference/game/` und `vite.config.ts`. Ein neuer Import in einen anderen Ordner braucht dort einen Eintrag. `scripts/turbo-tasks.test.mjs` prüft das, ebenso die erlaubten Aufgaben, die ungecachten API-Tests und die Abdeckung durch die Workspace-Aufgaben.
+
+- Der Cache liegt nur lokal in `.turbo/`, ein Remote-Cache ist abgeschaltet. `--force` führt alles neu aus, `--dry=json` zeigt den Graphen samt Eingaben, etwa `node scripts/turbo.mjs run build --dry=json`.
+- Ein Treffer bei `build` stellt die gebauten Dateien wieder her und lässt andere Dateien in `dist/` liegen, etwa von `build:catalog`. Ein Paket zum Weitergeben mit `bun run build` erzeugen.
+- Die installierten Versionen von Node und Bun gehen nicht in den Hash ein, nur `.node-version`. Nach einem Wechsel `--force` verwenden.
+- Turborepo sendet anonyme Nutzungsdaten an Vercel. `node scripts/turbo.mjs telemetry disable` schaltet das auf dem Rechner ab.
 
 ## GitHub-Checks
 
@@ -24,7 +51,7 @@ Jeder ausgelöste Lauf baut den geprüften Stand mit `bun run build`, auch bei E
 | `Dockerfile`, `compose.yaml`, `.dockerignore`                                                       | Compose                                                                          |
 | CI, Projektkonfiguration, Paketmanifeste der Apps, unbekannte Pfade, leerer Diff oder unklare Basis | alles                                                                            |
 
-Die Tabelle ist die Übersicht. Massgebend sind die Regeln im Skript, etwa für einzelne Testdateien, die nur ihre Gruppe starten. Mehrere Änderungen ergeben die Summe ihrer Prüfungen. Umbenennungen zählen mit altem und neuem Pfad. `scripts/ci-plan.test.mjs` vergleicht die Regeln mit den tatsächlichen Importen und läuft bei jeder Codeänderung.
+Die Tabelle ist die Übersicht. Massgebend sind die Regeln im Skript, etwa für einzelne Testdateien, die nur ihre Gruppe starten. Mehrere Änderungen ergeben die Summe ihrer Prüfungen. Umbenennungen zählen mit altem und neuem Pfad. `scripts/ci-plan.test.mjs` vergleicht die Regeln mit den tatsächlichen Importen. Er läuft wie `scripts/turbo-tasks.test.mjs` bei jeder Codeänderung.
 
 Je nach Auslöser gilt zusätzlich:
 
