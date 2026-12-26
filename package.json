@@ -44,7 +44,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
-    "@types/node": "24.10.9",
+    "@types/node": "26.6.12",
     "@vitejs/plugin-react": "6.3.1",
     "esbuild": "catalog:",
     "eslint": "10.17.0",
